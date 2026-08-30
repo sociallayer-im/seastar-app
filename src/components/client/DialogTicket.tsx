@@ -49,6 +49,11 @@ export interface DialogTicketProps {
 }
 
 export default function DialogTicket({ticket, lang, currProfile, close, eventDetail}: DialogTicketProps) {
+    // Payment for this ticket is only accepted once a manager approves the
+    // registration (soon rejects checkout_session/wechat_prepay/verify_payment
+    // while the participant is still "pending") — surfaced here so a buyer
+    // isn't left guessing why Pay didn't go through.
+    const needsApproval = !!eventDetail.require_approval || !!eventDetail.form_id || !!ticket.need_approval
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const [paymentError, setPaymentError] = useState<string>('')
@@ -718,6 +723,15 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                         <div>{lang['Members only ticket notice']}</div>
                     </div>
                 }
+            </div>
+        }
+
+        {needsApproval &&
+            <div className="my-3 border-t pt-2">
+                <div className="text-sm text-amber-600 flex-row-item-center">
+                    <i className="uil-info-circle text-lg mr-1"/>
+                    <div>{lang['Ticket approval hint']}</div>
+                </div>
             </div>
         }
 
