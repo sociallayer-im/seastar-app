@@ -5,8 +5,9 @@ import CardEvent from '@/components/CardEvent'
 import NoData from '@/components/NoData'
 import {Dictionary} from '@/lang'
 
-export default function EventListGroupedByDate({group, events, highlightedEvents, lang, isManager}: {
+export default function EventListGroupedByDate({group, events, highlightedEvents, lang, langType, isManager}: {
     lang: Dictionary,
+    langType: string,
     group?: GroupDetail,
     events: EventWithJoinStatus[],
     highlightedEvents: EventWithJoinStatus[],
@@ -23,7 +24,10 @@ export default function EventListGroupedByDate({group, events, highlightedEvents
         const timezone = dayjs.tz.guess()
         events
             .forEach((event) => {
-                const date = dayjs.tz(new Date(event.start_time!).getTime(), group?.timezone || timezone).format('DD MMMM, ddd')
+                const zoned = dayjs.tz(new Date(event.start_time!).getTime(), group?.timezone || timezone)
+                const date = langType === 'zh'
+                    ? zoned.locale('zh').format('M月D日 ddd')
+                    : zoned.locale('en').format('DD MMMM, ddd')
                 const index = res.findIndex(r => r.date === date)
                 if (index === -1) {
                     res.push({
@@ -36,7 +40,7 @@ export default function EventListGroupedByDate({group, events, highlightedEvents
             })
 
         return res
-    }, [group, events])
+    }, [group, events, langType])
 
     return <div className="grid grid-cols-1 gap-3">
         {!listGroupedByDate.length && <NoData/>}

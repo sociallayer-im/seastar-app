@@ -173,6 +173,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                     lang={lang} />
                 <div className="my-3">
                     <EventListGroupedByDate
+                        langType={langType}
                         isManager={isManager || isOwner}
                         highlightedEvents={uiStatus.showHighlight ? highlightedEvents : []}
                         events={eventList}
