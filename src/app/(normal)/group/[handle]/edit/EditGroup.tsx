@@ -244,6 +244,16 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
                         </a>
                     </div>
 
+                    {enableGoogleMap &&
+                        <div className="mt-6 flex-row-item-center justify-between rounded-lg px-3 h-12 bg-secondary">
+                            <div className="font-semibold">{lang['Show Google Map']}</div>
+                            <Switch
+                                checked={!!newGroup.map_enabled}
+                                aria-label={lang['Show Google Map']}
+                                onCheckedChange={checked => setNewGroup({...newGroup, map_enabled: checked})}/>
+                        </div>
+                    }
+
                 </div>
 
                 <div className="flex-1 mt-6">

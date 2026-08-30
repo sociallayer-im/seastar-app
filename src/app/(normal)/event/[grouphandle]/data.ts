@@ -151,6 +151,6 @@ export default async function GroupEventHomeData({
         canSubmitEvent,
         categories,
         canPostTopic,
-        enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true',
+        enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true' && groupDetail.map_enabled,
     }
 }

@@ -344,6 +344,7 @@ export const en = {
     "Selected a member in group": "Selected a member in group",
     Add: "Add",
     "Freeze Group": "Freeze Group",
+    "Show Google Map": "Show Google Map",
     "Are you sure you want to freeze this group? This action cannot be undone.":
         "Are you sure you want to freeze this group? This action cannot be undone.",
     "Are you sure you want to transfer the ownership of this group to this member?":

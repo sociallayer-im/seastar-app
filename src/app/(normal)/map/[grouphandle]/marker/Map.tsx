@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useState, useRef} from 'react'
+import {useEffect, useMemo, useState, useRef} from 'react'
 import {Dictionary} from '@/lang'
 import GoogleMap, {GoogleMapMarkerProps} from '@/components/client/Map'
 import {MarkerType} from '@/app/(normal)/map/[grouphandle]/marker/marker_type'
@@ -47,6 +47,17 @@ export default function MarkerMap({markers, langType, lang, groupDetail, currCat
         ? {lat: Number(markers[0]!.place?.latitude ?? 0), lng: Number(markers[0]!.place?.longitude ?? 0)}
         : {lat: -34.397, lng: 150.644}
 
+    // Recreating this array on every render (e.g. every selectedMarkerId
+    // change) gave GoogleMap a "new" markers prop identity each time, forcing
+    // avoidable diffing inside @vis.gl/react-google-maps.
+    const mapMarkers = useMemo(() => markers.map((m) => ({
+        position: {lat: Number(m.place?.latitude ?? 0), lng: Number(m.place?.longitude ?? 0)},
+        title: m.title,
+        onClick: () => {
+            setSelectedMarkerId(m.id)
+        },
+    } as GoogleMapMarkerProps)), [markers])
+
     useEffect(() => {
         if (markerBarRef) {
             document.querySelector(`#marker-${selectedMarkerId}`)?.scrollIntoView({behavior: 'smooth', block: 'center'})
@@ -74,13 +85,7 @@ export default function MarkerMap({markers, langType, lang, groupDetail, currCat
         <GoogleMap
             defaultZoom={currCategory ? 15 : 3}
             center={defaultCenter}
-            markers={markers.map((m, i) => ({
-                position: {lat: Number(m.place?.latitude ?? 0), lng: Number(m.place?.longitude ?? 0)},
-                title: m.title,
-                onClick: () => {
-                    setSelectedMarkerId(m.id)
-                },
-            } as GoogleMapMarkerProps))}
+            markers={mapMarkers}
             langType={langType}
         />
 

@@ -1,7 +1,7 @@
 'use client'
 
 import CardEvent from "@/components/CardEvent"
-import {useEffect, useState, useRef} from 'react'
+import {useEffect, useMemo, useState, useRef} from 'react'
 import {Dictionary} from '@/lang'
 import GoogleMap, {GoogleMapMarkerProps} from '@/components/client/Map'
 import {GroupDetail, EventWithJoinStatus} from '@sola/sdk'
@@ -20,18 +20,21 @@ export interface EventMapProps {
 }
 
 export default function EventMap(props: EventMapProps) {
-    const eventsHasLocation = props.events.filter(event => event.place?.latitude && event.place?.longitude)
+    const eventsHasLocation = useMemo(
+        () => props.events.filter(event => event.place?.latitude && event.place?.longitude),
+        [props.events]
+    )
     const targetEvent = eventsHasLocation.find(event => event.id === props.targetEventId)
 
     // grouped event with same lat lng
-    const groupedEvents = eventsHasLocation.reduce((acc: GroupedEvents, event) => {
+    const groupedEvents = useMemo(() => eventsHasLocation.reduce((acc: GroupedEvents, event) => {
         const key = `${event.place?.latitude}_${event.place?.longitude}`
         if (!acc[key]) {
             acc[key] = []
         }
         acc[key].push(event)
         return acc
-    }, {})
+    }, {}), [eventsHasLocation])
 
     const eventBarRef = useRef<HTMLDivElement>(null)
 
@@ -67,14 +70,16 @@ export default function EventMap(props: EventMapProps) {
             ? {lat: Number(eventsHasLocation[0]!.place!.latitude!), lng: Number(eventsHasLocation[0]!.place!.longitude!)}
             : {lat: -34.397, lng: 150.644}
 
+    const mapMarkers = useMemo(() => Object.keys(groupedEvents).map((key: keyof typeof groupedEvents) => ({
+        position: {lat: Number(groupedEvents[key][0].place!.latitude!), lng: Number(groupedEvents[key][0].place!.longitude!)},
+        title: `${groupedEvents[key].length}${props.lang['Upcoming Events']}`,
+        onClick: () => setCurrGroupEventsKey(key),
+    } as GoogleMapMarkerProps)), [groupedEvents, props.lang])
+
     return <div className='w-full h-[calc(100svh-48px)] relative outline-hidden'>
         <GoogleMap
             center={center}
-            markers={Object.keys(groupedEvents).map((key: keyof typeof groupedEvents, index) => ({
-                position: {lat: Number(groupedEvents[key][0].place!.latitude!), lng: Number(groupedEvents[key][0].place!.longitude!)},
-                title: `${groupedEvents[key].length}${props.lang['Upcoming Events']}`,
-                onClick: () => setCurrGroupEventsKey(key),
-            } as GoogleMapMarkerProps))}
+            markers={mapMarkers}
             langType={props.langType}/>
 
         <TopBar lang={props.lang} groupDetail={props.groupDetail} />

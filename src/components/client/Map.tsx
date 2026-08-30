@@ -1,9 +1,18 @@
 'use client'
 
 import GoogleMapProvider from "@/providers/GoogleMapProvider"
-import {Map, AdvancedMarker, useMap, MapMouseEvent, useMapsLibrary} from '@vis.gl/react-google-maps'
+import {
+    Map,
+    AdvancedMarker,
+    useMap,
+    useApiIsLoaded,
+    useAdvancedMarkerRef,
+    MapMouseEvent
+} from '@vis.gl/react-google-maps'
+import {MarkerClusterer} from '@googlemaps/markerclusterer'
+import type {Marker as ClusterableMarker} from '@googlemaps/markerclusterer'
 import {Button} from '@/components/shadcn/Button'
-import {useMemo, useState, useEffect} from 'react'
+import {useMemo, useState, useEffect, useRef} from 'react'
 
 export interface GoogleMapMarkerProps {
     position: { lat: number, lng: number }
@@ -37,19 +46,18 @@ export function GoogleMapInner({
     const [mapCenter, setMapCenter] = useState(center)
     const [pickingLocation, setPickingLocation] = useState(false)
 
-    const geocodingLib = useMapsLibrary('geocoding')
+    // Bare readiness flag — the map itself never calls the Geocoding API, so
+    // there's no reason to pull that library's JS just to know the core SDK
+    // finished loading. useApiIsLoaded only depends on the bootstrap loader
+    // that's fetched regardless.
+    const apiLoaded = useApiIsLoaded()
     useEffect(() => {
-        if (!!geocodingLib) {
+        if (apiLoaded) {
             !!onReady && onReady()
         }
-    }, [geocodingLib])
+    }, [apiLoaded])
 
     const markersToShow = useMemo(() => {
-        // if google map lib is not loaded, just return empty array
-        if (!geocodingLib) {
-            return []
-        }
-
         // set the layer of center marker to the top
         const centerMarker = markers.find(marker => marker.position.lat === mapCenter.lat && marker.position.lng === mapCenter.lng)
         if (centerMarker) {
@@ -57,7 +65,7 @@ export function GoogleMapInner({
         } else {
             return markers
         }
-    }, [mapCenter, geocodingLib])
+    }, [markers, mapCenter])
 
     const selectedMarker = markers.find(marker => marker.position.lat === mapCenter.lat && marker.position.lng === mapCenter.lng)
 
@@ -81,32 +89,87 @@ export function GoogleMapInner({
         }
     }, [])
 
-    return geocodingLib ? <Map mapId="e2f9ddc0facd5a80"
+    return apiLoaded ? <Map mapId="e2f9ddc0facd5a80"
                                style={style}
                                defaultCenter={mapCenter}
                                defaultZoom={defaultZoom}
                                onClick={pickingLocation ? handleMapClick : undefined}
                                className={pickingLocation ? 'picking-location' : undefined}
                                disableDefaultUI>
-        {
-            markersToShow.map((marker, index) => {
-                const selected = selectedMarker?.title === marker.title
-                return <MapMarker
-                    onClick={() => setMapCenter(marker.position)}
-                    marker={marker}
-                    selected={selected}
-                    key={JSON.stringify(marker.position) + index}/>
-            })
-        }
+        <ClusteredMarkers
+            markers={markersToShow}
+            selectedMarker={selectedMarker}
+            onMarkerClick={marker => setMapCenter(marker.position)}/>
     </Map> : null
 }
 
-export function MapMarker({marker, selected, onClick}: {
+// Groups markers into clusters once a page's marker count grows past a
+// handful — the group map page can carry up to 100 unclustered pins, which
+// was rendering 100 real DOM-heavy AdvancedMarker/Button nodes at once.
+function ClusteredMarkers({markers, selectedMarker, onMarkerClick}: {
+    markers: GoogleMapMarkerProps[],
+    selectedMarker?: GoogleMapMarkerProps,
+    onMarkerClick: (marker: GoogleMapMarkerProps) => void
+}) {
+    const map = useMap()
+    const clusterer = useRef<MarkerClusterer | null>(null)
+    const [markerRefs, setMarkerRefs] = useState<Record<string, ClusterableMarker>>({})
+
+    useEffect(() => {
+        if (!map) return
+        clusterer.current = new MarkerClusterer({map})
+        return () => {
+            clusterer.current?.clearMarkers()
+            clusterer.current = null
+        }
+    }, [map])
+
+    useEffect(() => {
+        if (!clusterer.current) return
+        clusterer.current.clearMarkers()
+        clusterer.current.addMarkers(Object.values(markerRefs))
+    }, [markerRefs])
+
+    const setMarkerRef = (marker: ClusterableMarker | null, key: string) => {
+        setMarkerRefs(prev => {
+            if ((marker && prev[key]) || (!marker && !prev[key])) return prev
+            if (marker) return {...prev, [key]: marker}
+            const {[key]: _removed, ...rest} = prev
+            return rest
+        })
+    }
+
+    return <>
+        {markers.map((marker, index) => {
+            const key = JSON.stringify(marker.position) + index
+            const selected = selectedMarker?.title === marker.title
+            return <MapMarker
+                key={key}
+                markerKey={key}
+                onClick={() => onMarkerClick(marker)}
+                marker={marker}
+                selected={selected}
+                setMarkerRef={setMarkerRef}/>
+        })}
+    </>
+}
+
+export function MapMarker({marker, selected, onClick, markerKey, setMarkerRef}: {
     marker: GoogleMapMarkerProps,
     selected: boolean,
     onClick?: () => void
+    markerKey?: string
+    setMarkerRef?: (marker: ClusterableMarker | null, key: string) => void
 }) {
     const map = useMap()
+    const [markerRef, advancedMarker] = useAdvancedMarkerRef()
+
+    useEffect(() => {
+        if (!setMarkerRef || !markerKey) return
+        setMarkerRef(advancedMarker, markerKey)
+        return () => setMarkerRef(null, markerKey)
+    }, [advancedMarker, markerKey])
+
     const handleClick = () => {
         if (map) {
             map.panTo(marker.position)
@@ -116,6 +179,7 @@ export function MapMarker({marker, selected, onClick}: {
     }
 
     return <AdvancedMarker
+        ref={markerRef}
         clickable={true}
         onClick={handleClick}
         position={marker.position}>

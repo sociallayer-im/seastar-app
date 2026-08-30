@@ -30,6 +30,7 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
         redirect('/404')
     }
 
+    if (!groupDetail.map_enabled) redirect('/')
 
     const currProfile = await getCurrProfile()
     const {
