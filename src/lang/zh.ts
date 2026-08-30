@@ -662,7 +662,7 @@ export const zh: Dictionary = {
   "When set, this appears as the event host.":
     "如果设置，这将显示为活动主持人。",
   "Custom Host": "自定义主持人",
-  "Join Event(RSVP)": "加入活动（RSVP）",
+  "Join Event(RSVP)": "报名加入活动",
   Programs: "项目",
   Program: "项目",
   "All Programs": "所有项目",
