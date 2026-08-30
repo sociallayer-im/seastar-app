@@ -31,6 +31,8 @@ export default async function GroupMarkerMapPageData({params, searchParams}: Gro
         redirect('/404')
     }
 
+    if (!groupDetail.map_enabled) redirect('/')
+
     const currProfile = await getCurrProfile()
 
     const category = MARKER_TYPES.find(type => type.label === pickSearchParam(searchParams.category)) || null

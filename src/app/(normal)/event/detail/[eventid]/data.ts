@@ -213,7 +213,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         externalCatering,
         seatingStyle,
         avNeeds,
-        enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true',
+        enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true' && groupDetail.map_enabled,
     }
 }
 

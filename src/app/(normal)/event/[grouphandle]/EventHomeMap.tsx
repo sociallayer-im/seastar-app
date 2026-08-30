@@ -1,4 +1,5 @@
 import GoogleMap, {GoogleMapMarkerProps} from '@/components/client/Map'
+import LazyMapMount from '@/components/client/LazyMapMount'
 import {buttonVariants} from '@/components/shadcn/Button'
 import {Dictionary} from '@/lang'
 
@@ -10,10 +11,12 @@ export default function EventHomeMap({mapMarkers, langType, groupHandle, lang}: 
     }
 
     return <div className="event-map w-full relative overflow-hidden rounded-lg loading-bg" style={style}>
-        <GoogleMap
-            markers={mapMarkers}
-            center={mapMarkers[0]?.position}
-            langType={langType}/>
+        <LazyMapMount className="w-full h-full">
+            <GoogleMap
+                markers={mapMarkers}
+                center={mapMarkers[0]?.position}
+                langType={langType}/>
+        </LazyMapMount>
         <a className={`${buttonVariants({
             variant: "secondary",
             size: "sm"

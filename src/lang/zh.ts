@@ -339,6 +339,7 @@ export const zh: Dictionary = {
   "Selected a member in group": "在群组中选择一个成员",
   Add: "添加",
   "Freeze Group": "冻结群组",
+  "Show Google Map": "显示谷歌地图",
   "Are you sure you want to freeze this group? This action cannot be undone.":
     "您确定要冻结此群组吗？此操作无法撤消。",
   "Are you sure you want to transfer the ownership of this group to this member?":

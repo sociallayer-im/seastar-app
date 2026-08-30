@@ -43,6 +43,10 @@ export interface GroupDetail extends Group {
     /** manager | member | everyone — who may start a topic. A board's own
      *  visibility narrows this further; the two are ANDed, not ORed. */
     can_post_topic: string
+    /** Per-group opt-in for the Google Maps display (marker map, event map,
+     *  group-home map view). The deployment's own NEXT_PUBLIC_ENABLE_GOOGLE_MAP
+     *  is the other half of the gate — both must be true for a map to render. */
+    map_enabled: boolean
     /** The one event whose tickets grant membership in this group; null until a
      *  manager designates one. At most one per group. */
     group_ticket_event_id: string | null

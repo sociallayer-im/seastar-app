@@ -93,7 +93,8 @@ export const updateGroup = async ({params: {group, authToken}, clientMode}: Sola
                 // list. A field missing from either one is dropped silently —
                 // the settings page saves, and the value never lands.
                 discussion_enabled: group.discussion_enabled,
-                can_post_topic: group.can_post_topic
+                can_post_topic: group.can_post_topic,
+                map_enabled: group.map_enabled
             }
         }
     })
