@@ -515,12 +515,15 @@ const ticketBody = (t: TicketDraft, groupId: string | null) => ({
 const createEventTickets = async (eventId: string, tickets: TicketDraft[], groupId: string | null, authToken: string, clientMode?: any) => {
     for (const t of tickets) {
         if (t._destroy) continue
-        await request(`/events/${eventId}/tickets`, {
+        const created = await request<{ id: string }>(`/events/${eventId}/tickets`, {
             method: 'POST',
             body: {ticket: ticketBody(t, groupId)},
             authToken,
             clientMode
         })
+        // Write the server id back onto the draft object so callers (e.g.
+        // syncEventTickets) can tell this ticket apart from an orphan.
+        t.id = created.id
     }
 }
 
