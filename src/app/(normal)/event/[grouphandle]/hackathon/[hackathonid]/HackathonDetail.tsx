@@ -131,7 +131,7 @@ export default function HackathonDetail({lang, groupDetail, hackathon: initial, 
 
         {!!hackathon.tracks.length &&
             <div className="mt-6">
-                <div className="font-semibold mb-2">{lang['Competition tracks']}</div>
+                <div className="font-semibold mb-2">{lang['Tracks']}</div>
                 <div className="flex flex-col gap-2">
                     {hackathon.tracks.map(t =>
                         <div key={t.id} className="rounded-lg border border-gray-200 p-3 text-sm">
@@ -184,7 +184,7 @@ function ProjectWall({lang, hackathon, base}: {lang: Dictionary, hackathon: Hack
         </div>
         {!!hackathon.tracks.length &&
             <div className="flex-row-item-center gap-2 flex-wrap mb-3">
-                <Chip active={!trackId} onClick={() => { setTrackId(undefined); reset() }}>{lang['Every track']}</Chip>
+                <Chip active={!trackId} onClick={() => { setTrackId(undefined); reset() }}>{lang['All Tracks']}</Chip>
                 {hackathon.tracks.map(t =>
                     <Chip key={t.id} active={trackId === t.id} onClick={() => { setTrackId(t.id); reset() }}>{t.title}</Chip>)}
             </div>}

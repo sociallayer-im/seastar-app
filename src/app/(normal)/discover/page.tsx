@@ -86,7 +86,7 @@ export default async function DiscoverPage() {
                                     d="M21.8708 19L25.996 25.3728C26.2181 25.7159 25.9406 26.1386 25.5208 26.0967L21.9153 25.7369C21.6924 25.7146 21.4845 25.8297 21.4004 26.0218L20.0398 29.1301C19.8814 29.492 19.3473 29.5185 19.1252 29.1753L15 22.8026"
                                     stroke="#272928" strokeWidth="2.5" />
                             </svg>
-                            <div className="text-lg font-semibold mt-2">{lang['Send Badge']}</div>
+                            <div className="text-lg font-semibold mt-2">{lang['Send a badge']}</div>
                         </div>
                     </SelectedBadgeWannaSend>
 

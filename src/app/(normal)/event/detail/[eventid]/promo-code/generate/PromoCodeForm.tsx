@@ -36,7 +36,7 @@ export default function PromoCodeForm({lang, eventId}: { lang: Dictionary, event
                 params: {...draft, eventId: String(eventId), authToken: authToken!} as CouponDraft,
                 clientMode: CLIENT_MODE
             })
-            toast({title: lang['Create Successfully'], variant: 'success'})
+            toast({title: lang['Create successful'], variant: 'success'})
             setTimeout(() => {
                 window.history.go(-1)
             }, 2000)

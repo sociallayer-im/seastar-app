@@ -9,7 +9,7 @@ import JoinedFilterBtn from "../../JoinedFilterBtn"
 import FilterBtn from "../../FilterBtn"
 import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
 import dayjs from "@/libs/dayjs"
-import { getAuth, getInterval } from "@/utils"
+import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
 import { useMemo, useState } from "react"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import WeeklyViewEventItem from "./WeeklyViewEventItem"
@@ -94,7 +94,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
             <div className="desk-tool-bar sm:flex-row flex-col sm:justify-between flex">
                 <div className="flex-row-item-center">
                     <div
-                        className="schedule-month text-base sm:text-lg mr-2 font-semibold">{interval[0].format('YYYY MMMM')}</div>
+                        className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
                     <div className="flex-row-item-center">
                         <WeeklyPagination
                             onChange={handleFilterChange}

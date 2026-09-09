@@ -283,7 +283,7 @@ export default async function EventDetail(
                         {currProfilePending &&
                             <div className="flex-row-item-center mt-2 gap-2">
                                 <Button disabled={true} variant={'secondary'} className="text-xs flex-1">
-                                    {lang['Under Review']}
+                                    {lang['Under review']}
                                 </Button>
                                 {!!currProfileParticipant &&
                                     <CancelRegistrationBtn
@@ -360,7 +360,7 @@ export default async function EventDetail(
                             <div className="flex-row-item-center mt-2">
                                 <a className={`${buttonVariants({ variant: 'primary' })} text-xs flex-1`}
                                     href={`/event/checkin/${eventDetail.id}`}>
-                                    <span>{lang['Check-In']}</span>
+                                    <span>{lang['Check In']}</span>
                                 </a>
                             </div>
                         }
@@ -453,7 +453,7 @@ export default async function EventDetail(
 
                     {isEventCreator && <Badge variant='hosting' className="mr-1">{lang['Hosting']}</Badge>}
                     {currProfileAttended && <Badge variant='joining' className="mr-1">{lang['Attended']}</Badge>}
-                    {currProfilePending && <Badge variant='pending' className="mr-1">{lang['Under Review']}</Badge>}
+                    {currProfilePending && <Badge variant='pending' className="mr-1">{lang['Under review']}</Badge>}
 
 
                     {

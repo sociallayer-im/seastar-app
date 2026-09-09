@@ -187,7 +187,7 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                 {!checkedIn && attendedEvent && !isEventOperator &&
                     <a className={`${buttonVariants({ variant: 'primary' })} sm:mr-3 mt-3 sm:w-auto w-full`}
                         href={`/event/checkin/${event.id}`}>
-                        <span>{lang['Check-In']}</span>
+                        <span>{lang['Check In']}</span>
                     </a>
                 }
 

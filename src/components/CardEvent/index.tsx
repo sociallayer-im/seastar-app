@@ -98,14 +98,15 @@ export default function CardEvent({ event, className, id, style, lang, highlight
                         <span style={{ color: getLabelColor(event.track.title) }}>{event.track.title}</span>
                     </div>
                 }
-                <div>hosted by {host}{!!cohosts && !!cohosts.length ? `, ${cohosts.map(c => c.display_name).join(', ')}` : ''}</div>
+                <div>{lang['hosted by']} {host}{!!cohosts && !!cohosts.length ? `, ${cohosts.map(c => c.display_name).join(', ')}` : ''}</div>
             </div>
             <div className="min-h-6 flex text-xs sm:text-sm">
                 <i className="uil-calendar-alt mr-1 text-sm" />
                 <div className="mt-0.5 sm:mt-0"><DynamicFormatEventDuration
                     startDate={event.start_time}
                     endDate={event.end_time}
-                    tz={event.timezone} /></div>
+                    tz={event.timezone}
+                    lang={lang} /></div>
             </div>
             {!!event.venue &&
                 <div className="h-6 flex-row-item-center text-xs sm:text-sm">

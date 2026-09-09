@@ -13,7 +13,7 @@ import ListPagination from "./ListPagination"
 import ListViewEventItem from "./ListViewEventItem"
 import { IframeSchedulePageDataEventDetail, ListViewData } from "./data"
 import dayjs from '@/libs/dayjs'
-import { getAuth, getInterval } from "@/utils"
+import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
 import useModal from "@/components/client/Modal/useModal"
 import { useToast } from "@/components/shadcn/Toast/use-toast"
 
@@ -128,7 +128,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
 
         <div className="desk-tool-bar hidden sm:flex flex-row justify-between">
             <div className="flex-row-item-center">
-                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{interval[0].format('YYYY MMMM')}</div>
+                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
                 <div className="flex-row-item-center">
                     <MonthPagination
                         onChange={handleFilterChange}
@@ -179,7 +179,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
         </div>
         <div className="mobile-tool-bar flex flex-row sm:hidden">
             <div className="flex-row-item-center">
-                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{interval[0].format('YYYY MMMM')}</div>
+                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
             </div>
 
             <div className="ml-3">

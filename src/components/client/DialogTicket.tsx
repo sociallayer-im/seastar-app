@@ -640,7 +640,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                 <div className="font-semibold text-lg">[{ticket.title}]</div>
                 <div className="text-sm">
                     <i className="uil-calendar-alt mr-1"/>
-                    {formatEventTime(eventDetail.start_time, eventDetail.timezone)}
+                    {formatEventTime(eventDetail.start_time, eventDetail.timezone, lang)}
                 </div>
                 {
                     !!eventDetail.place?.name &&
@@ -658,7 +658,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                             {ticket.title}
                         </div>
                         <div className="text-lg absolute font-semibold left-[76px] top-[178px]">
-                            {formatEventTime(eventDetail.start_time, eventDetail.timezone)}
+                            {formatEventTime(eventDetail.start_time, eventDetail.timezone, lang)}
                         </div>
                         {!!eventDetail.place?.name &&
                             <div className="text-lg absolute font-semibold left-[76px] top-[240px]">
