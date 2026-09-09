@@ -15,7 +15,7 @@ import {Switch} from "@/components/shadcn/Switch"
 import {Group, GroupDetail, updateGroup, Membership, freezeGroup, getGroupDetailByName} from '@sola/sdk'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {getAuth} from '@/utils'
-import {CLIENT_MODE} from '@/app/config'
+import {CLIENT_MODE, POLL} from '@/app/config'
 import Avatar from '@/components/Avatar'
 import {useRouter} from 'next/navigation'
 
@@ -251,6 +251,16 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
                                 checked={!!newGroup.map_enabled}
                                 aria-label={lang['Show Google Map']}
                                 onCheckedChange={checked => setNewGroup({...newGroup, map_enabled: checked})}/>
+                        </div>
+                    }
+
+                    {POLL &&
+                        <div className="mt-6 flex-row-item-center justify-between rounded-lg px-3 h-12 bg-secondary">
+                            <div className="font-semibold">{lang['Enable Polls']}</div>
+                            <Switch
+                                checked={!!newGroup.poll_enabled}
+                                aria-label={lang['Enable Polls']}
+                                onCheckedChange={checked => setNewGroup({...newGroup, poll_enabled: checked})}/>
                         </div>
                     }
 

@@ -47,6 +47,12 @@ export interface GroupDetail extends Group {
      *  group-home map view). The deployment's own NEXT_PUBLIC_ENABLE_GOOGLE_MAP
      *  is the other half of the gate — both must be true for a map to render. */
     map_enabled: boolean
+    /** Polls, gated the same way as discussion: this AND the deployment's
+     *  POLL_ENABLED / NEXT_PUBLIC_POLL. */
+    poll_enabled: boolean
+    /** manager | member | everyone — who may create a poll. Voting is looser:
+     *  any member may vote while a poll is open. */
+    can_create_poll: string
     /** The one event whose tickets grant membership in this group; null until a
      *  manager designates one. At most one per group. */
     group_ticket_event_id: string | null

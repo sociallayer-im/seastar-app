@@ -73,6 +73,10 @@ export const STRIPE_ENABLED = process.env.NEXT_PUBLIC_STRIPE_ENABLED === 'true'
 // the group's flag must be true before the tab appears.
 export const DISCUSSION = process.env.NEXT_PUBLIC_DISCUSSION === 'true'
 
+// Polls: identical shape. soon's POLL_ENABLED is authoritative; this only
+// draws the tab, and the group's own `poll_enabled` must be on as well.
+export const POLL = process.env.NEXT_PUBLIC_POLL === 'true'
+
 // WeChat Pay is the mirror image: CN only, set in .env.cn.production and
 // absent from .env.production. The backend's WECHAT_PAY_ENABLED plus an
 // actually-installed merchant are authoritative; this only hides UI.

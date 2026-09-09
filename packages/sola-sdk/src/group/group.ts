@@ -94,7 +94,9 @@ export const updateGroup = async ({params: {group, authToken}, clientMode}: Sola
                 // the settings page saves, and the value never lands.
                 discussion_enabled: group.discussion_enabled,
                 can_post_topic: group.can_post_topic,
-                map_enabled: group.map_enabled
+                map_enabled: group.map_enabled,
+                poll_enabled: group.poll_enabled,
+                can_create_poll: group.can_create_poll
             }
         }
     })
