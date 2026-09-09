@@ -29,7 +29,7 @@ export default function TopicCreateForm({lang, group, categories}: {
     // are somewhere private when you are not, or the reverse.
     const audience = selected?.visibility === 'member' ? lang['Members of this group']
         : selected?.visibility === 'manager' ? lang['Managers of this group']
-        : selected?.visibility === 'invited' ? lang['Invited people only']
+        : selected?.visibility === 'team' ? (selected.teams.map(t => t.name).join(', ') || lang['Managers of this group'])
         : null
 
     const submit = async () => {

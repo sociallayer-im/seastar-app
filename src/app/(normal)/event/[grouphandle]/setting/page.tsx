@@ -5,6 +5,7 @@ import ExportEventParticipantBtn from "@/components/client/ExportEventParticipan
 import ExportGroupEventBtn from "@/components/client/ExportGroupEventBtn"
 import AdminNotificationToggle from "@/components/client/AdminNotificationToggle"
 import { buttonVariants } from "@/components/shadcn/Button"
+import { DISCUSSION } from "@/app/config"
 
 export default async function GroupEventSettingPage(props: GroupEventSettingDataProps) {
     const { groupDetail, currProfile, venues, tracks } = await GroupEventSettingData(await awaitProps(props))
@@ -53,6 +54,18 @@ export default async function GroupEventSettingPage(props: GroupEventSettingData
                         </div>
                     </div>
                 </a>
+
+                {DISCUSSION && groupDetail.discussion_enabled &&
+                    <a href={`/event/${groupDetail.name}/boards`}
+                        className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
+                        <div className="flex-row-item-center w-full justify-between">
+                            <div>{lang['Discussion Boards']}</div>
+                            <div className="font-normal flex-row-item-center">
+                                <i className="uil-arrow-right text-2xl" />
+                            </div>
+                        </div>
+                    </a>
+                }
 
                 <a href={`/event/${groupDetail.name}/tracks`}
                     className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>

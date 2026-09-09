@@ -190,7 +190,7 @@ export const unstarDiscussionItem = async ({params, clientMode}: SolaSdkFunction
 /** Board management. Deleting only works on an empty board — archive instead. */
 export const createCategory = async ({params, clientMode}: SolaSdkFunctionParams<{
     draft: {group_id: string, name: string, slug?: string, summary?: string,
-            sort?: number, visibility?: string},
+            sort?: number, visibility?: string, team_ids?: string[]},
     authToken: string,
 }>) => {
     return await request<Category>('/categories', {
@@ -202,7 +202,7 @@ export const createCategory = async ({params, clientMode}: SolaSdkFunctionParams
 export const updateCategory = async ({params, clientMode}: SolaSdkFunctionParams<{
     categoryId: string,
     draft: {name?: string, slug?: string, summary?: string, sort?: number,
-            archived?: boolean, visibility?: string},
+            archived?: boolean, visibility?: string, team_ids?: string[]},
     authToken: string,
 }>) => {
     return await request<Category>(`/categories/${params.categoryId}`, {

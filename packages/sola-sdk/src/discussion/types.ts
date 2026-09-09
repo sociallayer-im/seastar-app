@@ -1,7 +1,9 @@
 import {Profile} from '../profile/types'
+import {TeamRef} from '../team/team'
 
-/** Who a board is visible to. Anything other than `public` shows a lock. */
-export type CategoryVisibility = 'public' | 'member' | 'manager' | 'invited'
+/** Who a board is visible to. Anything other than `public` shows a lock.
+ *  `team` restricts it to the teams listed on the category. */
+export type CategoryVisibility = 'public' | 'member' | 'manager' | 'team'
 
 /** CategoryBlueprint. A board inside one group — never a site-wide taxonomy. */
 export interface Category {
@@ -14,6 +16,8 @@ export interface Category {
     topics_count: number,
     archived: boolean,
     visibility: CategoryVisibility,
+    /** The teams a `team` board is restricted to — names, never rosters. */
+    teams: TeamRef[],
     created_at: string,
 }
 

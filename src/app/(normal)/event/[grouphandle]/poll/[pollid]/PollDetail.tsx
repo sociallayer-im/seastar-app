@@ -191,7 +191,14 @@ export default function PollDetail({lang, groupDetail, poll: initial, currProfil
             {!currProfile && !poll.closed &&
                 <Link className="text-blue-500 underline ml-auto" href={`/signin?return=${returnTo}`}>{lang['Sign in to vote']}</Link>}
             {!!currProfile && !poll.can_vote && !poll.closed &&
-                <span className="ml-auto">{lang['Only members can vote']}</span>}
+                <span className="ml-auto">{lang['You are not eligible to vote']}</span>}
+        </div>
+        <div className="text-xs text-gray-500 mt-1">
+            {lang['Who can vote']}: {
+                poll.eligible_groups.length || poll.eligible_teams.length
+                    ? [...poll.eligible_groups.map(g => g.nickname || g.name), ...poll.eligible_teams.map(t => t.name)].join(', ')
+                    : lang['Members of this group']
+            }
         </div>
 
         {!!poll.voters?.length &&
@@ -261,7 +268,7 @@ function ChoiceVote({poll, lang, busy, onPick}: {
                         : (picked ? 'uil-check-circle' : 'uil-circle')}`}/>
                     <span className="flex-1">{o.title}</span>
                     {o.votes_count !== null &&
-                        <span className="text-xs text-gray-500">{o.votes_count} · {pct}%</span>}
+                        <span className="text-xs text-gray-500">{o.votes_count}{pct !== null && ` · ${pct}%`}</span>}
                 </div>
             </button>
         })}
