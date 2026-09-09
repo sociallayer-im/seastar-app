@@ -53,6 +53,10 @@ export interface GroupDetail extends Group {
     /** manager | member | everyone — who may create a poll. Voting is looser:
      *  any member may vote while a poll is open. */
     can_create_poll: string
+    /** Hackathons, gated the same way: this AND HACKATHON_ENABLED / NEXT_PUBLIC_HACKATHON. */
+    hackathon_enabled: boolean
+    /** manager | member | everyone — who may create a hackathon. Defaults to manager. */
+    can_create_hackathon: string
     /** The one event whose tickets grant membership in this group; null until a
      *  manager designates one. At most one per group. */
     group_ticket_event_id: string | null

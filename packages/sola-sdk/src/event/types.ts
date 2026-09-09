@@ -135,7 +135,8 @@ export interface Participant {
     user: Profile,
 }
 
-export type EventRoleType = 'speaker' | 'co_host' | 'group_host' | 'custom_host' | 'member' | 'manager'
+/** `judge` is a hackathon jury seat: listed on the event, no edit rights (unlike every other role). */
+export type EventRoleType = 'speaker' | 'co_host' | 'group_host' | 'custom_host' | 'judge' | 'member' | 'manager'
 
 /** EventRoleBlueprint. */
 export interface EventRole {

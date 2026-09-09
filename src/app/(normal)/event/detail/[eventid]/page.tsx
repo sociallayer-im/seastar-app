@@ -544,6 +544,25 @@ export default async function EventDetail(
                             })
                         }
                     </div>
+
+                    <div className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
+                        {
+                            eventDetail.event_roles?.filter(role => role.role === 'judge').map(role => {
+                                return <a key={role.id}
+                                    className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
+                                    href={role.item_id ? `/profile/${role.item_id}` : undefined}>
+                                    <img className="w-11 h-11 rounded-full mr-2"
+                                        src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
+                                    <div>
+                                        <div className="font-semibold text-sm text-nowrap">
+                                            {role.display_name}
+                                        </div>
+                                        <div className="text-xs text-gray-400">{lang['Judge']}</div>
+                                    </div>
+                                </a>
+                            })
+                        }
+                    </div>
                 </div>
 
                 <div>

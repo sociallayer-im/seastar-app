@@ -77,6 +77,10 @@ export const DISCUSSION = process.env.NEXT_PUBLIC_DISCUSSION === 'true'
 // draws the tab, and the group's own `poll_enabled` must be on as well.
 export const POLL = process.env.NEXT_PUBLIC_POLL === 'true'
 
+// Hackathons: same shape again, paired with soon's HACKATHON_ENABLED and the
+// group's `hackathon_enabled`.
+export const HACKATHON = process.env.NEXT_PUBLIC_HACKATHON === 'true'
+
 // WeChat Pay is the mirror image: CN only, set in .env.cn.production and
 // absent from .env.production. The backend's WECHAT_PAY_ENABLED plus an
 // actually-installed merchant are authoritative; this only hides UI.

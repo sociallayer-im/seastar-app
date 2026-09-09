@@ -604,6 +604,19 @@ export default function EventForm({
               />
             </div>
 
+            {/* Hackathon jury. Listed on the event; unlike co-hosts and
+                speakers, a judge cannot edit it (soon EventPolicy::EDITOR_ROLES). */}
+            <div className="mb-8">
+              <div className="font-semibold mb-1">
+                {lang["Invite Judges"]}
+              </div>
+              <EventRoleInput
+                lang={lang}
+                state={{ event: draft, setEvent: setDraft }}
+                role={"judge" as Solar.EventRoleType}
+              />
+            </div>
+
             <div className="mb-8">
               <div className="flex flex-row items-center justify-between w-full mb-2">
                 <div className="font-semibold">{lang["Ticket Setting"]}</div>

@@ -9,7 +9,7 @@ import {
     setEventIsOwnerStatus,
 } from '@/utils'
 import {GoogleMapMarkerProps} from '@/components/client/Map'
-import {CLIENT_MODE, DISCUSSION, POLL} from '@/app/config'
+import {CLIENT_MODE, DISCUSSION, HACKATHON, POLL} from '@/app/config'
 
 export type GroupEventHomeParams = {
     grouphandle?: string
@@ -125,6 +125,13 @@ export default async function GroupEventHomeData({
         (groupDetail.can_create_poll !== 'manager' && isMember)
     )
 
+    // Mirrors soon's HackathonPolicy#create?. Default tier is manager.
+    const canCreateHackathon = !!currProfile && (
+        isManager || isOwner ||
+        (groupDetail.can_create_hackathon === 'everyone') ||
+        (groupDetail.can_create_hackathon === 'member' && isMember)
+    )
+
     // Geo now lives on each event's place.
     const mapMarkers: GoogleMapMarkerProps[] = []
     const mapEvents = filteredEvents.filter((e) => e.place?.latitude && e.place?.longitude)
@@ -161,6 +168,8 @@ export default async function GroupEventHomeData({
         canPostTopic,
         showPoll: POLL && !!groupDetail.poll_enabled,
         canCreatePoll,
+        showHackathon: HACKATHON && !!groupDetail.hackathon_enabled,
+        canCreateHackathon,
         enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true' && groupDetail.map_enabled,
     }
 }
