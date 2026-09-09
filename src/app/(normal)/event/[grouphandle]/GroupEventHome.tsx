@@ -277,7 +277,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                         profileDetail={currProfile}
                         group={groupDetail}>
                         <div className={`${buttonVariants({ variant: "secondary" })} w-full cursor-pointer`}
-                        >{lang['Send a Badge']}</div>
+                        >{lang['Send a badge']}</div>
                     </SelectedBadgeWannaSend>
 
 

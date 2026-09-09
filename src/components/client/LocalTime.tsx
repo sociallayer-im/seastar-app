@@ -13,6 +13,10 @@
  * text beside it does not jump when the real value arrives.
  *
  * The same reason FormatEventDuration is loaded that way on the event cards.
+ *
+ * The locale is the page's language (<html lang>, set by the layout from the
+ * same cookie every dictionary lookup uses), not the browser's: a zh page with
+ * "8/17/2026, 12:17 PM" next to Chinese labels reads as a bug.
  */
 export default function LocalTime({value, dateOnly}: {
     value: string,
@@ -22,5 +26,6 @@ export default function LocalTime({value, dateOnly}: {
     const date = new Date(value)
     if (isNaN(date.getTime())) return null
 
-    return <>{dateOnly ? date.toLocaleDateString() : date.toLocaleString()}</>
+    const locale = document.documentElement.lang === 'zh' ? 'zh-CN' : 'en-US'
+    return <>{dateOnly ? date.toLocaleDateString(locale) : date.toLocaleString(locale)}</>
 }

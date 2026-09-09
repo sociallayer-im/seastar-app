@@ -206,7 +206,7 @@ export default function DialogVoucherDetail({
                 {canSandAgain && canSendAgain && voucherDetail.strategy === 'code' &&
                     <a href={`/voucher/${voucherDetail.id}/share`}
                         className={`${buttonVariants({ variant: "secondary" })} flex-1`}>
-                        {lang['Sand Again']}
+                        {lang['Send Again']}
                     </a>
                 }
 

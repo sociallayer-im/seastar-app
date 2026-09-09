@@ -168,7 +168,7 @@ export default function HackathonForm({lang, group, hackathon}: {
         </select>
         {needsClose && <div className="text-xs text-red-500 mt-1">{lang['Submissions close at']}: {lang['Required']}</div>}
 
-        <label className={label}>{lang['Competition tracks']}</label>
+        <label className={label}>{lang['Tracks']}</label>
         {tracks.map((t, i) =>
             <div key={t.id ?? `new-${i}`} className="flex-row-item-center gap-2">
                 <input type="color" className="mt-1 h-9 w-9 shrink-0 rounded border border-gray-200 p-0.5" value={t.color || '#7c3aed'}

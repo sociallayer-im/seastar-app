@@ -89,7 +89,7 @@ export default function SendBadgeForm({badgeClass, lang, toProfile, isPrivate}: 
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
         <div className="page-width min-h-[calc(100svh-48px)] px-3 pb-12! pt-0">
-            <div className="py-6 font-semibold text-center text-xl">{lang['Send Badge']}</div>
+            <div className="py-6 font-semibold text-center text-xl">{lang['Send a badge']}</div>
 
             {isPrivate &&
                 <div className="max-w-[500px] text-sm mx-auto p-2 bg-amber-50 text-amber-500 mb-2">
@@ -107,9 +107,9 @@ export default function SendBadgeForm({badgeClass, lang, toProfile, isPrivate}: 
             </div>
 
             <div className="flex flex-col max-w-[500px] mx-auto mb-8">
-                <div className="font-semibold mb-1">{lang['Reason (Optional)']}</div>
+                <div className="font-semibold mb-1">{lang['Reason (optional)']}</div>
                 <Textarea value={reason}
-                          placeholder={lang['Reason (Optional)']}
+                          placeholder={lang['Reason (optional)']}
                           onChange={e => setReason(e.target.value)}/>
             </div>
 

@@ -10,7 +10,7 @@ import FilterBtn from "../../FilterBtn"
 import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
 import JoinedFilterBtn from "../../JoinedFilterBtn"
 import { useMemo, useState } from "react"
-import { getAuth, getInterval } from "@/utils"
+import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
 import dayjs from "@/libs/dayjs"
 import ListPagination from "./ListPagination"
 import CompactViewEventItem from "./CompactViewEventItem"
@@ -94,7 +94,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
 
         <div className="desk-tool-bar flex-row justify-between hidden sm:flex">
             <div className="flex-row-item-center">
-                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{interval[0].format('YYYY MMMM')}</div>
+                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
                 <div className="flex-row-item-center">
                     <MonthlyPagination
                         onChange={handleFilterChange}
@@ -145,7 +145,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
         </div>
         <div className="mobile-tool-bar flex-row flex sm:hidden">
             <div className="flex-row-item-center">
-                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{interval[0].format('YYYY MMMM')}</div>
+                <div className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
             </div>
             <div className="ml-3">
                 <FilterBtn

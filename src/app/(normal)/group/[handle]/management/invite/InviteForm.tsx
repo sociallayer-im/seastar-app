@@ -174,7 +174,7 @@ export default function InviteForm({lang, group}: InviteFormProps) {
             <div className="mb-8">
                 <div className="font-semibold mb-1">{lang['Invite Message (Optional)']}</div>
                 <Textarea value={reason}
-                          placeholder={lang['Reason (Optional)']}
+                          placeholder={lang['Reason (optional)']}
                           onChange={e => setReason(e.target.value)}/>
             </div>
 

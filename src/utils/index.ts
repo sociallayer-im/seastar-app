@@ -39,6 +39,7 @@ export interface VenueTimeslot {
     role: string
 }
 import { Dictionary, langTypeOf } from '@/lang'
+import type { Dayjs } from 'dayjs'
 import {CLIENT_MODE, PHONE_LOGIN, SOLA_APP_SUBDOMAINS} from '@/app/config'
 
 export const AUTH_FIELD = process.env.NEXT_PUBLIC_AUTH_FIELD!
@@ -48,6 +49,40 @@ export const AUTH_FIELD = process.env.NEXT_PUBLIC_AUTH_FIELD!
 // which pulled the whole zh dictionary into the shared utils chunk — on
 // every page, for every language.
 const dayjsLocale = (lang?: Dictionary) => (lang ? langTypeOf(lang) : 'en')
+
+// Date patterns per language. dayjs's zh locale translates month and weekday
+// NAMES, but the token ORDER stays whatever the format string says — so
+// 'ddd, MMM DD, YYYY' comes out as "周二, 8月 18, 2026", which no Chinese
+// reader would write. The zh column puts year-month-day first and the weekday
+// after, the way Chinese dates are actually written.
+const DATE_PATTERNS = {
+    en: {
+        full: 'ddd, MMM DD, YYYY',      // Tue, Aug 18, 2026
+        dayShort: 'ddd, MMM DD',        // Tue, Aug 18
+        year: 'YYYY',
+        monthDay: 'MMM DD',             // Aug 18
+        monthDayTime: 'MMM DD, HH:mm',
+        weekMonthDayTime: 'ddd MMM DD, HH:mm',
+        dayMonth: 'DD MMM',             // 18 Aug
+        yearMonth: 'YYYY MMMM',         // 2026 August
+        dayOrdinalTime: 'HH:mm, MMM Do',
+    },
+    zh: {
+        full: 'YYYY年M月D日 ddd',        // 2026年8月18日 周二
+        dayShort: 'M月D日 ddd',
+        year: 'YYYY年',
+        monthDay: 'M月D日',
+        monthDayTime: 'M月D日 HH:mm',
+        weekMonthDayTime: 'M月D日 ddd HH:mm',
+        dayMonth: 'M月D日',
+        yearMonth: 'YYYY年M月',
+        dayOrdinalTime: 'M月D日 HH:mm',
+    },
+} as const
+export type DatePatternKey = keyof typeof DATE_PATTERNS.en
+export const datePattern = (key: DatePatternKey, lang?: Dictionary) => DATE_PATTERNS[dayjsLocale(lang)][key]
+/** A dayjs instance set to the dictionary's locale — for callers that format directly. */
+export const withLocale = (d: Dayjs, lang?: Dictionary) => d.locale(dayjsLocale(lang))
 
 /**
  * The registrable parent domain, so the session cookie is shared across
@@ -350,7 +385,7 @@ export function eventCoverTimeStr(date: string, timezone: string, lang?: Diction
     const time = dayjs.tz(new Date(date).getTime(), timezone).locale(dayjsLocale(lang))
     const offset = time.utcOffset() / 60
     return {
-        date: time.format('ddd, MMM DD, YYYY'),
+        date: time.format(datePattern('full', lang)),
         time: `${time.format('HH:mm')} GMT${offset >= 0 ? `+` + offset : offset}`
     }
 }
@@ -489,12 +524,16 @@ export function getEventDetailPageTimeStr(event: Event, lang?: Dictionary) {
     const endTime = dayjs.tz(new Date(event.end_time!).getTime(), event.timezone || 'UTC').locale(locale)
     const offset = startTime.utcOffset() / 60
 
-    const startDateStr = startTime.format('ddd, MMM DD, YYYY')
-    const endDateStr = endTime.format('ddd, MMM DD, YYYY')
+    const startDateStr = startTime.format(datePattern('full', lang))
+    const endDateStr = endTime.format(datePattern('full', lang))
 
     let dateStr = ''
     if (startDateStr !== endDateStr) {
-        dateStr = startTime.format('ddd, MMM DD') + ' - ' + endTime.format('ddd, MMM DD') + ', ' + startTime.format('YYYY')
+        const range = startTime.format(datePattern('dayShort', lang)) + ' - ' + endTime.format(datePattern('dayShort', lang))
+        // English trails the year ("Tue, Aug 18 - Wed, Aug 19, 2026"); Chinese leads with it.
+        dateStr = dayjsLocale(lang) === 'zh'
+            ? startTime.format(datePattern('year', lang)) + range
+            : range + ', ' + startTime.format(datePattern('year', lang))
     } else {
         dateStr = startDateStr
     }
@@ -792,22 +831,28 @@ export const getGmtOffset = (timezone: string) => {
     return utcOffset >= 0 ? `GMT+${utcOffset}` : `GMT${utcOffset}`
 }
 
-export const formatEventTime = (dateTimeStr: string, timezone?: string | null) => {
+// "Today"/"Tomorrow" come from the dictionary; dayjs's calendar plugin has
+// its own per-locale words but they read like "今天HH:mm" with no space, and
+// keeping the label in the dictionary means it matches the rest of the UI.
+const calendarFormats = (lang?: Dictionary) => {
+    const today = lang?.['Today'] ?? 'Today'
+    const tomorrow = lang?.['Tomorrow'] ?? 'Tomorrow'
+    const rest = datePattern('weekMonthDayTime', lang)
+    return {
+        sameDay: `[${today}] HH:mm`,
+        nextDay: `[${tomorrow}] HH:mm`,
+        nextWeek: rest, lastDay: rest, lastWeek: rest, sameElse: rest
+    }
+}
+
+export const formatEventTime = (dateTimeStr: string, timezone?: string | null, lang?: Dictionary) => {
     const tz = timezone || dayjs.tz.guess()
-    const date = dayjs.tz(new Date(dateTimeStr).getTime(), tz)
+    const date = dayjs.tz(new Date(dateTimeStr).getTime(), tz).locale(dayjsLocale(lang))
     const utcOffset = date.utcOffset() / 60
     const GMT = utcOffset >= 0 ? `GMT+${utcOffset}` : `GMT${utcOffset}`
     const now = dayjs.tz(new Date(), tz)
 
-    return date
-        .calendar(now, {
-            sameDay: '[Today] HH:mm',
-            nextDay: '[Tomorrow] HH:mm',
-            nextWeek: 'ddd MMM DD, HH:mm',
-            lastDay: 'ddd MMM DD, HH:mm',
-            lastWeek: 'ddd MMM DD, HH:mm',
-            sameElse: 'ddd MMM DD, HH:mm'
-        }) + ` ${GMT}`
+    return date.calendar(now, calendarFormats(lang)) + ` ${GMT}`
 }
 
 export const formatEventDuration = (startTime: string, endTime: string, timezone?: string | null, lang?: Dictionary) => {
@@ -821,16 +866,13 @@ export const formatEventDuration = (startTime: string, endTime: string, timezone
 
     const isInDayEvent = start.isSame(end, 'day')
 
+    const rest = datePattern('monthDayTime', lang)
     const startDateStr = start.calendar(now, {
-        sameDay: `[Today] HH:mm`,
-        nextDay: `[Tomorrow] HH:mm`,
-        nextWeek: 'MMM DD, HH:mm',
-        lastDay: 'MMM DD, HH:mm',
-        lastWeek: 'MMM DD, HH:mm',
-        sameElse: 'MMM DD, HH:mm'
+        ...calendarFormats(lang),
+        nextWeek: rest, lastDay: rest, lastWeek: rest, sameElse: rest
     })
 
-    const endDateStr = isInDayEvent ? end.format('HH:mm') : end.format('MMM DD, HH:mm')
+    const endDateStr = isInDayEvent ? end.format('HH:mm') : end.format(rest)
 
     return startDateStr + ` - ` + endDateStr + ` ${GMT}`
 }
@@ -1256,7 +1298,9 @@ export const formatVenueDate = (venue: VenueDetail, lang: Dictionary) => {
     const endDate = dayjs(end_date!).locale(locale)
 
     if (startDate.year() === endDate.year()) {
-        return `${startDate.format('DD MMM')} - ${endDate.format('DD MMM')}, ${startDate.format('YYYY')}`
+        return dayjsLocale(lang) === 'zh'
+            ? `${startDate.format(datePattern('year', lang))}${startDate.format(datePattern('dayMonth', lang))} - ${endDate.format(datePattern('dayMonth', lang))}`
+            : `${startDate.format(datePattern('dayMonth', lang))} - ${endDate.format(datePattern('dayMonth', lang))}, ${startDate.format(datePattern('year', lang))}`
     } else {
         return `${startDate.format('DD MMM, YYYY')} - ${endDate.format('DD MMM, YYYY')}`
     }

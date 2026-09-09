@@ -207,7 +207,7 @@ export default function CreateBadgeForm({
                     </DropdownMenu>
                 </div>
 
-                <div className="font-semibold pb-2">{lang['Reason (Optional)']}</div>
+                <div className="font-semibold pb-2">{lang['Reason (optional)']}</div>
                 <Textarea
                     className="mb-4"
                     placeholder={'Input reason'}

@@ -87,7 +87,7 @@ async function PublicBadgeClassPage({badgeClass, badges, isOwner, groupCreator}:
                     <a className={`${buttonVariants({variant: "special"})} w-full`}
                        href={`/badge-class/${badgeClass.id}/send-badge`}>
                         <i className="uil-message text-xl"/>
-                        {lang['Send Badge']}
+                        {lang['Send a badge']}
                     </a>
                 }
             </div>

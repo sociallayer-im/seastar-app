@@ -5,7 +5,7 @@ import {IframeSchedulePageDataEventDetail} from "./data"
 import {getLabelColor} from "@/utils/label_color"
 import dayjs from "@/libs/dayjs"
 import {memo, useEffect, useState} from "react"
-import {cfImage, genGoogleMapLink, getAvatar, parseMeetingLink} from "@/utils"
+import {cfImage, genGoogleMapLink, getAvatar, parseMeetingLink, withLocale, datePattern} from "@/utils"
 import useScheduleEventPopup from '@/hooks/useScheduleEventPopup'
 import {Dictionary} from '@/lang'
 
@@ -13,10 +13,10 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
     const {showPopup} = useScheduleEventPopup()
     const meetingLink = parseMeetingLink(event.meeting_url)
 
-    const start = dayjs.tz(new Date(event.start_time).getTime(), timezone)
-    const end = dayjs.tz(new Date(event.end_time).getTime(), timezone)
+    const start = withLocale(dayjs.tz(new Date(event.start_time).getTime(), timezone), lang)
+    const end = withLocale(dayjs.tz(new Date(event.end_time).getTime(), timezone), lang)
     const isAllDay = start.hour() === 0 && start.minute() === 0 && end.hour() === 23 && end.minute() === 59
-    const timeDuration = start.format('YYYY-MM-DD') !== end.format('YYYY-MM-DD') ? `${start.format('HH:mm, MMM Do')} - ${end.format('HH:mm, MMM Do')}` : `${start.format('HH:mm')} - ${end.format('HH:mm')}`
+    const timeDuration = start.format('YYYY-MM-DD') !== end.format('YYYY-MM-DD') ? `${start.format(datePattern('dayOrdinalTime', lang))} - ${end.format(datePattern('dayOrdinalTime', lang))}` : `${start.format('HH:mm')} - ${end.format('HH:mm')}`
 
     useEffect(() => {
         const popupEvent = new URLSearchParams(window.location.search).get('popup')
