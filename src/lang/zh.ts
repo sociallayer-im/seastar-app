@@ -1110,6 +1110,7 @@ export const zh: Dictionary = {
   'Judge': '评委',
   'Judges': '评委',
   'Every track': '全部赛道',
+  'Contact the owner to join': '想加入请联系队长 —— 只有队长可以添加成员。',
   'Participant tier needs an event': '该选项需要一个报名活动，请在上方选择。',
   'Competition tracks': '赛道',
   'Upload': '上传',

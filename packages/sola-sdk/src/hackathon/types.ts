@@ -10,7 +10,7 @@ import {Event} from '../event/types'
  */
 export type HackathonProjectsVisibility = 'always' | 'after_submit' | 'after_review'
 
-/** Who may create/join a project: attending participants of the registration
+/** Who may create a project or be added to one: attending participants of the registration
  *  event, any group member, or anyone signed in. */
 export type HackathonSubmitTier = 'participant' | 'member' | 'everyone'
 
@@ -56,7 +56,7 @@ export interface HackathonDetail extends Hackathon {
     can_submit_project: HackathonSubmitTier,
     tracks: HackathonTrack[],
     can_manage: boolean,
-    /** May this viewer create or join a project. */
+    /** May this viewer create a project (or be added to one). */
     can_submit: boolean,
     /** participant tier but the registration event has been deleted. */
     event_missing: boolean,
@@ -127,7 +127,6 @@ export interface HackathonProjectDetail extends HackathonProject {
     can_edit: boolean,
     can_submit: boolean,
     can_unsubmit: boolean,
-    can_join: boolean,
     can_manage: boolean,
     is_owner: boolean,
     is_member: boolean,

@@ -60,7 +60,7 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
         } finally { setBusy(false) }
     }
 
-    const act = (action: 'submit' | 'unsubmit' | 'star' | 'unstar' | 'join' | 'leave') => run(async token => {
+    const act = (action: 'submit' | 'unsubmit' | 'star' | 'unstar' | 'leave') => run(async token => {
         setProject(await hackathonProjectAction({params: {projectId: project.id, action, authToken: token}, clientMode: CLIENT_MODE}))
     })
 
@@ -162,10 +162,6 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
                     onClick={() => confirmThen(lang['Withdraw Submission'], lang['Withdraw this submission?'], () => act('unsubmit'))}>
                     {lang['Withdraw Submission']}
                 </Button>}
-            {project.can_join && !project.is_member &&
-                (hackathon.my_project_id
-                    ? <span className="text-sm text-gray-400">{lang['Already in a team']}</span>
-                    : <Button variant="special" disabled={busy} onClick={() => act('join')}>{lang['Join Team']}</Button>)}
             {project.is_member && !project.is_owner &&
                 <Button variant="secondary" disabled={busy}
                     onClick={() => confirmThen(lang['Leave Team'], lang['Leave this team?'], () => act('leave'))}>
@@ -200,6 +196,7 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
         {project.recruiting && !!project.seeking.length &&
             <div className="mt-6 rounded-lg border border-dashed border-gray-300 p-3 text-sm">
                 <span className="font-semibold">{lang['Looking for']}:</span> {project.seeking.join(', ')}
+                <div className="text-xs text-gray-400 mt-1">{lang['Contact the owner to join']}</div>
             </div>}
 
         <div className="mt-6">

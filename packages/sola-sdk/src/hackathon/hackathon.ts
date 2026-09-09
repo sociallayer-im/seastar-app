@@ -190,11 +190,12 @@ export const deleteHackathonProject = async ({params, clientMode}: SolaSdkFuncti
 /**
  * One call for every project verb. Each returns the refreshed detail so the
  * caller can replace its state wholesale. `unsubmit`, `unstar` and `leave`
- * are the DELETE forms of `submit`, `star` and `join`.
+ * are the DELETE forms of `submit` and `star`; `leave` is DELETE on the
+ * join path (there is no self-join — the owner adds members).
  */
 export const hackathonProjectAction = async ({params, clientMode}: SolaSdkFunctionParams<{
     projectId: string,
-    action: 'submit' | 'unsubmit' | 'star' | 'unstar' | 'join' | 'leave',
+    action: 'submit' | 'unsubmit' | 'star' | 'unstar' | 'leave',
     authToken: string,
 }>) => {
     const del: Record<string, string> = {unsubmit: 'submit', unstar: 'star', leave: 'join'}
