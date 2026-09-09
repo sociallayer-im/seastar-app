@@ -96,7 +96,9 @@ export const updateGroup = async ({params: {group, authToken}, clientMode}: Sola
                 can_post_topic: group.can_post_topic,
                 map_enabled: group.map_enabled,
                 poll_enabled: group.poll_enabled,
-                can_create_poll: group.can_create_poll
+                can_create_poll: group.can_create_poll,
+                hackathon_enabled: group.hackathon_enabled,
+                can_create_hackathon: group.can_create_hackathon
             }
         }
     })

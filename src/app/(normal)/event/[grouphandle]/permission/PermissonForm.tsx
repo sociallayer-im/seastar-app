@@ -6,7 +6,7 @@ import {Button} from '@/components/shadcn/Button'
 import {Switch} from '@/components/shadcn/Switch'
 import {useState} from 'react'
 import {getAuth, normalizeGroupPermission} from '@/utils'
-import {CLIENT_MODE, POLL} from '@/app/config'
+import {CLIENT_MODE, HACKATHON, POLL} from '@/app/config'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {useRouter} from 'next/navigation'
@@ -167,6 +167,22 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
                         <div className="flex-row-item-center justify-between w-full">
                             <div className='font-normal'>{label}</div>
                             {(normalizeGroupPermission(draft.can_create_poll) === tier)
+                                ? <i className="uil-check-circle text-green-400 text-2xl"/>
+                                : <i className="uil-circle text-gray-500 text-2xl"/>
+                            }
+                        </div>
+                    </Button>
+                )}
+            </>}
+
+            {HACKATHON && groupDetail.hackathon_enabled && <>
+                <div className="font-semibold mb-1 mt-4">{lang['Who can create hackathons']}</div>
+                {([['everyone', lang['Everyone']], ['member', lang['Member, Manager, Owner']], ['manager', lang['Manager, Owner']]] as const).map(([tier, label]) =>
+                    <Button key={tier} variant={'secondary'} className='w-full mb-3'
+                            onClick={() => setDraft({...draft, can_create_hackathon: tier})}>
+                        <div className="flex-row-item-center justify-between w-full">
+                            <div className='font-normal'>{label}</div>
+                            {(normalizeGroupPermission(draft.can_create_hackathon) === tier)
                                 ? <i className="uil-check-circle text-green-400 text-2xl"/>
                                 : <i className="uil-circle text-gray-500 text-2xl"/>
                             }
