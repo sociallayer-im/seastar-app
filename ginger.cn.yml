@@ -23,7 +23,11 @@ proxy:
   # second origin to hop to. auth.juluo.xyz is retired outright rather than
   # re-pointed here the way auth.sola.day was: SG had sign-in links in
   # circulation to keep working, CN has none.
-  hosts: [www.juluo.xyz]
+  #
+  # The bare apex is listed so Traefik routes it and obtains its certificate
+  # (before this it answered with TRAEFIK DEFAULT CERT); the app then 308s it
+  # to www via NEXT_PUBLIC_CANONICAL_REDIRECT_HOSTS.
+  hosts: [www.juluo.xyz, juluo.xyz]
   app_port: 3000
   ssl: true
   health_check_path: /api/health
@@ -71,9 +75,11 @@ secrets:
     # api.juluo.xyz and no api.sola.day, and .env.cn.production is not a
     # filename Next auto-loads, so the inject list is the only path in.
     #
-    # NEXT_PUBLIC_CANONICAL_HOST is deliberately absent: it switches on host
-    # normalisation, and CN's www.juluo.xyz must not redirect anywhere.
+    # Canonical host + the apex that redirects to it. Only the listed
+    # redirect host is ever bounced; www.juluo.xyz itself never redirects.
     - NEXT_PUBLIC_CANONICAL_ORIGIN
+    - NEXT_PUBLIC_CANONICAL_HOST
+    - NEXT_PUBLIC_CANONICAL_REDIRECT_HOSTS
     - NEXT_PUBLIC_AUTH_FIELD
     - NEXT_PUBLIC_CLIENT_MODE
     - NEXT_PUBLIC_ENABLE_GOOGLE_MAP
