@@ -18,6 +18,8 @@ export * from './form'
 export * from './discussion/discussion'
 export * from './team/team'
 export * from './discussion/types'
+export * from './poll/poll'
+export * from './poll/types'
 export * from './oauth'
 
 export * from './stripe'

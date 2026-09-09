@@ -9,7 +9,7 @@ import {
     setEventIsOwnerStatus,
 } from '@/utils'
 import {GoogleMapMarkerProps} from '@/components/client/Map'
-import {CLIENT_MODE, DISCUSSION} from '@/app/config'
+import {CLIENT_MODE, DISCUSSION, POLL} from '@/app/config'
 
 export type GroupEventHomeParams = {
     grouphandle?: string
@@ -117,6 +117,14 @@ export default async function GroupEventHomeData({
         (groupDetail.can_post_topic !== 'manager' && isMember)
     )
 
+    // Mirrors soon's PollPolicy#create?. Voting is not gated here — any member
+    // may vote, and the detail page gets `can_vote` from the server.
+    const canCreatePoll = !!currProfile && (
+        isManager || isOwner ||
+        (groupDetail.can_create_poll === 'everyone') ||
+        (groupDetail.can_create_poll !== 'manager' && isMember)
+    )
+
     // Geo now lives on each event's place.
     const mapMarkers: GoogleMapMarkerProps[] = []
     const mapEvents = filteredEvents.filter((e) => e.place?.latitude && e.place?.longitude)
@@ -151,6 +159,8 @@ export default async function GroupEventHomeData({
         canSubmitEvent,
         categories,
         canPostTopic,
+        showPoll: POLL && !!groupDetail.poll_enabled,
+        canCreatePoll,
         enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true' && groupDetail.map_enabled,
     }
 }

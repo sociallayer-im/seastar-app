@@ -15,6 +15,7 @@ import { Dictionary } from "@/lang"
 import useModal from '@/components/client/Modal/useModal'
 import { CLIENT_MODE, DISCUSSION } from "@/app/config"
 import DiscussionPanel from '@/app/(normal)/event/[grouphandle]/DiscussionPanel'
+import PollPanel from '@/app/(normal)/event/[grouphandle]/PollPanel'
 import DialogEventHomeFilter from "@/components/client/DialogEventHomeFilter"
 import { PAGE_SIZE } from "./data"
 import Footer from "@/components/Footer"
@@ -47,23 +48,28 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
         enableGoogleMap,
         categories,
         canPostTopic,
+        showPoll,
+        canCreatePoll,
     } = data
 
     const { showLoading, closeModal } = useModal()
 
     // Both switches have to be on: the deployment's, and this group's. With
-    // either off there is no tab bar at all rather than a disabled tab — a tab
-    // bar with one tab is noise, and this page has never had one.
+    // every optional tab off there is no tab bar at all rather than a disabled
+    // tab — a tab bar with one tab is noise, and this page has never had one.
     const showDiscussion = DISCUSSION && groupDetail.discussion_enabled && !!categories
-    const [tab, setTab] = useState<'event' | 'discussion'>(
-        showDiscussion && initialTab === 'discussion' ? 'discussion' : 'event'
+    type Tab = 'event' | 'discussion' | 'poll'
+    const [tab, setTab] = useState<Tab>(
+        showDiscussion && initialTab === 'discussion' ? 'discussion'
+            : showPoll && initialTab === 'poll' ? 'poll'
+            : 'event'
     )
 
-    const switchTab = (next: 'event' | 'discussion') => {
+    const switchTab = (next: Tab) => {
         setTab(next)
         // replaceState, not push: switching tabs is not a navigation people
         // expect the back button to undo one step at a time.
-        window.history.replaceState({}, '', next === 'discussion' ? '?tab=discussion' : '?')
+        window.history.replaceState({}, '', next === 'event' ? '?' : `?tab=${next}`)
     }
 
     const [eventList, setEventList] = useState<EventWithJoinStatus[]>(events)
@@ -135,14 +141,21 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
     return <div style={{ background: '#fff url(/images/event_home_bg.png) top center repeat-x' }}>
         <div className="page-width min-h-svh sm:pt-8 pt-3 flex-col flex md:flex-row">
             <div className="flex-1 md:max-w-[648px] order-2 md:order-1">
-                {showDiscussion &&
+                {(showDiscussion || showPoll) &&
                     <div className="flex-row-item-center gap-1 border-b border-gray-200 mb-3">
                         <TabButton active={tab === 'event'} onClick={() => switchTab('event')}>
                             {lang['Events']}
                         </TabButton>
-                        <TabButton active={tab === 'discussion'} onClick={() => switchTab('discussion')}>
-                            {lang['Discussion']}
-                        </TabButton>
+                        {showDiscussion &&
+                            <TabButton active={tab === 'discussion'} onClick={() => switchTab('discussion')}>
+                                {lang['Discussion']}
+                            </TabButton>
+                        }
+                        {showPoll &&
+                            <TabButton active={tab === 'poll'} onClick={() => switchTab('poll')}>
+                                {lang['Polls']}
+                            </TabButton>
+                        }
                     </div>
                 }
 
@@ -152,6 +165,10 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                         group={groupDetail}
                         categories={categories!}
                         canPost={canPostTopic}/>
+                }
+
+                {tab === 'poll' && showPoll &&
+                    <PollPanel lang={lang} group={groupDetail} canCreate={canCreatePoll}/>
                 }
 
                 {tab === 'event' && <>
