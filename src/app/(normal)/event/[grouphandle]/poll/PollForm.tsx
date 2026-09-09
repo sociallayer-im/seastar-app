@@ -1,10 +1,11 @@
 'use client'
 
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {Dictionary} from '@/lang'
 import {
-    GroupDetail, PollDetail, PollType, PollVisibility, PollResults, createPoll, updatePoll
+    Group, GroupDetail, PollDetail, PollType, PollVisibility, PollResults, Team,
+    createPoll, updatePoll, getTeams, getGroupDetailByName
 } from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
@@ -43,8 +44,42 @@ export default function PollForm({lang, group, poll}: {
     const [closeAt, setCloseAt] = useState(poll?.close_at ? dayjs(poll.close_at).format('YYYY-MM-DDTHH:mm') : '')
     const [saving, setSaving] = useState(false)
 
+    // Who may vote. 'members' is the default (no ids sent); 'custom' names
+    // groups and/or teams. Teams are this group's own; groups can be the
+    // parent, a child, or any handle typed in.
+    const hasCustom = !!poll && (poll.eligible_group_ids.length > 0 || poll.eligible_team_ids.length > 0)
+    const [eligibility, setEligibility] = useState<'members' | 'custom'>(hasCustom ? 'custom' : 'members')
+    const [teams, setTeams] = useState<Team[]>([])
+    const [teamIds, setTeamIds] = useState<string[]>(poll?.eligible_team_ids ?? [])
+    const [groupPicks, setGroupPicks] = useState<Group[]>(poll?.eligible_groups ?? [])
+    const [handleInput, setHandleInput] = useState('')
+    const [searching, setSearching] = useState(false)
+    useEffect(() => {
+        const token = getAuth()
+        if (!token) return
+        getTeams({params: {groupId: group.id, authToken: token}, clientMode: CLIENT_MODE})
+            .then(setTeams).catch(() => setTeams([]))
+    }, [group.id])
+    const nearbyGroups: Group[] = [group, ...(group.parent ? [group.parent] : []), ...(group.children ?? [])]
+        .filter((g, i, all) => all.findIndex(x => x.id === g.id) === i)
+    const toggleGroup = (g: Group) => setGroupPicks(ps =>
+        ps.some(p => p.id === g.id) ? ps.filter(p => p.id !== g.id) : [...ps, g])
+    const addByHandle = async () => {
+        const handle = handleInput.trim()
+        if (!handle) return
+        setSearching(true)
+        try {
+            const found = await getGroupDetailByName({params: {groupName: handle}, clientMode: CLIENT_MODE})
+            if (!found) toast({variant: 'destructive', title: 'Group not found'})
+            else { if (!groupPicks.some(p => p.id === found.id)) setGroupPicks([...groupPicks, found]); setHandleInput('') }
+        } finally {
+            setSearching(false)
+        }
+    }
+
     const cleanOptions = options.map(o => ({...o, title: o.title.trim()})).filter(o => o.title)
-    const valid = !!title.trim() && (pollType === 'number' ? minValue < maxValue : cleanOptions.length >= 2)
+    const eligibilityValid = eligibility === 'members' || teamIds.length > 0 || groupPicks.length > 0
+    const valid = !!title.trim() && eligibilityValid && (pollType === 'number' ? minValue < maxValue : cleanOptions.length >= 2)
 
     const submit = async () => {
         const authToken = getAuth()
@@ -62,6 +97,8 @@ export default function PollForm({lang, group, poll}: {
             // is refused, so the list only travels while it may change.
             ...(locked ? {} : {
                 poll_type: pollType,
+                eligible_group_ids: eligibility === 'custom' ? groupPicks.map(g => g.id) : [],
+                eligible_team_ids: eligibility === 'custom' ? teamIds : [],
                 ...(pollType === 'number'
                     ? {min_value: minValue, max_value: maxValue}
                     : {options: cleanOptions})
@@ -131,6 +168,54 @@ export default function PollForm({lang, group, poll}: {
                     <button className="text-sm text-blue-500 underline mt-2" onClick={() => setOptions([...options, {title: ''}])}>
                         {lang['Add Option']}
                     </button>}
+            </div>
+        }
+
+        <label className="text-sm text-gray-500 block mt-4">{lang['Who can vote']}</label>
+        <div className="flex-row-item-center gap-2 mt-1 flex-wrap">
+            <Chip active={eligibility === 'members'} disabled={locked} onClick={() => setEligibility('members')}>
+                {lang['Members of this group']}
+            </Chip>
+            <Chip active={eligibility === 'custom'} disabled={locked} onClick={() => setEligibility('custom')}>
+                {lang['Selected groups or teams']}
+            </Chip>
+        </div>
+        {eligibility === 'custom' &&
+            <div className="mt-2 rounded-lg border border-gray-200 p-3 text-sm">
+                {!!teams.length && <>
+                    <div className="text-xs text-gray-500 mb-1">{lang['Teams']}</div>
+                    <div className="flex-row-item-center gap-3 flex-wrap mb-3">
+                        {teams.map(t =>
+                            <label key={t.id} className="flex-row-item-center gap-1 cursor-pointer">
+                                <input type="checkbox" disabled={locked} checked={teamIds.includes(t.id)}
+                                    onChange={() => setTeamIds(ids => ids.includes(t.id) ? ids.filter(i => i !== t.id) : [...ids, t.id])}/>
+                                {t.name}
+                            </label>
+                        )}
+                    </div>
+                </>}
+                <div className="text-xs text-gray-500 mb-1">{lang['Groups']}</div>
+                <div className="flex-row-item-center gap-3 flex-wrap">
+                    {[...nearbyGroups, ...groupPicks.filter(p => !nearbyGroups.some(g => g.id === p.id))].map(g =>
+                        <label key={g.id} className="flex-row-item-center gap-1 cursor-pointer">
+                            <input type="checkbox" disabled={locked} checked={groupPicks.some(p => p.id === g.id)}
+                                onChange={() => toggleGroup(g)}/>
+                            {g.nickname || g.name}
+                        </label>
+                    )}
+                </div>
+                {!locked &&
+                    <div className="flex-row-item-center gap-2 mt-2">
+                        <input className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm"
+                            placeholder={lang['Add a group by handle']} value={handleInput}
+                            onChange={e => setHandleInput(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') addByHandle() }}/>
+                        <Button variant="secondary" size="sm" disabled={searching || !handleInput.trim()} onClick={addByHandle}>
+                            {lang['Add']}
+                        </Button>
+                    </div>
+                }
+                <div className="text-xs text-gray-400 mt-2">{lang['Managers of this group can always vote.']}</div>
             </div>
         }
 

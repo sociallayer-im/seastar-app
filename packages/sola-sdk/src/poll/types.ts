@@ -1,4 +1,6 @@
 import {Profile} from '../profile/types'
+import {Group} from '../group/types'
+import {TeamRef} from '../team/team'
 
 /** single: one option; multiple: any number; number: a score on a slider. */
 export type PollType = 'single' | 'multiple' | 'number'
@@ -33,6 +35,9 @@ export interface Poll {
     votes_count: number,
     flagged: boolean,
     flag_reason: string | null,
+    /** Who may vote. Both empty = members of the poll's group. */
+    eligible_group_ids: string[],
+    eligible_team_ids: string[],
     user: Profile,
     created_at: string,
     updated_at: string,
@@ -66,6 +71,9 @@ export interface PollDetail extends Poll {
     /** Title/options still editable — false once the post-first-vote grace expires. */
     editable: boolean,
     can_vote: boolean,
+    /** The eligibility lists as names, for the page to explain who may vote. */
+    eligible_groups: Group[],
+    eligible_teams: TeamRef[],
     can_edit: boolean,
     can_manage: boolean,
     can_see_results: boolean,
@@ -88,4 +96,6 @@ export interface PollDraft {
     close_at?: string | null,
     /** The full desired list; an entry with an id renames, one without creates. */
     options?: {id?: string, title: string}[],
+    eligible_group_ids?: string[],
+    eligible_team_ids?: string[],
 }
