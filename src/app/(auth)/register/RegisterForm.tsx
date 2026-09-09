@@ -57,8 +57,8 @@ export default function RegisterForm({lang, prefill}: {lang: Dictionary, prefill
             clientRedirectToReturn()
         } catch (e: unknown) {
             toast({
-                title: lang['Confirm'],
-                description: e instanceof Error ? e.message : 'Failed to set username',
+                title: lang['Failed to set username'],
+                description: e instanceof Error ? e.message : undefined,
                 variant: 'destructive'
             })
         } finally {
@@ -70,7 +70,7 @@ export default function RegisterForm({lang, prefill}: {lang: Dictionary, prefill
         <div className="text-xl font-semibold mb-2">{lang['Set a unique Social Layer username']}</div>
         <ul className="text-sm text-gray-500 mb-4 list-disc pl-5">
             <li>{lang['Contain the English-language letters a-z, the digits 0-9 and hyphens']}</li>
-            <li>{`${lang['Should be equal or longer than']} ${HANDLE_MIN_LENGTH}`}</li>
+            <li>{lang['The minimum length of username is '] + HANDLE_MIN_LENGTH}</li>
         </ul>
 
         <Input

@@ -65,7 +65,7 @@ export default function RegisterForm(props: { lang: Dictionary }) {
                     setStep(1)
                 } catch (e: unknown) {
                     console.error(e)
-                    setCreateError(e instanceof Error ? e.message : 'Error')
+                    setCreateError(e instanceof Error ? e.message : props.lang['Create failed'])
                 } finally {
                     closeModal(loading)
                 }
@@ -136,7 +136,7 @@ export default function RegisterForm(props: { lang: Dictionary }) {
             }, 1500)
         } catch (e: unknown) {
             console.error(e)
-            setDetailError(e instanceof Error ? e.message : 'Error')
+            setDetailError(e instanceof Error ? e.message : props.lang['Save failed'])
         } finally {
             closeModal(loading)
         }

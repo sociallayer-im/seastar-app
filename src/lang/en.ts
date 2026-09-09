@@ -1136,6 +1136,7 @@ export const en = {
     'Judge': 'Judge',
     'Judges': 'Judges',
     'Every track': 'All tracks',
+    'Failed to set username': 'Failed to set username',
     'Contact the owner to join': 'Contact the project owner to be added — only the owner adds members.',
     'Participant tier needs an event': 'This option needs a registration event — pick one above.',
     'Competition tracks': 'Tracks',
