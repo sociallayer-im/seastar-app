@@ -1,7 +1,8 @@
 'use server'
 
 import {cookies, headers} from 'next/headers'
-import {getLang, getLangType} from '@/lang'
+import {getLangType} from '@/lang'
+import {getLang} from '@/lang/server'
 import {AUTH_FIELD} from '@/utils'
 import {getProfileDetailByAuth, ProfileDetail} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'

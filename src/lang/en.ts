@@ -1,4 +1,8 @@
 export const en = {
+    // Which dictionary this is. Read by langTypeOf() so code that already
+    // holds a `lang` can recover the language without importing a dictionary
+    // module — importing one drags it into every client chunk.
+    "__lang": "en",
     "Go": "Go",
     "Resend Code": "Resend Code",
     "or": "or",

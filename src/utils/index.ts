@@ -38,17 +38,16 @@ export interface VenueTimeslot {
     end_at: string
     role: string
 }
-import { Dictionary } from '@/lang'
-import { zh } from '@/lang/zh'
+import { Dictionary, langTypeOf } from '@/lang'
 import {CLIENT_MODE, PHONE_LOGIN, SOLA_APP_SUBDOMAINS} from '@/app/config'
 
 export const AUTH_FIELD = process.env.NEXT_PUBLIC_AUTH_FIELD!
 
-// getLang() (src/lang/index.ts) hands back one of the two dictionary module
-// objects verbatim, so identity comparison against `zh` is a reliable way to
-// recover which language a caller is in without threading a second
-// langType prop through every component that already carries `lang`.
-const dayjsLocale = (lang?: Dictionary) => (lang === zh ? 'zh' : 'en')
+// The dictionary carries its own language code (`__lang`), so this needs no
+// dictionary import. It used to compare identity against the zh module,
+// which pulled the whole zh dictionary into the shared utils chunk — on
+// every page, for every language.
+const dayjsLocale = (lang?: Dictionary) => (lang ? langTypeOf(lang) : 'en')
 
 /**
  * The registrable parent domain, so the session cookie is shared across

@@ -1,6 +1,7 @@
 import type { Dictionary } from "./index"
 
 export const zh: Dictionary = {
+  "__lang": "zh",
   "Go": "继续",
   "Resend Code": "重新发送验证码",
   "or": "或",

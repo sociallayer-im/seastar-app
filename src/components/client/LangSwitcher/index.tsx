@@ -1,15 +1,15 @@
 'use client'
 
-import {dictionaries} from '@/lang'
+import {LANG_TYPES, LangType} from '@/lang'
 import Cookies from 'js-cookie'
 import DropdownMenu from '@/components/client/DropdownMenu'
 
-export default function LangSwitcher(props: { value: keyof typeof dictionaries, refresh?: boolean }) {
-    const langTypes = Object.keys(dictionaries) as Array<keyof typeof dictionaries>
+export default function LangSwitcher(props: { value: LangType, refresh?: boolean }) {
+    const langTypes = LANG_TYPES
     const langTypesOpts = langTypes.map(langType => {return {id: langType, label: langType.toUpperCase()}})
     const value = langTypesOpts.find(opt => opt.id === props.value) || langTypesOpts[0]
 
-    const handleSelect = (lang: keyof typeof dictionaries) => {
+    const handleSelect = (lang: LangType) => {
         Cookies.set('lang', lang, {expires: 365})
         if (props.refresh) {
             window.location.reload()

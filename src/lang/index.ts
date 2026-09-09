@@ -1,27 +1,31 @@
-import {en} from '@/lang/en'
-import {zh} from '@/lang/zh'
+// Types and language negotiation only — deliberately no dictionary import.
+//
+// Client components receive `lang` as a prop, already resolved on the server,
+// so the client bundle never needs a dictionary module. Anything that imports
+// en.ts or zh.ts at runtime ends up in a client chunk that every page loads
+// (≈48 KB each); the dictionaries themselves live behind `./server`.
+import type {en} from './en'
 
-export type Dictionary = typeof en;
+export type Dictionary = typeof en
 
-export const dictionaries = {en, zh}
-const supportedLangs = Object.keys(dictionaries) as Array<keyof typeof dictionaries>
+export const LANG_TYPES = ['en', 'zh'] as const
+export type LangType = typeof LANG_TYPES[number]
 
-
-export function getLangType(acceptLanguage: string | null, cookieLang?: string): keyof typeof dictionaries {
-    const targetLang = cookieLang as keyof typeof dictionaries | undefined
-    if (targetLang && dictionaries[targetLang]) {
+export function getLangType(acceptLanguage: string | null, cookieLang?: string): LangType {
+    const targetLang = cookieLang as LangType | undefined
+    if (targetLang && LANG_TYPES.includes(targetLang)) {
         return targetLang
     }
 
     if (!acceptLanguage) return 'en'
 
     const targetLangFromHeader = acceptLanguage.split(',')[0]
-    const findLang = supportedLangs.find(lang => targetLangFromHeader.includes(lang))
+    const findLang = LANG_TYPES.find(lang => targetLangFromHeader.includes(lang))
 
     return findLang || 'en'
 }
 
-
-export function getLang(type?: keyof typeof dictionaries): Dictionary {
-    return type ? dictionaries[type] : en
+/** Which language a dictionary is, from the `__lang` entry each one carries. */
+export function langTypeOf(lang: Dictionary): LangType {
+    return lang.__lang === 'zh' ? 'zh' : 'en'
 }
