@@ -9,6 +9,7 @@ import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Button} from '@/components/shadcn/Button'
 import PhoneNumberInput, {CN_MOBILE_RE, stripPhone} from '@/components/client/PhoneNumberInput'
 import {useRouter} from 'next/navigation'
+import {isSmsCooldown, smsErrorMessage} from '@/utils'
 
 export default function BindPhoneForm({lang}: {lang: Dictionary}) {
     const router = useRouter()
@@ -36,9 +37,15 @@ export default function BindPhoneForm({lang}: {lang: Dictionary}) {
             await requestPhoneCode({params: {phone: number, context: 'bind_phone'}, clientMode: CLIENT_MODE})
             router.push(`/verify-bind-phone?phone=${encodeURIComponent(number)}`)
         } catch (e: unknown) {
+            // A code went out moments ago (the page did not move on, or this
+            // is a second tap): go and enter it rather than dead-end here.
+            if (isSmsCooldown(e)) {
+                router.push(`/verify-bind-phone?phone=${encodeURIComponent(number)}`)
+                return
+            }
             toast({
                 title: lang['Bind Phone Number'],
-                description: e instanceof Error ? e.message : 'Failed to send code',
+                description: smsErrorMessage(e, lang),
                 variant: 'destructive'
             })
         } finally {

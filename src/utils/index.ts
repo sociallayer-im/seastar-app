@@ -1354,3 +1354,19 @@ export async function processEventRoles(eventDraft: EventDraftType) {
 
 
 
+
+/**
+ * soon's request_phone_code 429s carry a machine `code`. SMS_COOLDOWN means a
+ * code was sent moments ago and is on its way — the caller should move on to
+ * the code-entry screen, not report a failure. See AuthController#rate_limited?.
+ */
+export const isSmsCooldown = (e: unknown) =>
+    !!e && typeof e === 'object' && (e as {code?: string}).code === 'SMS_COOLDOWN'
+
+/** The sentence to show for a failed code request, in the page's language. */
+export const smsErrorMessage = (e: unknown, lang: Dictionary) => {
+    const code = e && typeof e === 'object' ? (e as {code?: string}).code : undefined
+    if (code === 'SMS_COOLDOWN') return lang['Code already sent, please wait before requesting another']
+    if (code === 'SMS_HOURLY_LIMIT') return lang['Too many code requests, please try again later']
+    return e instanceof Error ? e.message : lang['Failed to send code']
+}

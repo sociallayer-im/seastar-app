@@ -10,6 +10,7 @@ import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {getAuth, onboardingTarget, returnTarget, setAuth} from '@/utils'
 import {useRouter} from 'next/navigation'
+import {smsErrorMessage} from '@/utils'
 
 export default function FormVerifyBindPhone({lang, phone}: {lang: Dictionary, phone: string}) {
     const router = useRouter()
@@ -73,7 +74,7 @@ export default function FormVerifyBindPhone({lang, phone}: {lang: Dictionary, ph
         } catch (e: unknown) {
             toast({
                 title: lang['Bind Phone Number'],
-                description: e instanceof Error ? e.message : 'Failed to send code',
+                description: smsErrorMessage(e, lang),
                 variant: 'destructive'
             })
         } finally {

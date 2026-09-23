@@ -10,6 +10,7 @@ import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {clientCheckUserLoggedInAndRedirect, setAuth} from '@/utils'
 import {useRouter} from 'next/navigation'
+import {smsErrorMessage} from '@/utils'
 
 export default function FormVerifyPhone({lang, phone}: {lang: Dictionary, phone: string}) {
     const router = useRouter()
@@ -48,12 +49,12 @@ export default function FormVerifyPhone({lang, phone}: {lang: Dictionary, phone:
             // otherwise people try the first one they received.
             toast({title: lang['Check your messages'], description: `${lang['Enter the code we sent to']} ${phone}`})
         } catch (e: unknown) {
-            // Resending is rate-limited (one a minute, five an hour) because
+            // Resending is rate-limited (one per 30s, ten an hour) because
             // each one costs a message, so this toast is a normal outcome
             // rather than a failure — show what the backend actually said.
             toast({
                 title: lang['Sign In'],
-                description: e instanceof Error ? e.message : 'Failed to send code',
+                description: smsErrorMessage(e, lang),
                 variant: 'destructive'
             })
         } finally {

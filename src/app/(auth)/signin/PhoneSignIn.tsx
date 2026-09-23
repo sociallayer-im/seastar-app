@@ -8,6 +8,7 @@ import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import PhoneNumberInput, {CN_MOBILE_RE, stripPhone} from '@/components/client/PhoneNumberInput'
 import {useRouter} from 'next/navigation'
+import {isSmsCooldown, smsErrorMessage} from '@/utils'
 
 /** SMS sign-in. Rendered only where PHONE_LOGIN is on — CN. */
 export default function PhoneSignIn({lang}: {lang: Dictionary}) {
@@ -37,9 +38,13 @@ export default function PhoneSignIn({lang}: {lang: Dictionary}) {
             await requestPhoneCode({params: {phone: number}, clientMode: CLIENT_MODE})
             router.push(`/verify-phone?phone=${encodeURIComponent(number)}`)
         } catch (e: unknown) {
+            if (isSmsCooldown(e)) {
+                router.push(`/verify-phone?phone=${encodeURIComponent(number)}`)
+                return
+            }
             toast({
                 title: lang['Sign In'],
-                description: e instanceof Error ? e.message : 'Failed to send code',
+                description: smsErrorMessage(e, lang),
                 variant: 'destructive'
             })
         } finally {
