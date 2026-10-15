@@ -2,6 +2,16 @@ import {Dictionary} from '@/lang'
 import {Award} from 'lucide-react'
 import {ProfileDetail} from '@sola/sdk'
 import {isPlatformAdmin} from '@/utils'
+import {CANONICAL_HOST} from '@/app/config'
+
+// The juluo.xyz deployment only. sola.day's canonical host is sola.day, and
+// local dev leaves it empty, so neither renders this. Gating on the host
+// rather than NEXT_PUBLIC_ICP_LICENSE means a stray value in the SG env file
+// cannot turn it on. The number links to beian.miit.gov.cn, which is what
+// MIIT requires of a footer filing.
+const JULUO_DEPLOYMENT = CANONICAL_HOST === 'juluo.xyz' || CANONICAL_HOST.endsWith('.juluo.xyz')
+const ICP_LICENSE = '粤ICP备2025400393号-1'
+const ICP_COMPANY = '深圳市岑赫科技有限公司'
 
 function Footer({lang, currProfile}: {lang: Dictionary, currProfile?: ProfileDetail | null}) {
     return <div className="mt-20 sm:flex-row flex-col flex p-4 border-gray-500 sm:justify-between justify-center"
@@ -61,8 +71,13 @@ function Footer({lang, currProfile}: {lang: Dictionary, currProfile?: ProfileDet
                     <a href={'/admin/withdrawals'}>{lang['Admin: WeChat Pay Withdrawals']}</a>
                 </div>
             }
-            {!!process.env.NEXT_PUBLIC_ICP_LICENSE &&
-                <div className="mb-2 text-sm mt-3 sm:text-left text-center">{process.env.NEXT_PUBLIC_ICP_LICENSE}</div>
+            {JULUO_DEPLOYMENT &&
+                <div className="mb-2 text-sm mt-3 sm:text-left text-center">
+                    <span>{ICP_COMPANY}</span>
+                    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="ml-2">
+                        {ICP_LICENSE}
+                    </a>
+                </div>
             }
         </div>
 
