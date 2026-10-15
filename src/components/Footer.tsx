@@ -10,6 +10,7 @@ import {CANONICAL_HOST} from '@/app/config'
 // cannot turn it on. The number links to beian.miit.gov.cn, which is what
 // MIIT requires of a footer filing.
 const JULUO_DEPLOYMENT = CANONICAL_HOST === 'juluo.xyz' || CANONICAL_HOST.endsWith('.juluo.xyz')
+const ICP_SITE_NAME = '岑赫科技聚落网'
 const ICP_LICENSE = '粤ICP备2025400393号-1'
 const ICP_COMPANY = '深圳市岑赫科技有限公司'
 
@@ -73,7 +74,8 @@ function Footer({lang, currProfile}: {lang: Dictionary, currProfile?: ProfileDet
             }
             {JULUO_DEPLOYMENT &&
                 <div className="mb-2 text-sm mt-3 sm:text-left text-center">
-                    <span>{ICP_COMPANY}</span>
+                    <span>{ICP_SITE_NAME}</span>
+                    <span className="ml-2">{ICP_COMPANY}</span>
                     <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="ml-2">
                         {ICP_LICENSE}
                     </a>
