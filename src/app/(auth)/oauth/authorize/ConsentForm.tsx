@@ -47,6 +47,14 @@ export default function ConsentForm({lang, langType, query, info}: {
             // client, on both the allow and the deny path.
             window.location.href = buildOauthRedirect(result)
         } catch (e: any) {
+            // The API refuses to mint a code for the phone scope until the
+            // account has a number. Send them to verify one and come back here,
+            // rather than showing an error and bouncing them to the client.
+            if (e?.message === 'phone_required') {
+                const back = `${window.location.pathname}${window.location.search}`
+                window.location.href = `/bind-phone?return=${encodeURIComponent(back)}`
+                return
+            }
             setBusy(false)
             toast({variant: 'destructive', title: e.description || e.message})
         }

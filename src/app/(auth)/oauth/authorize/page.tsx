@@ -1,12 +1,23 @@
 import type {Metadata} from 'next'
 import {redirect} from 'next/navigation'
+import {getProfileDetailByAuth} from '@sola/sdk'
 import {selectLang} from '@/app/actions'
+import {CLIENT_MODE, PHONE_LOGIN} from '@/app/config'
 import OauthAuthorizeData from '@/app/(auth)/oauth/authorize/data'
 import ConsentForm from '@/app/(auth)/oauth/authorize/ConsentForm'
 
 // A consent screen is per-request and carries a third party's parameters in
 // its URL; there is nothing here for a crawler.
 export const metadata: Metadata = {robots: {index: false, follow: false}}
+
+function authorizePath(searchParams: Record<string, string | string[] | undefined>): string {
+    const params = new URLSearchParams(
+        Object.entries(searchParams).flatMap(([k, v]) =>
+            v === undefined ? [] : [[k, Array.isArray(v) ? v[0] : v] as [string, string]]
+        )
+    )
+    return `/oauth/authorize?${params.toString()}`
+}
 
 /**
  * The OAuth consent screen. Reached either directly (a client that knows the
@@ -33,12 +44,21 @@ export default async function OauthAuthorizePage(
     // validated the request — bouncing a malformed one through sign-in first
     // would waste the user's time on a request that can only fail.
     if (data.info && !data.authToken) {
-        const params = new URLSearchParams(
-            Object.entries(searchParams).flatMap(([k, v]) =>
-                v === undefined ? [] : [[k, Array.isArray(v) ? v[0] : v] as [string, string]]
-            )
-        )
-        redirect(`/signin?return=${encodeURIComponent(`/oauth/authorize?${params.toString()}`)}`)
+        redirect(`/signin?return=${encodeURIComponent(authorizePath(searchParams))}`)
+    }
+
+    // A client that asked for the phone scope is about to be sent this
+    // account's number. Collect and verify it here, before consent and before
+    // the redirect back, instead of letting the client discover it is missing.
+    // CN only: the bind-phone screens do not exist where SMS sign-in is off.
+    if (data.info && data.authToken && PHONE_LOGIN && data.info.scopes.includes('phone')) {
+        const profile = await getProfileDetailByAuth({
+            params: {authToken: data.authToken},
+            clientMode: CLIENT_MODE
+        })
+        if (profile && !profile.phone) {
+            redirect(`/bind-phone?return=${encodeURIComponent(authorizePath(searchParams))}`)
+        }
     }
 
     if (!data.info) {

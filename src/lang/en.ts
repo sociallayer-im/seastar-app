@@ -44,6 +44,8 @@ export const en = {
     "Bind Phone Number": "Bind Phone Number",
     "Please verify your mobile number to finish setting up your account.":
         "Please verify your mobile number to finish setting up your account.",
+    "This application needs your mobile number before it can continue. You will return to authorize it after the code is confirmed.":
+        "This application needs your mobile number before it can continue. You will return to authorize it after the code is confirmed.",
     "Signed in to the account for this number":
         "This number already had an account — you are now signed in to it.",
     Continue: "Continue",

@@ -11,7 +11,7 @@ import PhoneNumberInput, {CN_MOBILE_RE, stripPhone} from '@/components/client/Ph
 import {useRouter} from 'next/navigation'
 import {isSmsCooldown, smsErrorMessage} from '@/utils'
 
-export default function BindPhoneForm({lang}: {lang: Dictionary}) {
+export default function BindPhoneForm({lang, forOauth = false}: {lang: Dictionary, forOauth?: boolean}) {
     const router = useRouter()
     const [phone, setPhone] = useState('')
     const [error, setError] = useState('')
@@ -57,7 +57,9 @@ export default function BindPhoneForm({lang}: {lang: Dictionary}) {
     return <div className="max-w-[400px] w-full px-4 mx-auto">
         <div className="text-xl font-semibold mb-2">{lang['Bind Phone Number']}</div>
         <div className="text-sm text-gray-500 mb-4">
-            {lang['Please verify your mobile number to finish setting up your account.']}
+            {forOauth
+                ? lang['This application needs your mobile number before it can continue. You will return to authorize it after the code is confirmed.']
+                : lang['Please verify your mobile number to finish setting up your account.']}
         </div>
 
         <PhoneNumberInput

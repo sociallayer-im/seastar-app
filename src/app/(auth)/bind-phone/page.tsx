@@ -6,11 +6,10 @@ import {returnTargetFromCookies} from '@/app/(auth)/authRedirect'
 import BindPhoneForm from '@/app/(auth)/bind-phone/BindPhoneForm'
 
 /**
- * Attach a mobile number to a WeChat account — the first onboarding step on CN,
- * and the only one that can't be skipped. Someone who signed in through a 服务号
- * is a mainland user by construction and has a number; the same is not true of
- * an email or wallet account, which is why this is reached only via
- * onboardingTarget's `wechat` check rather than being asked of everyone.
+ * Attach a mobile number. Required for a WeChat account (onboardingTarget), and
+ * also before an OAuth consent screen that asked for the phone scope — that
+ * return path sets ?return=/oauth/authorize so the verified number is in place
+ * before the browser is sent back to the client.
  */
 export default async function BindPhonePage() {
     if (!PHONE_LOGIN) redirect('/signin')
@@ -28,8 +27,9 @@ export default async function BindPhonePage() {
     }
 
     const {lang} = await selectLang()
+    const back = await returnTargetFromCookies()
 
     return <div className="w-full min-h-[calc(100svh-48px)] flex flex-row justify-center items-center relative z-10">
-        <BindPhoneForm lang={lang}/>
+        <BindPhoneForm lang={lang} forOauth={back.startsWith('/oauth/authorize')}/>
     </div>
 }

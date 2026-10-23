@@ -37,6 +37,7 @@ export const zh: Dictionary = {
   "Check your messages": "查看短信",
   "Bind Phone Number": "绑定手机号",
   "Please verify your mobile number to finish setting up your account.": "请验证手机号以完成账号设置。",
+  "This application needs your mobile number before it can continue. You will return to authorize it after the code is confirmed.": "这个应用需要你的手机号才能继续。验证码确认后会回到授权页面。",
   "Signed in to the account for this number": "该手机号已有账号，已为你登录该账号。",
   Continue: "继续",
   Skip: "跳过",
