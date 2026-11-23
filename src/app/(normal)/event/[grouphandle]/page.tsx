@@ -39,7 +39,9 @@ export async function generateMetadata(props: {params: Promise<GroupEventHomePar
 export default async function EventHome(props: {params: Promise<GroupEventHomeParams>, searchParams: Promise<GroupEventHomeSearchParams>}) {
     const {grouphandle} = await props.params
     const groupDetail = await cachedGetGroupDetailByHandle(grouphandle!)
-    const data = await GroupEventHomeData({searchParams: (await props.searchParams), groupDetail})
+    const searchParams = await props.searchParams
+    const {tab, project} = searchParams as {tab?: string, project?: string}
+    const data = await GroupEventHomeData({searchParams, groupDetail})
     const {lang, type} = await selectLang()
     if (!groupDetail) {
         redirect('/404')
@@ -47,6 +49,6 @@ export default async function EventHome(props: {params: Promise<GroupEventHomePa
 
     return (
         <GroupEventHome data={data} lang={lang} langType={type}
-            initialTab={((await props.searchParams) as {tab?: string}).tab} />
+            initialTab={tab} initialProjectId={typeof project === 'string' ? project : undefined} />
     )
 }
