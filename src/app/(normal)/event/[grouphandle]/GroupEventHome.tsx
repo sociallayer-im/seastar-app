@@ -16,6 +16,7 @@ import useModal from '@/components/client/Modal/useModal'
 import { CLIENT_MODE, DISCUSSION } from "@/app/config"
 import DiscussionPanel from '@/app/(normal)/event/[grouphandle]/DiscussionPanel'
 import PollPanel from '@/app/(normal)/event/[grouphandle]/PollPanel'
+import CommunityProjectsPanel from './CommunityProjectsPanel'
 import HackathonPanel from '@/app/(normal)/event/[grouphandle]/HackathonPanel'
 import DialogEventHomeFilter from "@/components/client/DialogEventHomeFilter"
 import { PAGE_SIZE } from "./data"
@@ -61,11 +62,13 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
     // every optional tab off there is no tab bar at all rather than a disabled
     // tab — a tab bar with one tab is noise, and this page has never had one.
     const showDiscussion = DISCUSSION && groupDetail.discussion_enabled && !!categories
-    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon'
+    const showProjects = !!groupDetail.community_projects_enabled || isManager
+    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon' | 'projects'
     const [tab, setTab] = useState<Tab>(
         showDiscussion && initialTab === 'discussion' ? 'discussion'
             : showPoll && initialTab === 'poll' ? 'poll'
             : showHackathon && initialTab === 'hackathon' ? 'hackathon'
+            : showProjects && initialTab === 'projects' ? 'projects'
             : 'event'
     )
 
@@ -145,7 +148,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
     return <div style={{ background: '#fff url(/images/event_home_bg.png) top center repeat-x' }}>
         <div className="page-width min-h-svh sm:pt-8 pt-3 flex-col flex md:flex-row">
             <div className="flex-1 md:max-w-[648px] order-2 md:order-1">
-                {(showDiscussion || showPoll || showHackathon) &&
+                {(showDiscussion || showPoll || showHackathon || showProjects) &&
                     <div className="flex-row-item-center gap-1 border-b border-gray-200 mb-3">
                         <TabButton active={tab === 'event'} onClick={() => switchTab('event')}>
                             {lang['Events']}
@@ -158,6 +161,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                         {showPoll &&
                             <TabButton active={tab === 'poll'} onClick={() => switchTab('poll')}>
                                 {lang['Polls']}
+                            </TabButton>
+                        }
+                        {showProjects &&
+                            <TabButton active={tab === 'projects'} onClick={() => switchTab('projects')}>
+                                {langType.startsWith('zh') ? '项目' : 'Projects'}
                             </TabButton>
                         }
                         {showHackathon &&
@@ -182,6 +190,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
 
                 {tab === 'hackathon' && showHackathon &&
                     <HackathonPanel lang={lang} group={groupDetail} canCreate={canCreateHackathon}/>
+                }
+
+                {tab === 'projects' && showProjects &&
+                    <CommunityProjectsPanel group={groupDetail} viewerId={currProfile?.id}
+                        canSubmit={!!currProfile && isMember} canManage={isManager} zh={langType.startsWith('zh')} />
                 }
 
                 {tab === 'event' && <>

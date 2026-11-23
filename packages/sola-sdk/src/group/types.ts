@@ -54,6 +54,8 @@ export interface GroupDetail extends Group {
      *  any member may vote while a poll is open. */
     can_create_poll: string
     /** Hackathons, gated the same way: this AND HACKATHON_ENABLED / NEXT_PUBLIC_HACKATHON. */
+    community_projects_enabled?: boolean
+    community_projects_intro?: string | null
     hackathon_enabled: boolean
     /** manager | member | everyone — who may create a hackathon. Defaults to manager. */
     can_create_hackathon: string
