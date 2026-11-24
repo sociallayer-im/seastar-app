@@ -41,22 +41,28 @@ export default function DialogInviteDetail({ inviteDetail, isManager, lang, clos
     const router = useRouter()
     const { showLoading, closeModal } = useModal()
     const [error, setError] = useState('')
+    const [accepting, setAccepting] = useState(false)
+    const accepted = inviteDetail.status === 'accepted'
+    const expired = !!inviteDetail.expires_at && new Date(inviteDetail.expires_at).getTime() <= Date.now()
+    const canAccept = inviteDetail.status === 'sending' && !expired
+    const zh = lang['Accept'] === '接受'
 
     const { toast } = useToast()
 
     const handleAccept = async () => {
+        if (accepting) return
+        setAccepting(true)
+        setError('')
         const loading = showLoading()
         try {
             const authToken = getAuth()
             if (!authToken) {
-                closeModal(loading)
                 setError('Please login first')
                 return
             }
 
             if (inviteDetail.receiver_address_type === 'code') {
                 if (!code) {
-                    closeModal(loading)
                     setError('Invalid invite link: missing code')
                     return
                 }
@@ -89,9 +95,10 @@ export default function DialogInviteDetail({ inviteDetail, isManager, lang, clos
                 close?.()
             }, 1000)
         } catch (e: unknown) {
-            closeModal(loading)
-            console.error(e)
             setError(e instanceof Error ? e.message : 'Accept invite failed')
+        } finally {
+            closeModal(loading)
+            setAccepting(false)
         }
     }
 
@@ -179,26 +186,16 @@ export default function DialogInviteDetail({ inviteDetail, isManager, lang, clos
 
             <div className="text-red-500 text-sm my-2">{error}</div>
 
-            {
-                !isManager ? <>
-                    <div className="flex-row-item-center">
-                            <Button variant={'primary'}
-                                onClick={handleAccept}
-                                className="flex-1 mr-2">
-                                {lang['Accept']}
-                            </Button>
-                        </div>
-                </>
-                    : <>
-                        <div className="flex-row-item-center">
-                            <Button variant={'primary'}
-                                onClick={handleCopyLink}
-                                className="flex-1 mr-2">
-                                {lang['Copy Link']}
-                            </Button>
-                        </div>
-                    </>
-            }
+            {isManager ? <Button variant="primary" onClick={handleCopyLink} className="w-full">
+                {lang['Copy Link']}
+            </Button> : canAccept ? <Button variant="primary" onClick={handleAccept} disabled={accepting} className="w-full">
+                {lang['Accept']}
+            </Button> : <div className="space-y-2 text-sm">
+                <p>{accepted ? lang['You have accepted the invite'] : expired
+                    ? (zh ? '这封邀请已过期，请联系群组管理员。' : 'This invitation has expired. Contact the group administrator.')
+                    : (zh ? '这封邀请已无法使用。' : 'This invitation is no longer available.')}</p>
+                {accepted && <a className="underline" href={`/group/${inviteDetail.group.name}`}>{displayProfileName(inviteDetail.group)}</a>}
+            </div>}
         </div>
     </div>
 }
