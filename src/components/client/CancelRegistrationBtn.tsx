@@ -33,7 +33,7 @@ export default function CancelRegistrationBtn({
     /** The participant row, for an application with no order behind it. */
     participantId?: string | null
     eventId: string
-    kind: 'order' | 'application'
+    kind: 'order' | 'application' | 'waitlist'
 }) {
     const {showLoading, closeModal} = useModal()
     const {showConfirmDialog} = useConfirmDialog()
@@ -57,7 +57,7 @@ export default function CancelRegistrationBtn({
             }
 
             toast({
-                title: kind === 'order' ? lang['Order cancelled'] : lang['Application cancelled'],
+                title: kind === 'waitlist' ? lang['Left the waitlist'] : kind === 'order' ? lang['Order cancelled'] : lang['Application cancelled'],
                 variant: 'success'
             })
             window.location.reload()
@@ -71,18 +71,20 @@ export default function CancelRegistrationBtn({
         }
     }
 
+    const label = kind === 'waitlist' ? lang['Leave waitlist'] : kind === 'order' ? lang['Cancel Order'] : lang['Cancel Application']
+
     return <Button
         variant={'secondary'}
         className={className}
         onClick={() => showConfirmDialog({
             lang,
             type: 'danger',
-            title: kind === 'order' ? lang['Cancel Order'] : lang['Cancel Application'],
-            content: kind === 'order'
+            title: label,
+            content: kind === 'waitlist' ? lang['Leave the waitlist? You can join again at the end of the queue.'] : kind === 'order'
                 ? lang['Are you sure you want to cancel this order? You can register again afterwards.']
                 : lang['Are you sure you want to withdraw your application? You can apply again afterwards.'],
             onConfig: doCancel
         })}>
-        <span>{kind === 'order' ? lang['Cancel Order'] : lang['Cancel Application']}</span>
+        <span>{label}</span>
     </Button>
 }

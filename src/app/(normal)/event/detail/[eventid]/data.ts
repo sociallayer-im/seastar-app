@@ -166,7 +166,9 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     const showParticipants = !eventDetail?.tickets?.length || isEventOperator
 
     // check if the current user can access the event
-    const canAccess = (isEventOperator || canJoinEvent) && eventDetail.status !== 'cancelled' && eventDetail.status !== 'closed'
+    const registrationClosed = ['cancelled', 'closed', 'archived'].includes(eventDetail.status || '') ||
+        !eventDetail.tickets?.length && new Date(eventDetail.end_time).getTime() <= Date.now()
+    const canAccess = (isEventOperator || canJoinEvent) && !registrationClosed
 
     // requirement_tags is not in soon's EventBlueprint — the tags-based
     // logistics hints only render when the backend starts emitting it.
@@ -196,6 +198,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         isTicketEvent: !!eventDetail.tickets?.length,
         currProfileAttended,
         currProfilePending,
+        currProfileWaitlisted: currProfileParticipant?.status === 'waitlisted',
         currProfilePaymentPending,
         currProfileCheckedIn,
         currProfileStarred,

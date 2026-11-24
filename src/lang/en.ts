@@ -1,4 +1,15 @@
 export const en = {
+    "Waitlist": "Waitlist",
+    "Waitlisted": "Waitlisted",
+    "Join waitlist": "Join waitlist",
+    "Joined the waitlist": "Joined the waitlist",
+    "Leave waitlist": "Leave waitlist",
+    "Left the waitlist": "Left the waitlist",
+    "You are on the waitlist. We will notify you if a spot opens.": "You are on the waitlist. We will notify you if a spot opens.",
+    "Leave the waitlist? You can join again at the end of the queue.": "Leave the waitlist? You can join again at the end of the queue.",
+    "Remove from waitlist": "Remove from waitlist",
+    "No one is on the waitlist.": "No one is on the waitlist.",
+
     // Which dictionary this is. Read by langTypeOf() so code that already
     // holds a `lang` can recover the language without importing a dictionary
     // module — importing one drags it into every client chunk.

@@ -92,11 +92,11 @@ export default function EventParticipantList({
         const loading = showLoading()
         try {
             const authToken = getAuth()
-            await approveParticipant({
+            const approved = await approveParticipant({
                 params: {eventId: eventDetail.id, participantId: participant.id, authToken: authToken!},
                 clientMode: CLIENT_MODE
             })
-            toast({description: 'Participant approved', variant: 'success'})
+            toast({description: approved.status === 'waitlisted' ? lang['Waitlisted'] : 'Participant approved', variant: 'success'})
             refresh()
         } catch (e: unknown) {
             toast({
@@ -109,9 +109,10 @@ export default function EventParticipantList({
     }
 
     const handleRejectParticipant = async (participant: Participant) => {
+        const waitlisted = participant.status === 'waitlisted'
         showConfirmDialog({
             lang,
-            title: lang['Reject'],
+            title: waitlisted ? lang['Remove from waitlist'] : lang['Reject'],
             type: 'danger',
             content: lang['Are you sure you want to reject this participant?'] || 'Are you sure you want to reject this participant?',
             onConfig: async () => {
@@ -386,6 +387,11 @@ export default function EventParticipantList({
                                         {lang['Reject']}
                                     </div>
                                 </>}
+                                {participant.status === 'waitlisted' && isEventOperator &&
+                                    <button type="button" onClick={() => handleRejectParticipant(participant)}
+                                            className="ml-2 rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-600">
+                                        {lang['Remove from waitlist']}
+                                    </button>}
                                 {participant.status === 'pending' && !isEventOperator &&
                                     <div className="h-7 rounded-lg px-2 ml-2 border border-yellow-300 flex flex-row-item-center text-xs text-yellow-600 bg-yellow-50">
                                         {lang['Pending']}
@@ -403,7 +409,7 @@ export default function EventParticipantList({
                                         {lang['Cancel Participation']}
                                     </div>
                                 }
-                                {isEventOperator && !participant.checked_in_at && participant.status !== 'pending' && participant.status !== 'declined' &&
+                                {isEventOperator && !participant.checked_in_at && participant.status !== 'pending' && participant.status !== 'declined' && participant.status !== 'waitlisted' &&
                                     <div onClick={() => handleCheckInForParticipant(participant)}
                                          className="cursor-pointer h-7 rounded-lg px-2 ml-2 border border-gray-300 flex flex-row-item-center text-xs text-white bg-black font-semibold">
                                         {lang['Check In']}

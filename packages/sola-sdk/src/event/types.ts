@@ -61,6 +61,8 @@ export interface EventWithJoinStatus extends Event {
 
 /** EventBlueprint :extended — GET /events/:id. */
 export interface EventDetail extends Event {
+    waitlist_enabled?: boolean
+    registration_full?: boolean
     content: string | null
     event_roles: EventRole[] | null
     /** Absent when the event was fetched with `includeParticipants: false` —
@@ -121,7 +123,7 @@ export interface PaymentMethod {
 /** ParticipantBlueprint. */
 export interface Participant {
     id: string,
-    /** attending | pending (awaiting approval) | declined | maybe | cancelled
+    /** attending | pending (awaiting approval) | waitlisted | declined | maybe | cancelled
      *  (withdrawn — the backend never lists these). Only "attending" holds a seat. */
     status: string | null,
     /** Derived summary of this participant's orders: succeeded | pending |

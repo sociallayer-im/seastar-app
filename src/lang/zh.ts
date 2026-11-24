@@ -1,6 +1,17 @@
 import type { Dictionary } from "./index"
 
 export const zh: Dictionary = {
+    "Waitlist": "候补名单",
+    "Waitlisted": "候补中",
+    "Join waitlist": "加入候补",
+    "Joined the waitlist": "已加入候补",
+    "Leave waitlist": "退出候补",
+    "Left the waitlist": "已退出候补",
+    "You are on the waitlist. We will notify you if a spot opens.": "你已加入候补，有空位时会通知你。",
+    "Leave the waitlist? You can join again at the end of the queue.": "确定退出候补吗？重新加入时会排在队尾。",
+    "Remove from waitlist": "移出候补",
+    "No one is on the waitlist.": "暂无候补报名。",
+
   "__lang": "zh",
   "Go": "继续",
   "Resend Code": "重新发送验证码",

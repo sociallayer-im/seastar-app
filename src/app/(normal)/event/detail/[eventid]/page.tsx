@@ -111,6 +111,7 @@ export default async function EventDetail(
         canAccess,
         currProfileAttended,
         currProfilePending,
+        currProfileWaitlisted,
         currProfilePaymentPending,
         currProfileParticipant,
         pendingTicketItemId,
@@ -245,7 +246,7 @@ export default async function EventDetail(
                             </div>}
                         {currProfilePending &&
                             <div className="my-2">{lang['Your registration is under review.']}</div>}
-                        {!currProfileAttended && !currProfilePending && canAccess &&
+                        {!currProfileAttended && !currProfilePending && !currProfileWaitlisted && canAccess &&
                             <div className="my-2">{lang['Welcome! To join the event, please register below.']}</div>}
                         {/* canAccess is false for two unrelated reasons — the
                             group's join scope, or the event being closed or
@@ -267,11 +268,12 @@ export default async function EventDetail(
                                 className="text-xs flex-1 ml-2" />
                         </div>
 
-                        {!isTicketEvent && !currProfileAttended && !currProfilePending && canAccess &&
+                        {!isTicketEvent && !currProfileAttended && !currProfilePending && !currProfileWaitlisted && canAccess &&
                             <div className="flex-row-item-center mt-2">
                                 <AttendEventBtn eventId={eventDetail.id} lang={lang}
                                     form={form}
                                     requireApproval={!!eventDetail.require_approval}
+                                    showWaitlist={eventDetail.waitlist_enabled && eventDetail.registration_full}
                                     className="text-xs flex-1" />
                             </div>
                         }
@@ -296,6 +298,12 @@ export default async function EventDetail(
                             </div>
                         }
 
+                        {currProfileWaitlisted && currProfileParticipant && <>
+                            <p className="my-2 text-sm">{lang['You are on the waitlist. We will notify you if a spot opens.']}</p>
+                            <CancelRegistrationBtn lang={lang} kind="waitlist" eventId={eventDetail.id}
+                                participantId={currProfileParticipant.id} className="mt-2 w-full text-xs"/>
+                        </>}
+
                         {/* Reaching your own answers used to mean finding
                             yourself in the participants tab — which a ticketed
                             event hides from everyone but the organizer, so on
@@ -303,7 +311,7 @@ export default async function EventDetail(
                             no way in at all. Editable while under review;
                             read-only once the organizer has decided on them. */}
                         {!!form && !!currProfileParticipant &&
-                            (currProfilePending || currProfileAttended) &&
+                            (currProfilePending || currProfileAttended || currProfileWaitlisted) &&
                             <div className="flex-row-item-center mt-2">
                                 <MyApplicationBtn
                                     eventId={eventDetail.id}
@@ -313,7 +321,7 @@ export default async function EventDetail(
                             </div>
                         }
 
-                        {isTicketEvent && !currProfileAttended && !currProfilePending && canAccess && !currProfilePaymentPending &&
+                        {isTicketEvent && !currProfileAttended && !currProfilePending && !currProfileWaitlisted && canAccess && !currProfilePaymentPending &&
                             <div className="flex-row-item-center mt-2">
                                 <JoinTicketEventBtn
                                     eventDetail={eventDetail}
@@ -453,6 +461,7 @@ export default async function EventDetail(
 
                     {isEventCreator && <Badge variant='hosting' className="mr-1">{lang['Hosting']}</Badge>}
                     {currProfileAttended && <Badge variant='joining' className="mr-1">{lang['Attended']}</Badge>}
+                    {currProfileWaitlisted && <Badge variant='pending' className="mr-1">{lang['Waitlisted']}</Badge>}
                     {currProfilePending && <Badge variant='pending' className="mr-1">{lang['Under review']}</Badge>}
 
 
