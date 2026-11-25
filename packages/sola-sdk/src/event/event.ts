@@ -117,14 +117,15 @@ export const getEventDetailById = async ({params: {eventId, authToken, includePa
  * unpaginated, so stopping at the first page would quietly shorten the list
  * for exactly the large events where fetching it separately is worth doing.
  */
-export const getEventParticipants = async ({params: {eventId, authToken, status}, clientMode}: SolaSdkFunctionParams<{
+export const getEventParticipants = async ({params: {eventId, authToken, status, includeEmail}, clientMode}: SolaSdkFunctionParams<{
     eventId: string
     authToken?: string
     status?: 'waitlisted'
+    includeEmail?: boolean
 }>) => {
     return await requestAllPages<Participant>(`/events/${eventId}/participants`, {
-        authToken, clientMode, noCache: true, params: {status}
-    })
+        authToken, clientMode, noCache: true, params: {status, include_email: includeEmail ? 'true' : undefined}
+    }, includeEmail ? Infinity : undefined)
 }
 
 /** Events pending the caller's review (manager dashboard inbox). */

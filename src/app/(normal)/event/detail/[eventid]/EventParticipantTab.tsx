@@ -156,7 +156,7 @@ export default function EventParticipantTab({
             : activeTab === 'waitlist'
                 ? (waitlist === null ? <ListSkeleton failed={waitlistFailed} onRetry={loadWaitlist} lang={lang}/>
                     : waitlist.length === 0 ? <p className="py-6 text-sm text-gray-500">{lang['No one is on the waitlist.']}</p>
-                    : <EventParticipantList lang={lang} eventDetail={eventDetail} participants={waitlist}
+                    : <EventParticipantList lang={lang} eventDetail={eventDetail} participants={waitlist} rosterStatus="waitlisted"
                         onChanged={() => { void loadWaitlist(); void loadParticipants() }}
                         isEventOperator={isEventOperator} canViewAllSubmissions={canViewAllSubmissions}
                         currProfile={currProfile}/>)
