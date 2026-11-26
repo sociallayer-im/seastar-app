@@ -1,3 +1,4 @@
+import {canonicalTimezone} from "@/libs/timezones"
 import {
   analyzeGroupMembershipAndCheckProfilePermissions,
   getPrefillEventDateTime,
@@ -178,7 +179,7 @@ export default async function CreateEventPageData({
     eventDraft: {
       ...emptyEvent,
       group_id: groupDetail.id,
-      timezone: groupDetail.timezone,
+      timezone: canonicalTimezone(groupDetail.timezone),
     },
     groupDetail,
     memberships: groupDetail.memberships || [],

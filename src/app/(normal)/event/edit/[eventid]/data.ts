@@ -1,3 +1,4 @@
+import {canonicalTimezone} from "@/libs/timezones"
 import {
   EventDraftType,
   getAvailableGroupsForEventHost,
@@ -36,7 +37,7 @@ function toEventDraft(eventDetail: EventDetail): EventDraftType {
     content: eventDetail.content,
     start_time: eventDetail.start_time,
     end_time: eventDetail.end_time,
-    timezone: eventDetail.timezone,
+    timezone: canonicalTimezone(eventDetail.timezone),
     status: eventDetail.status,
     visibility: eventDetail.visibility,
     group_id: eventDetail.group!.id,
