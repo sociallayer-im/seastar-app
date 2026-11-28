@@ -1,0 +1,25 @@
+scripts/verify-track-dates.mjs
+  s_ae1b3622fa26f6::t_ae8a8cbd27d655 1-11
+src/app/(normal)/event/[grouphandle]/create/EventForm.tsx
+  s_ae1b3622fa26f6::t_9bfca506ecba8e 108
+src/utils/index.ts
+  s_ae1b3622fa26f6::t_0372293739f37d 932
+src/utils/trackDates.ts
+  s_ae1b3622fa26f6::t_9ae4e763cb0d55 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "669e172454e822fe35f474fe92b5467d0d9cc0e3",
+  "prompts": {},
+  "sessions": {
+    "s_ae1b3622fa26f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1913c-2175-7e80-bd56-a7d97d829826",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
