@@ -105,7 +105,7 @@ export default function EventForm({
 
   // errors
   const [timeError, setTimeError] = useState("")
-  const [trackDayError, setTrackDayError] = useState("")
+  const trackDayError = checkTrackSuitable(draft, data.tracks.find(t => t.id === draft.track_id), data.groupDetail.timezone)
   const [occupiedEvent, setOccupiedEvent] = useState<Event | null>(null)
   const [tagError, setTagError] = useState("")
   const [titleError, setTitleError] = useState("")
@@ -182,17 +182,6 @@ export default function EventForm({
         : "",
     )
   }, [draft.tags])
-
-  useEffect(() => {
-    setTrackDayError(
-      draft.track_id
-        ? checkTrackSuitable(
-          draft,
-          data.tracks.find((t) => t.id === draft.track_id)!,
-        )
-        : "",
-    )
-  }, [draft.track_id, draft.start_time, draft.end_time, draft.timezone])
 
   const handleConfirm = async () => {
     if (!draft.title) {

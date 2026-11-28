@@ -12,7 +12,6 @@ import {
     Profile,
     ProfileDetail,
     Ticket,
-    Track,
     VenueDetail,
     Weekday,
     EventWithJoinStatus, Participant
@@ -930,29 +929,7 @@ export const saveDomImage = async ({ dom, fileName, scaleFactor = 1 }: {
     }
 }
 
-export const checkTrackSuitable = (event: EventDraftType, track?: Track): string => {
-    if (!!track) {
-        const eventStartTime = dayjs.tz(new Date(event.start_time!).getTime(), event.timezone!).format('YYYY-MM-DD')
-        const eventEndTime = dayjs.tz(new Date(event.end_time!).getTime(), event.timezone!).format('YYYY-MM-DD')
-
-        if (track.start_date && eventStartTime < track.start_date) {
-            return `The event start date cannot be earlier than the track start date: ${track.start_date}`
-        }
-
-        if (track.end_date && eventEndTime >= track.end_date) {
-            return `The event end date cannot be later than the track end date: ${track.end_date}`
-        }
-
-        if (track.start_date && track.end_date && (eventStartTime < track.start_date || eventEndTime >= track.end_date)) {
-            return `The event date must be within the track date range: ${track.start_date} to ${track.end_date}`
-        }
-
-        return ''
-    } else {
-        return ''
-    }
-}
-
+export { checkTrackSuitable } from "./trackDates"
 
 export function categorizeTimeslotByWeekDay(timeslots: VenueTimeslot[]): Record<Weekday, VenueTimeslot[]> {
     let categorizedTimeslots: Record<Weekday, VenueTimeslot[]> = {
