@@ -1,0 +1,305 @@
+src/utils/trackDates.ts
+  s_ae1b3622fa26f6::t_cc1ce934db0e91 1-15
+src/app/(normal)/event/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_1acdcf25044785 42-44,52
+src/app/(normal)/event/detail/[eventid]/GrantGroupPasses.tsx
+  s_a4066d71f584a5::t_1168cb5dd8d345 1-100
+src/app/(normal)/event/detail/[eventid]/JoinTicketEventBtn.tsx
+  s_a4066d71f584a5::t_e863d6a88fa8e9 61
+  s_a4066d71f584a5::t_5870f68bca4961 37-38,60
+src/app/api/wechat/callback/route.ts
+  s_63d1a8c6268725::t_0cf9211b68f4cf 1-2,4
+src/app/(normal)/event/edit/[eventid]/data.ts
+  s_a4066d71f584a5::t_c8bffd153c8fc2 1,40
+  s_a4066d71f584a5::t_2c3eb390274c98 53,74,78
+  s_63d1a8c6268725::t_e3db63629087ad 105
+src/middleware.ts
+  s_63d1a8c6268725::t_07a1a8b1de4a37 87-91
+src/app/(auth)/verify-bind-phone/page.tsx
+  s_8f9a17ddfb0bb9::t_17a9f1bda4d7c7 4-5,26
+src/utils/groupPasses.ts
+  s_a4066d71f584a5::t_1cf13628f9e261 1-13
+src/app/(normal)/group/[handle]/management/invite/page.tsx
+  s_a4066d71f584a5::t_406546997db19a 14,18
+src/app/(normal)/event/[grouphandle]/timezone/TimezoneForm.tsx
+  s_a4066d71f584a5::t_aeb98b0473077d 3,13
+scripts/verify-track-dates.mjs
+  s_ae1b3622fa26f6::t_7f9f6bf8f0fe7c 1-11
+src/libs/dayjs.ts
+  s_a4066d71f584a5::t_46be4adadf2e8e 1-2,27-44
+src/app/(normal)/event/edit/[eventid]/EditEventForm.tsx
+  s_a4066d71f584a5::t_6842b87208ddd6 34,76-79,109-117,130-133
+  s_a4066d71f584a5::t_a540a9dccffdfc 153,157,186,194
+  s_a4066d71f584a5::t_11e14e83375608 29-32
+src/app/(normal)/group/[handle]/management/invite/InviteForm.tsx
+  s_a4066d71f584a5::t_8eb83aa7753854 5,8,13,23,29,31,36-39,61-63,65-70,72-74,89,106,112,115-125,128-137,141-142,151-157,160,164-183,240-241,247-257,280-295,306
+src/app/(normal)/profile/[handle]/TabEvents/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 20
+packages/sola-sdk/src/event/event.ts
+  s_a4066d71f584a5::t_35fb3c800c13bc 279-281,288
+  s_a4066d71f584a5::t_05c0ad17ed70d1 128
+  s_a4066d71f584a5::t_a540a9dccffdfc 678,850,863
+  s_a4066d71f584a5::t_6842b87208ddd6 524-525,532-533,536,644,667
+  s_a4066d71f584a5::t_8031e3a6671f12 120,123-124,127
+  s_63d1a8c6268725::t_e3db63629087ad 169,174
+  s_a4066d71f584a5::t_485bfdad604750 447
+src/components/client/TimezonePicker.tsx
+  s_63d1a8c6268725::t_6508c45d13c069 10-15,17-19
+  s_a4066d71f584a5::t_9ec9b7301a963b 4,9,16,35,41,44,80
+src/components/client/EventTicketOrderList.tsx
+  s_a4066d71f584a5::t_3809a3eb3046ae 42-43
+src/app/(normal)/event/[grouphandle]/hackathon/[hackathonid]/HackathonDetail.tsx
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 197,204
+  s_fbcd485720aaa1::t_2eb995fbc774c7 18,200
+packages/sola-sdk/src/group/types.ts
+  s_a4066d71f584a5::t_d7e49164cb7917 57-58
+src/app/(normal)/event/[grouphandle]/hackathon/[hackathonid]/projects/ProjectForm.tsx
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 16-17,37-40,53-54,84-96,108-120
+  s_fbcd485720aaa1::t_6c3c13876baccf 100
+src/app/(normal)/event/detail/[eventid]/TicketList.tsx
+  s_a4066d71f584a5::t_dc77b5c66d04e2 6-10,12,19,27,33-34,38-59,65-72,77,91,93-94,96-97,103,106-107,110-113,115-118
+  s_a4066d71f584a5::t_318c2fc0ded846 3,60-64,99-102,105
+  s_a4066d71f584a5::t_236a93d2c52f09 35-36,95,98,104,108-109,114
+  s_a4066d71f584a5::t_1cf13628f9e261 5,28-29,120,123-124,126-127,129-131
+src/app/(auth)/signin/WechatSignIn.tsx
+  s_63d1a8c6268725::t_0cf9211b68f4cf 9,14
+src/app/(normal)/map/[grouphandle]/event/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 61
+src/app/(normal)/event/[grouphandle]/create/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 166
+  s_a4066d71f584a5::t_41d82d15487023 1,182
+src/app/(normal)/event/[grouphandle]/CommunityProjectsPanel.tsx
+  s_a4066d71f584a5::t_79e4d2e93b8b80 36-37,129,170-171,173,200-207,210-238,260-268,270-278,281
+  s_a4066d71f584a5::t_d7e49164cb7917 1-4,6-35,38-128,130-169,172,174-199,208-209,239-259,269,279-280,282-286
+  s_a4066d71f584a5::t_1ca44a5feee04f 5
+src/app/(normal)/my-events/pending-requests/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 16
+src/app/(normal)/search/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 41
+src/app/api/wechat/wechat.ts
+  s_63d1a8c6268725::t_07a1a8b1de4a37 47
+  s_63d1a8c6268725::t_16cea32841b692 135
+  s_63d1a8c6268725::t_0cf9211b68f4cf 17-24,101,103-104
+src/app/(normal)/my-events/attended/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 1,15
+packages/sola-sdk/src/oauth/oauth.ts
+  s_a4066d71f584a5::t_4126c2a6cc7b09 50
+src/app/(normal)/badge-class/create/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 29
+packages/sola-sdk/src/auth/auth.ts
+  s_63d1a8c6268725::t_0cf9211b68f4cf 231,244
+src/app/(normal)/group/[handle]/TabEvents/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 16
+packages/sola-sdk/src/hackathon/types.ts
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 92,118-120,129,143-146
+packages/sola-sdk/src/event/ticket.ts
+  s_a4066d71f584a5::t_4b9d6b4cafb212 372-376,378,381-382,384
+src/app/(auth)/bind-phone/page.tsx
+  s_8f9a17ddfb0bb9::t_08f28d2a070af2 4,6,27
+src/app/(normal)/event/[grouphandle]/GroupEventHome.tsx
+  s_a4066d71f584a5::t_1cf13628f9e261 262-266
+  s_a4066d71f584a5::t_d7e49164cb7917 19,33,36,66-67,72,76-78,80,155-157,171-175,200,202
+  s_a4066d71f584a5::t_9f64e4fb970edb 201,203-204,239,345
+scripts/verify-nameless-profile.mjs
+  s_63d1a8c6268725::t_2c37d450b62c53 1-94
+src/components/client/ScheduleEventPopup/index.tsx
+  s_a4066d71f584a5::t_8fe1800adbf5cc 163-164,167
+  s_a4066d71f584a5::t_6a91f35b39043d 151-155,161-162
+  s_a4066d71f584a5::t_d5239b8ae02728 55-56,58,149,165
+src/app/(normal)/my-events/stared/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 15
+src/components/client/CancelRegistrationBtn.tsx
+  s_63d1a8c6268725::t_c5176a3e7faa5b 68-70,91-93
+  s_63d1a8c6268725::t_2905b06eeb8164 23-24
+  s_a4066d71f584a5::t_810eff7921463f 7,36,55-56,62,78-80,82,88-89,96
+src/app/(normal)/event/[grouphandle]/hackathon/[hackathonid]/projects/[projectid]/ProjectDetail.tsx
+  s_fbcd485720aaa1::t_45fe307fda46de 136,166-169,171-174,183,185
+  s_fbcd485720aaa1::t_d8a527e3e9096f 144-148,159,184,186,199-201,205,222,228
+  s_fbcd485720aaa1::t_bc5ee2ca22c091 189
+  s_fbcd485720aaa1::t_1d4fe306c2bc8a 4,12,32,88,94,134-135,139-141,143,149-158,160-165,170,175-182,187-188,191,193-197,202-203,206-210,212-217,223-227,229-232,235-268,270-273,276-283
+  s_fbcd485720aaa1::t_2eb995fbc774c7 15,22,190
+  s_fbcd485720aaa1::t_885aa8920a1738 138
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 127-132,204,211,218-221
+src/components/client/DialogTicket.tsx
+  s_a4066d71f584a5::t_a601fafa01d9b9 45,52,398-399,416-419,430,635-645
+  s_63d1a8c6268725::t_e3db63629087ad 123,167,193,204
+  s_a4066d71f584a5::t_c6da242185e233 215-216
+src/app/(auth)/signin/page.tsx
+  s_63d1a8c6268725::t_0cf9211b68f4cf 1,39-40,71
+  s_63d1a8c6268725::t_b54c73eeb06d1d 8,23-25,29-30
+  s_63d1a8c6268725::t_16cea32841b692 36-37
+src/components/client/EventParticipantList.tsx
+  s_a4066d71f584a5::t_90afe274c483f9 3-4,116,119,403-407,425-428
+  s_a4066d71f584a5::t_35fb3c800c13bc 99,103
+  s_a4066d71f584a5::t_8031e3a6671f12 8,264-267,269-275,277-294
+  s_a4066d71f584a5::t_05c0ad17ed70d1 27,42,268
+src/app/(normal)/invite/[inviteid]/page.tsx
+  s_a4066d71f584a5::t_8d85c8fd1b7a77 11-12,16-21
+ginger.cn.yml
+  s_8f9a17ddfb0bb9::t_f387c17b1b608d 95-98
+src/app/api/wechat/qr/callback/route.ts
+  s_63d1a8c6268725::t_0cf9211b68f4cf 1-4
+src/app/(normal)/event/detail/[eventid]/data.ts
+  s_a4066d71f584a5::t_1cf13628f9e261 167-170,198-199
+  s_a4066d71f584a5::t_dea5612fa15d70 12,82,100,102,108,165-166,203,216
+  s_a4066d71f584a5::t_c90ad379f7689b 194
+src/utils/index.ts
+  s_ae1b3622fa26f6::t_868e1685c08c8a 42,232-233,241-243,248-260,983
+  s_63d1a8c6268725::t_e3db63629087ad 641,663
+  s_a4066d71f584a5::t_7a1fefe2364d66 713-715
+src/app/api/wechat/qr/signin/route.ts
+  s_63d1a8c6268725::t_0cf9211b68f4cf 1-25
+src/libs/timezones.ts
+  s_a4066d71f584a5::t_357c30c1ed49cc 1-607
+src/components/client/DialogInviteDetail.tsx
+  s_a4066d71f584a5::t_2e192f8207bb07 44-48,53-55,93-95,98-100,142-147,192-201
+src/lang/en.ts
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 16-21
+  s_a4066d71f584a5::t_da0dba2c0271bc 202-216
+  s_a4066d71f584a5::t_6842b87208ddd6 346-347
+  s_63d1a8c6268725::t_c5176a3e7faa5b 472-473
+  s_a4066d71f584a5::t_1168cb5dd8d345 194-201
+  s_fbcd485720aaa1::t_1d4fe306c2bc8a 6-11
+  s_a4066d71f584a5::t_a42c97bdbfc666 217-218
+  s_a4066d71f584a5::t_32e4095b132375 4-5,22-32,65,475-477,836
+  s_fbcd485720aaa1::t_45fe307fda46de 12-15
+  s_a4066d71f584a5::t_3809a3eb3046ae 2-3
+  s_a4066d71f584a5::t_dc77b5c66d04e2 712-714
+  s_a4066d71f584a5::t_c295b82b797daf 348
+src/app/(normal)/event/detail/[eventid]/EventParticipantTab.tsx
+  s_a4066d71f584a5::t_98b0ad3bd40e53 61,65,81-82,84-85,88-99,102,106-112,114-115,118-119,166-167
+  s_a4066d71f584a5::t_3e77d316d1d518 39-44,146,152-155,159-160
+  s_a4066d71f584a5::t_05c0ad17ed70d1 162
+  s_a4066d71f584a5::t_342c6248ddf1cb 53,58-59,131,137,140-141,145,161,163-165
+src/components/client/EventDateTimeInput/index.tsx
+  s_a4066d71f584a5::t_9a495c9fc10f8b 22
+public/files/invite_temp.csv
+  s_a4066d71f584a5::t_8d85c8fd1b7a77 1
+src/app/(normal)/my-events/co-hosting/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 1,15
+src/app/(normal)/group/join/[handle]/page.tsx
+  s_a4066d71f584a5::t_8d85c8fd1b7a77 1-9
+src/app/api/wechat/login.ts
+  s_63d1a8c6268725::t_0cf9211b68f4cf 1-11,14-35,88,93-99,101-103
+  s_63d1a8c6268725::t_16cea32841b692 12-13,36-37,50-54,56-75,77-87,89-91
+  s_63d1a8c6268725::t_1a0aaab07f29e1 38-49,55,76,92,100
+src/app/(normal)/event/[grouphandle]/create/EventForm.tsx
+  s_a4066d71f584a5::t_2c3eb390274c98 85,112-113,198,209,466,496,740-742,746,749,751,765-768,964-966
+  s_ae1b3622fa26f6::t_3ba7de9afc49de 108
+src/app/(normal)/popup-city/create/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 18
+scripts/verify-timezone-picker.mjs
+  s_63d1a8c6268725::t_a9a2f2f7e51fd1 54
+  s_63d1a8c6268725::t_e35b3861de4835 39
+  s_63d1a8c6268725::t_933adc37ee4577 16,30,67
+  s_63d1a8c6268725::t_84e47381f89976 1-15,17-29,31-38,40-53,55-66,68-70
+src/app/(auth)/oauth/authorize/page.tsx
+  s_a4066d71f584a5::t_8eddbb0b30d46a 3,74-88
+src/app/(normal)/invite/[inviteid]/data.ts
+  s_a4066d71f584a5::t_8d85c8fd1b7a77 19-23,36
+  s_a4066d71f584a5::t_2e192f8207bb07 2,28-30
+src/app/config.ts
+  s_8f9a17ddfb0bb9::t_60c1b25406fc92 64-71,116-118
+src/app/(normal)/event/[grouphandle]/permission/PermissonForm.tsx
+  s_a4066d71f584a5::t_1cf13628f9e261 114,141-150
+  s_a4066d71f584a5::t_220235437c7e59 151
+  s_a4066d71f584a5::t_e5b146053047a6 59-70
+src/components/client/AttendEventBtn.tsx
+  s_a4066d71f584a5::t_cab6d19f0917eb 8,14,18,21,31,40-41,45,104
+src/app/(normal)/event/detail/[eventid]/page.tsx
+  s_a4066d71f584a5::t_1cf13628f9e261 29,123-124,264-272,420-432,770,773-774
+  s_a4066d71f584a5::t_044042acb652ca 117,258,288,293,318-323,339,419,490-491,507
+  s_63d1a8c6268725::t_c5176a3e7faa5b 324-331
+  s_a4066d71f584a5::t_dc77b5c66d04e2 120,349,365,368,370-374,771-772
+  s_a4066d71f584a5::t_1168cb5dd8d345 30,113,415-418
+  s_a4066d71f584a5::t_62c3884a57e459 499-502
+  s_a4066d71f584a5::t_a09d9d577a1d07 140-143
+src/app/(normal)/event/[grouphandle]/create/TicketForm.tsx
+  s_63d1a8c6268725::t_e3db63629087ad 251,254,292
+  s_a4066d71f584a5::t_d5da75d191de5d 89,91,242,445,462,464-465
+  s_a4066d71f584a5::t_5870f68bca4961 46,94-98,233-234,340,350,582-636
+  s_a4066d71f584a5::t_da0dba2c0271bc 99
+  s_a4066d71f584a5::t_9fb25ceffbc6f9 183,274
+  s_a4066d71f584a5::t_89c844ef7692d3 92-93
+src/app/(normal)/my-events/MyEvents.tsx
+  s_a4066d71f584a5::t_40719d2e83465a 6,32-39
+src/app/(normal)/my-events/hosting/data.ts
+  s_63d1a8c6268725::t_e3db63629087ad 1,16
+packages/sola-sdk/src/event/types.ts
+  s_a4066d71f584a5::t_1cf13628f9e261 76-78
+  s_a4066d71f584a5::t_3116bd1885328e 65-66,130
+  s_a4066d71f584a5::t_d842cd74cc56d1 64
+src/app/(normal)/event/[grouphandle]/hackathon/[hackathonid]/ProjectCover.tsx
+  s_fbcd485720aaa1::t_2eb995fbc774c7 1-24
+src/lang/zh.ts
+  s_fbcd485720aaa1::t_45fe307fda46de 17-20
+  s_a4066d71f584a5::t_37970f12f1a7fd 6-10,27-37,66,445-447,785
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 21-26
+  s_63d1a8c6268725::t_2905b06eeb8164 443
+  s_a4066d71f584a5::t_1168cb5dd8d345 180-187
+  s_a4066d71f584a5::t_6842b87208ddd6 326-329
+  s_fbcd485720aaa1::t_1d4fe306c2bc8a 11-16
+  s_a4066d71f584a5::t_da0dba2c0271bc 188-202
+  s_a4066d71f584a5::t_a42c97bdbfc666 203-204
+  s_63d1a8c6268725::t_c5176a3e7faa5b 442
+  s_a4066d71f584a5::t_3809a3eb3046ae 4-5
+src/components/client/SelectedEventBadge.tsx
+  s_63d1a8c6268725::t_e3db63629087ad 61
+src/utils/resolveLocalCsvFile.ts
+  s_a4066d71f584a5::t_8d85c8fd1b7a77 1,3-4,6,9-10,13-36,38,40-55,72-82,87,90,92-93
+  s_a4066d71f584a5::t_4ebaee494cc709 64
+  s_a4066d71f584a5::t_661b6b1e9d250e 7-8,12,37,56-63,65-69,85-86,88-89,91
+packages/sola-sdk/src/group/group.ts
+  s_a4066d71f584a5::t_801f7a7e0ddcab 262-268,272,283
+  s_63d1a8c6268725::t_e3db63629087ad 52
+src/components/client/Editor/RichTextEditor.tsx
+  s_a4066d71f584a5::t_e98077eaa886d4 81,84,94-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "138b00267166d069b9a20ea41570cb917b90b864",
+  "prompts": {},
+  "sessions": {
+    "s_63d1a8c6268725": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1bf3c-235f-73d1-8f6f-3a5e7b1edd5c",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_8f9a17ddfb0bb9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a169d2-4be1-7d31-b4ac-1eda0f18dfa8",
+        "model": "unknown"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_a4066d71f584a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20931-091c-72e3-a378-56e730c09435",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_ae1b3622fa26f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1913c-2175-7e80-bd56-a7d97d829826",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_fbcd485720aaa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a217a4-f1d9-72c0-9b39-e9bbfc466527",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
