@@ -17,7 +17,7 @@ export const ProfileEventListData = async function (handle: string, currProfile?
     const currProfileAttends = currProfile
         ? (currProfile.name === handle
             ? profileEvents.attends
-            : (await getProfileEventByName({params: {name: currProfile.name, authToken}, clientMode: CLIENT_MODE})).attends)
+            : (await getProfileEventByName({params: {name: currProfile.id, authToken}, clientMode: CLIENT_MODE})).attends)
         : []
 
     const hosting = setEventAttendedStatus({

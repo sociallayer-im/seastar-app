@@ -9,7 +9,7 @@ import {
     getEventForm,
     getGroupDetailByName, getPurchasedTicketItemsByProfileNameAndEventId,
     getPendingTicketItemsByProfileNameAndEventId, getRecurringById,
-    Recurring, SolaApiError, Ticket
+    Recurring, SolaApiError, Ticket, TicketItem
 } from '@sola/sdk'
 import {AVNeeds, SeatingStyle, ExternalCatering} from '@/app/configForSpecifyGroup'
 import {CLIENT_MODE} from '@/app/config'
@@ -79,11 +79,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
             : Promise.resolve(null),
         (async () => {
             const ticketsPurchased: Ticket[] = []
-            // The order still awaiting payment, if there is one. The page needs
-            // the order itself and not just currProfilePaymentPending: cancelling
-            // an abandoned attempt takes its id, and without a way to cancel, the
-            // "awaiting payment" notice is a dead end the buyer cannot leave.
-            let pendingTicketItemId: string | null = null
+            let pendingOrders: TicketItem[] = []
             if (!!currProfile && !!eventDetail.tickets?.length) {
                 const token = await getServerSideAuth()
                 const [ticketItems, pendingItems] = await Promise.all([
@@ -101,15 +97,15 @@ export default async function EventDetailPage(eventid: string, tab='content'){
                     const ticket = eventDetail.tickets?.find(t => t.id === item.ticket_id)
                     !!ticket && ticketsPurchased.push(ticket)
                 })
-                pendingTicketItemId = pendingItems[0]?.id || null
+                pendingOrders = pendingItems.filter(item => item.user_id === currProfile.id)
             }
-            return {ticketsPurchased, pendingTicketItemId}
+            return {ticketsPurchased, pendingOrders}
         })()
     ])
     if (!groupDetail) {
         redirect('/404')
     }
-    const {ticketsPurchased, pendingTicketItemId} = ticketState
+    const {ticketsPurchased, pendingOrders} = ticketState
 
     const {
         isManager: isGroupManager,
@@ -166,7 +162,12 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     const showParticipants = !eventDetail?.tickets?.length || isEventOperator
 
     // check if the current user can access the event
-    const canAccess = (isEventOperator || canJoinEvent) && eventDetail.status !== 'cancelled' && eventDetail.status !== 'closed'
+    const registrationClosed = ['cancelling', 'cancelled', 'closed', 'archived'].includes(eventDetail.status || '') ||
+        !eventDetail.tickets?.length && new Date(eventDetail.end_time).getTime() <= Date.now()
+    const isGroupTicketEvent = groupDetail.group_ticket_event_id === eventDetail.id
+    const groupPassDenied = eventDetail.group_pass_required === true && eventDetail.group_pass_allows_join !== true
+    const canAccess = !registrationClosed && !groupPassDenied &&
+        (isEventOperator || canJoinEvent || isGroupTicketEvent || eventDetail.visibility === 'open_registration')
 
     // requirement_tags is not in soon's EventBlueprint — the tags-based
     // logistics hints only render when the backend starts emitting it.
@@ -190,12 +191,16 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         isGroupMember,
         isGroupIssuer,
         isEventOperator,
+        canGrantGroupPasses: isGroupManager,
         isEventCreator,
         isEventClosed: eventDetail.status === 'closed',
         eventProcess: checkProcess(eventDetail.start_time, eventDetail.end_time),
+        groupPassDenied,
+        isGroupTicketEvent,
         isTicketEvent: !!eventDetail.tickets?.length,
         currProfileAttended,
         currProfilePending,
+        currProfileWaitlisted: currProfileParticipant?.status === 'waitlisted',
         currProfilePaymentPending,
         currProfileCheckedIn,
         currProfileStarred,
@@ -208,7 +213,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         canPublishEvent: !!currProfile && canSubmitEvent,
         canViewAllSubmissions: !!currProfile && (isGroupManager || isGroupOwner || isEventCreator),
         ticketsPurchased,
-        pendingTicketItemId,
+        pendingOrders,
         currProfileParticipant,
         externalCatering,
         seatingStyle,

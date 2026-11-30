@@ -43,6 +43,7 @@ export interface TicketFormProps {
 export interface TicketErrMsg {
     title?: string
     quantity?: string
+    passDates?: string
     payment_methods?: {
         price?: string
         receiver_address?: string
@@ -85,9 +86,17 @@ export default function TicketForm({
                 errors.title = 'Ticket name is required'
             }
 
-            if (t.quantity && t.quantity < 0) {
+            if (t.quantity != null && (!Number.isInteger(t.quantity) || t.quantity < 0)) {
                 allTicketValid = false
-                errors.quantity = 'Quantity must be greater than 0'
+                errors.quantity = 'Enter a whole number of tickets, 0 or more'
+            }
+
+            if (event.is_group_ticket_event && t.ticket_type !== 'membership_card' &&
+                (((t.start_date != null || t.end_date != null) &&
+                    (!t.start_date || !t.end_date || t.end_date < t.start_date)) ||
+                    t.days_allowed?.includes(''))) {
+                allTicketValid = false
+                errors.passDates = lang['Choose valid dates for this pass']
             }
 
             if (t.payment_methods && t.payment_methods.length) {
@@ -171,7 +180,7 @@ export default function TicketForm({
                     eventRoles={event.event_roles || []}
                     errors={ticketErrors[index]}
                     onChange={ticket => {
-                        setTickets(tickets.map((t, i) => i === index ? ticket : t))
+                        setTickets(current => current.map((t, i) => i === index ? ticket : t))
                     }}
                     onRemove={() => {
                         setTickets(tickets.filter((t, i) => i !== index))
@@ -221,6 +230,8 @@ function TicketItem({
     const {toast} = useToast()
 
     const [ticketDraft, setTicketDraft] = useState<TicketDraft>(ticket)
+    const passDateMode = ticketDraft.start_date != null || ticketDraft.end_date != null
+        ? 'range' : ticketDraft.days_allowed?.length ? 'days' : 'all'
     const [enablePayment, setEnablePayment] = useState(!!ticket.payment_methods?.length)
 
     // With no payment rail at all (CN: crypto and card both off) a ticket can
@@ -228,7 +239,7 @@ function TicketItem({
     // that already carries payment methods keeps the UI regardless — hiding a
     // control must not silently strip data a previous deployment created.
     const showPrice = PAYMENTS_ENABLED || !!ticket.payment_methods?.length
-    const [enableQuantity, setEnableQuantity] = useState(!!ticket.quantity)
+    const [enableQuantity, setEnableQuantity] = useState(ticket.quantity != null)
     const [enableEndTime, setEnableEndTime] = useState(!!ticket.end_time)
     const [badgeClass, setBadgeClass] = useState<BadgeClass | null>(null)
     // Groups the creator belongs to — the candidates for the member gate. A
@@ -237,10 +248,10 @@ function TicketItem({
     const [myGroups, setMyGroups] = useState<Group[]>([])
 
     useEffect(() => {
-        getProfileGroup({params: {profileName: currProfile.name}, clientMode: CLIENT_MODE})
+        getProfileGroup({params: {profileName: currProfile.id}, clientMode: CLIENT_MODE})
             .then(gs => setMyGroups(gs || []))
             .catch(console.error)
-    }, [currProfile.name])
+    }, [currProfile.id])
 
     useEffect(() => {
         ;(async () => {
@@ -260,7 +271,7 @@ function TicketItem({
             quantity: enableQuantity ? ticketDraft.quantity : null,
             end_time: enableEndTime ? ticketDraft.end_time : null
         })
-    }, [enablePayment, enableQuantity, setEnableEndTime, ticketDraft])
+    }, [enablePayment, enableQuantity, enableEndTime, ticketDraft])
 
     const handleRemoveTicket = () => {
         if (ticketDraft.id) {
@@ -278,7 +289,7 @@ function TicketItem({
         const loading = showLoading()
         try {
             const profileBadgeClasses = (await getBadgeAndBadgeClassByOwnerName({
-                params: {name: currProfile.name},
+                params: {name: currProfile.id},
                 clientMode: CLIENT_MODE
             })).badgeClasses
             let groupHostBadgeClasses: BadgeClass[] = []
@@ -326,7 +337,7 @@ function TicketItem({
             <Input type="text"
                    className="w-full"
                    value={ticketDraft.title || ''}
-                   onChange={e => setTicketDraft({...ticket, title: e.target.value})}
+                   onChange={e => setTicketDraft({...ticketDraft, title: e.target.value})}
             />
             {!!errors?.title && <div className="err-msg text-red-400 mt-2 text-xs">{errors?.title}</div>}
 
@@ -336,7 +347,7 @@ function TicketItem({
             <Input type="text"
                    className="w-full"
                    value={ticketDraft.content || ''}
-                   onChange={e => setTicketDraft({...ticket, content: e.target.value})}
+                   onChange={e => setTicketDraft({...ticketDraft, content: e.target.value})}
             />
         </div>
         {!!tracks.length &&
@@ -431,6 +442,7 @@ function TicketItem({
                     <div className="flex-row-item-center ml-3 cursor-pointer"
                          onClick={() => {
                              setEnableQuantity(true)
+                             setTicketDraft({...ticketDraft, quantity: ticketDraft.quantity ?? NaN})
                          }}>
                         <div>{lang['Limit']}</div>
                         {
@@ -447,9 +459,10 @@ function TicketItem({
                        onWheel={e => {
                            e.currentTarget.blur()
                        }}
-                       onChange={e => setTicketDraft({...ticketDraft, quantity: parseInt(e.target.value)})}
+                       onChange={e => setTicketDraft({...ticketDraft, quantity: e.currentTarget.valueAsNumber})}
                        className="w-full"
-                       value={ticket.quantity || ''}/>
+                       min={0}
+                       value={Number.isFinite(ticketDraft.quantity) ? ticketDraft.quantity ?? '' : ''}/>
             }
 
             {!!errors?.quantity && <div className="err-msg text-red-400 mt-2 text-xs">{errors?.quantity}</div>}
@@ -566,6 +579,61 @@ function TicketItem({
                 }
             </div>
         }
+        {isGroupTicketEvent && ticketDraft.ticket_type !== 'membership_card' &&
+            <div className="my-3">
+                <label className="block text-sm mb-1">
+                    {lang['Pass validity']}
+                    <select className="block w-full rounded-md border border-gray-300 bg-white p-2"
+                        value={passDateMode}
+                        onChange={e => {
+                            const value = e.target.value
+                            setTicketDraft({
+                                ...ticketDraft,
+                                start_date: value === 'range' ? '' : null,
+                                end_date: value === 'range' ? '' : null,
+                                days_allowed: value === 'days' ? [''] : []
+                            })
+                        }}>
+                        <option value="all">{lang['All event dates']}</option>
+                        <option value="range">{lang['Date range']}</option>
+                        <option value="days">{lang['Specific dates']}</option>
+                    </select>
+                </label>
+                {passDateMode === 'range' &&
+                    <div className="grid grid-cols-2 gap-2">
+                        <label className="text-xs">{lang['Pass start date']}
+                            <Input type="date" value={ticketDraft.start_date ?? ''}
+                                onChange={e => setTicketDraft({ ...ticketDraft, start_date: e.target.value })} />
+                        </label>
+                        <label className="text-xs">{lang['Pass end date']}
+                            <Input type="date" value={ticketDraft.end_date ?? ''}
+                                min={ticketDraft.start_date ?? undefined}
+                                onChange={e => setTicketDraft({ ...ticketDraft, end_date: e.target.value })} />
+                        </label>
+                    </div>}
+                {passDateMode === 'days' &&
+                    <>
+                        <Input type="date" aria-label={lang['Add a valid date']} value=""
+                            onChange={e => {
+                                if (!e.target.value) return
+                                const dates = new Set([...(ticketDraft.days_allowed ?? []).filter(Boolean), e.target.value])
+                                setTicketDraft({ ...ticketDraft, days_allowed: [...dates].sort() })
+                            }} />
+                        <div className="flex flex-wrap gap-2 mt-2">
+                            {ticketDraft.days_allowed?.filter(Boolean).map(date =>
+                                <Button type="button" key={date} variant="outline" size="sm"
+                                    aria-label={`${lang['Remove valid date']} ${date}`}
+                                    onClick={() => {
+                                        const remaining = ticketDraft.days_allowed?.filter(day => day !== date) ?? []
+                                        setTicketDraft({ ...ticketDraft, days_allowed: remaining.length ? remaining : [''] })
+                                    }}>
+                                    {date} ×
+                                </Button>
+                            )}
+                        </div>
+                    </>}
+                {errors?.passDates && <div className="text-red-500 text-xs mt-2">{errors.passDates}</div>}
+            </div>}
         <div className="my-3">
             <div className="flex-row-item-center cursor-pointer"
                  onClick={() => setTicketDraft({...ticketDraft, need_approval: !ticketDraft.need_approval})}>

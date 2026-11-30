@@ -26,7 +26,7 @@ export default async function CreateBadgePageData({searchParams} : CreateBadgePa
     }
 
     const availableGroupCreator = await getAvailableGroupsForBadgeClassCreator({
-        params: {profileName: currProfile.name},
+        params: {profileName: currProfile.id},
         clientMode: CLIENT_MODE
     })
 

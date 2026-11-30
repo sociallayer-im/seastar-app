@@ -12,7 +12,6 @@ import {
     Profile,
     ProfileDetail,
     Ticket,
-    Track,
     VenueDetail,
     Weekday,
     EventWithJoinStatus, Participant
@@ -40,7 +39,7 @@ export interface VenueTimeslot {
 }
 import { Dictionary, langTypeOf } from '@/lang'
 import type { Dayjs } from 'dayjs'
-import {CLIENT_MODE, PHONE_LOGIN, SOLA_APP_SUBDOMAINS} from '@/app/config'
+import {CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN, REQUIRE_HANDLE, SOLA_APP_SUBDOMAINS} from '@/app/config'
 
 export const AUTH_FIELD = process.env.NEXT_PUBLIC_AUTH_FIELD!
 
@@ -230,7 +229,8 @@ export const clientRedirectToReturn = () => {
  * who signed in through a 服务号 is by definition a mainland user and has a
  * mobile number, which is not true of anyone else. Everything else is skippable
  * or already satisfied — accounts that arrive with an email (code login,
- * Google) go straight to the username step.
+ * Google) go straight to the username step, unless this deployment sets
+ * NEXT_PUBLIC_REQUIRE_HANDLE=false.
  */
 export const onboardingTarget = (
     profile: {email?: string | null, phone?: string | null, wechat?: boolean, name?: string | null} | null,
@@ -238,18 +238,26 @@ export const onboardingTarget = (
 ) => {
     if (!profile) return returnTarget()
     if (PHONE_LOGIN && profile.wechat && !profile.phone) return '/bind-phone'
-    if (!profile.email) return '/bind-email'
-    if (!profile.name) {
-        return prefillUsername ? `/register?username=${encodeURIComponent(prefillUsername)}` : '/register'
-    }
+    if (EMAIL_ONBOARDING && !profile.email) return '/bind-email'
+    const handle = handleStep(profile.name, prefillUsername)
+    if (handle) return handle
     return returnTarget()
 }
 
 /**
- * Post-sign-in routing. An account with no username yet has to finish at
- * /register before anything else — getCurrProfile reports a nameless account as
- * signed-out, so skipping this step would drop the user back on a page that
- * still thinks they never signed in.
+ * The username step, or null when the account already has a handle or this
+ * deployment does not require one (NEXT_PUBLIC_REQUIRE_HANDLE=false).
+ */
+export const handleStep = (name: string | null | undefined, prefillUsername?: string): string | null => {
+    if (!REQUIRE_HANDLE || name) return null
+    return prefillUsername ? `/register?username=${encodeURIComponent(prefillUsername)}` : '/register'
+}
+
+/**
+ * Post-sign-in routing. While a handle is required, an account with no username
+ * finishes at /register first — getCurrProfile reports that account as
+ * signed-out, so skipping the step drops them on a page that ignores the
+ * session. NEXT_PUBLIC_REQUIRE_HANDLE=false skips that step.
  */
 export const clientCheckUserLoggedInAndRedirect = async (auth_token: string, prefillUsername?: string) => {
     const profile = await getProfileDetailByAuth({params: {authToken: auth_token}, clientMode: CLIENT_MODE})
@@ -630,7 +638,7 @@ export const setEventAttendedStatus = ({
     currProfile
 }: SetEventAttendedStatusParams) => {
     return events.map(e => {
-        const isCreator = e.owner.name === currProfile?.name
+        const isCreator = !!currProfile && e.owner?.id === currProfile.id
         const isJoined = !!currProfileAttends.find(h => h.id === e.id)
         const isStarred = !!currProfileStarred.find(h => h.id === e.id)
         return {
@@ -652,7 +660,7 @@ export const setEventIsOwnerStatus = ({
     currProfile
 }: SetEventIsOwnerStatusParams) => {
     return events.map(e => {
-        const isOwner = currProfile?.name === e.owner?.name
+        const isOwner = !!currProfile && e.owner?.id === currProfile.id
         return {
             ...e,
             is_owner: isOwner
@@ -702,8 +710,9 @@ export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: Gr
     const isIssuer = false
     const isOwner = owner?.user?.name === profile?.name
 
-    const publishScope = normalizeGroupPermission(groupDetail.can_publish_event)
-    const canPublishEvent = publishScope === 'everyone'
+    const publishScope = groupDetail.can_publish_event === 'ticket' ? 'ticket' : normalizeGroupPermission(groupDetail.can_publish_event)
+    // The event dates are selected in the editor. The API checks the pass on submission.
+    const canPublishEvent = (publishScope === 'ticket' && !!profile) || publishScope === 'everyone'
         || (publishScope === 'manager' && isManager)
         || (publishScope === 'member' && isMember)
 
@@ -971,29 +980,7 @@ export const saveDomImage = async ({ dom, fileName, scaleFactor = 1 }: {
     }
 }
 
-export const checkTrackSuitable = (event: EventDraftType, track?: Track): string => {
-    if (!!track) {
-        const eventStartTime = dayjs.tz(new Date(event.start_time!).getTime(), event.timezone!).format('YYYY-MM-DD')
-        const eventEndTime = dayjs.tz(new Date(event.end_time!).getTime(), event.timezone!).format('YYYY-MM-DD')
-
-        if (track.start_date && eventStartTime < track.start_date) {
-            return `The event start date cannot be earlier than the track start date: ${track.start_date}`
-        }
-
-        if (track.end_date && eventEndTime >= track.end_date) {
-            return `The event end date cannot be later than the track end date: ${track.end_date}`
-        }
-
-        if (track.start_date && track.end_date && (eventStartTime < track.start_date || eventEndTime >= track.end_date)) {
-            return `The event date must be within the track date range: ${track.start_date} to ${track.end_date}`
-        }
-
-        return ''
-    } else {
-        return ''
-    }
-}
-
+export { checkTrackSuitable } from "./trackDates"
 
 export function categorizeTimeslotByWeekDay(timeslots: VenueTimeslot[]): Record<Weekday, VenueTimeslot[]> {
     let categorizedTimeslots: Record<Weekday, VenueTimeslot[]> = {

@@ -11,10 +11,11 @@ export default async function IssueBadgePage(props: AsyncProps<GroupDataProps>) 
     } = params
 
     const {group} = await GroupPageData(handle)
-    const {lang} = await selectLang()
+    const {lang, type} = await selectLang()
 
     return <IssueBadgeForm
         lang={lang}
+        zh={type.startsWith('zh')}
         group={group}
     />
 }

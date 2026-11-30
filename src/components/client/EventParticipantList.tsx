@@ -1,9 +1,11 @@
 'use client'
 
+import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
+
 import React from 'react'
 import {getAuth, shortWalletAddress} from '@/utils'
 import {Dictionary} from '@/lang'
-import {cancelAttendEvent, EventDetail, EventForm, ProfileDetail, Participant, checkInEventForParticipant, approveParticipant, rejectParticipant, getEventForm, getFormSubmission, listFormSubmissions, updateMyFormSubmission, FormSubmission} from '@sola/sdk'
+import {cancelAttendEvent, EventDetail, EventForm, ProfileDetail, Participant, checkInEventForParticipant, approveParticipant, rejectParticipant, getEventForm, getFormSubmission, listFormSubmissions, updateMyFormSubmission, FormSubmission, getEventParticipants} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -22,6 +24,7 @@ export interface EventParticipantListProps {
      *  back to the array embedded in the event, which is how the check-in
      *  pages still get it. */
     participants?: Participant[] | null
+    rosterStatus?: 'waitlisted'
     /** How to reload the list after a check-in/approval/rejection. Callers
      *  that own the data pass this and the list refreshes in place; without
      *  it the component falls back to reloading the document, which is what
@@ -36,6 +39,7 @@ export default function EventParticipantList({
                                                  lang,
                                                  eventDetail,
                                                  participants: participantsProp,
+                                                 rosterStatus,
                                                  onChanged,
                                                  currProfile,
                                                  isEventOperator,
@@ -92,11 +96,11 @@ export default function EventParticipantList({
         const loading = showLoading()
         try {
             const authToken = getAuth()
-            await approveParticipant({
+            const approved = await approveParticipant({
                 params: {eventId: eventDetail.id, participantId: participant.id, authToken: authToken!},
                 clientMode: CLIENT_MODE
             })
-            toast({description: 'Participant approved', variant: 'success'})
+            toast({description: approved.status === 'waitlisted' ? lang['Waitlisted'] : 'Participant approved', variant: 'success'})
             refresh()
         } catch (e: unknown) {
             toast({
@@ -109,9 +113,10 @@ export default function EventParticipantList({
     }
 
     const handleRejectParticipant = async (participant: Participant) => {
+        const waitlisted = participant.status === 'waitlisted'
         showConfirmDialog({
             lang,
-            title: lang['Reject'],
+            title: waitlisted ? lang['Remove from waitlist'] : lang['Reject'],
             type: 'danger',
             content: lang['Are you sure you want to reject this participant?'] || 'Are you sure you want to reject this participant?',
             onConfig: async () => {
@@ -256,28 +261,37 @@ export default function EventParticipantList({
         }
     }
 
-    const downloadCSV = () => {
-        const title = ['Username', 'Nickname', 'Email', 'Status', 'Register time']
-        const rows = participants.map((item) => {
-            return [item.user.name,
-                item.user.nickname || '',
-                item.user.email || '',
-                item.status,
-                item.created_at || ''
+    const downloadCSV = async () => {
+        const loading = showLoading()
+        try {
+            const roster = await getEventParticipants({
+                params: {eventId: eventDetail.id, authToken: getAuth() || undefined, status: rosterStatus, includeEmail: true},
+                clientMode: CLIENT_MODE
+            })
+            const rows = [
+                ['Username', 'Nickname', 'Email', 'Status', 'Register time'],
+                ...roster.map(({user, status, registered_at, created_at}) => [
+                    user.name, user.nickname, user.email, status, registered_at || created_at
+                ])
             ]
-        }) || []
-
-        const csvContent = "data:text/csv;charset=utf-8,"
-            + title.join(",") + "\n" + rows.map(e => e.join(",")).join("\n")
-
-        const encodedUri = encodeURI(csvContent)
-
-        const link = document.createElement("a")
-        link.setAttribute("href", encodedUri)
-        link.setAttribute("download", "participants.csv")
-        document.body.appendChild(link) // Required for FF
-        link.click()
-        link.remove()
+            const csv = rows.map(row => row.map(value => {
+                const field = String(value ?? '')
+                const safeField = /^[\s]*[=+@-]|^[\t\r\n]/.test(field) ? "'" + field : field
+                return '"' + safeField.replaceAll('"', '""') + '"'
+            }).join(',')).join('\r\n')
+            const url = URL.createObjectURL(new Blob(['\uFEFF', csv], {type: 'text/csv;charset=utf-8'}))
+            const link = document.createElement('a')
+            link.href = url
+            link.download = 'participants.csv'
+            document.body.appendChild(link)
+            link.click()
+            link.remove()
+            setTimeout(() => URL.revokeObjectURL(url), 1000)
+        } catch (error) {
+            toast({description: error instanceof Error ? error.message : String(error), variant: 'destructive'})
+        } finally {
+            closeModal(loading)
+        }
     }
 
     const downloadSubmissionsCSV = async () => {
@@ -386,6 +400,11 @@ export default function EventParticipantList({
                                         {lang['Reject']}
                                     </div>
                                 </>}
+                                {participant.status === 'waitlisted' && isEventOperator &&
+                                    <button type="button" onClick={() => handleRejectParticipant(participant)}
+                                            className="ml-2 rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-600">
+                                        {lang['Remove from waitlist']}
+                                    </button>}
                                 {participant.status === 'pending' && !isEventOperator &&
                                     <div className="h-7 rounded-lg px-2 ml-2 border border-yellow-300 flex flex-row-item-center text-xs text-yellow-600 bg-yellow-50">
                                         {lang['Pending']}
@@ -403,7 +422,10 @@ export default function EventParticipantList({
                                         {lang['Cancel Participation']}
                                     </div>
                                 }
-                                {isEventOperator && !participant.checked_in_at && participant.status !== 'pending' && participant.status !== 'declined' &&
+                                {isEventOperator && participant.user.id !== currProfile?.id && participant.status === 'attending' &&
+                                    <CancelRegistrationBtn lang={lang} kind="remove" eventId={eventDetail.id}
+                                        participantId={participant.id} className="ml-2 h-7 px-2 text-xs" />}
+                                {isEventOperator && !participant.checked_in_at && participant.status !== 'pending' && participant.status !== 'declined' && participant.status !== 'waitlisted' &&
                                     <div onClick={() => handleCheckInForParticipant(participant)}
                                          className="cursor-pointer h-7 rounded-lg px-2 ml-2 border border-gray-300 flex flex-row-item-center text-xs text-white bg-black font-semibold">
                                         {lang['Check In']}

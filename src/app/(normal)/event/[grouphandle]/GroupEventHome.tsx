@@ -16,6 +16,7 @@ import useModal from '@/components/client/Modal/useModal'
 import { CLIENT_MODE, DISCUSSION } from "@/app/config"
 import DiscussionPanel from '@/app/(normal)/event/[grouphandle]/DiscussionPanel'
 import PollPanel from '@/app/(normal)/event/[grouphandle]/PollPanel'
+import CommunityProjectsPanel from './CommunityProjectsPanel'
 import HackathonPanel from '@/app/(normal)/event/[grouphandle]/HackathonPanel'
 import DialogEventHomeFilter from "@/components/client/DialogEventHomeFilter"
 import { PAGE_SIZE } from "./data"
@@ -29,9 +30,10 @@ interface GroupEventHomeProps {
     /** From ?tab=. Anything unrecognised, or a group with discussion off,
      *  falls back to the events tab rather than rendering a blank panel. */
     initialTab?: string
+    initialProjectId?: string
 }
 
-export default function GroupEventHome({ data, lang, langType, initialTab }: GroupEventHomeProps) {
+export default function GroupEventHome({ data, lang, langType, initialTab, initialProjectId }: GroupEventHomeProps) {
     const {
         groupDetail,
         events,
@@ -61,15 +63,21 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
     // every optional tab off there is no tab bar at all rather than a disabled
     // tab — a tab bar with one tab is noise, and this page has never had one.
     const showDiscussion = DISCUSSION && groupDetail.discussion_enabled && !!categories
-    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon'
+    const showProjects = !!groupDetail.community_projects_enabled || isManager
+    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon' | 'projects'
     const [tab, setTab] = useState<Tab>(
         showDiscussion && initialTab === 'discussion' ? 'discussion'
             : showPoll && initialTab === 'poll' ? 'poll'
             : showHackathon && initialTab === 'hackathon' ? 'hackathon'
+            : showProjects && initialTab === 'projects' ? 'projects'
             : 'event'
     )
 
+    const [projectId, setProjectId] = useState(initialProjectId)
+    const isProjectDetail = tab === 'projects' && !!projectId
+
     const switchTab = (next: Tab) => {
+        setProjectId(undefined)
         setTab(next)
         // replaceState, not push: switching tabs is not a navigation people
         // expect the back button to undo one step at a time.
@@ -144,9 +152,9 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
 
     return <div style={{ background: '#fff url(/images/event_home_bg.png) top center repeat-x' }}>
         <div className="page-width min-h-svh sm:pt-8 pt-3 flex-col flex md:flex-row">
-            <div className="flex-1 md:max-w-[648px] order-2 md:order-1">
-                {(showDiscussion || showPoll || showHackathon) &&
-                    <div className="flex-row-item-center gap-1 border-b border-gray-200 mb-3">
+            <div className={`min-w-0 flex-1 order-2 md:order-1 ${isProjectDetail ? '' : 'md:max-w-[648px]'}`}>
+                {(showDiscussion || showPoll || showHackathon || showProjects) &&
+                    <div className="flex-row-item-center gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 mb-3">
                         <TabButton active={tab === 'event'} onClick={() => switchTab('event')}>
                             {lang['Events']}
                         </TabButton>
@@ -158,6 +166,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                         {showPoll &&
                             <TabButton active={tab === 'poll'} onClick={() => switchTab('poll')}>
                                 {lang['Polls']}
+                            </TabButton>
+                        }
+                        {showProjects &&
+                            <TabButton active={tab === 'projects'} onClick={() => switchTab('projects')}>
+                                {langType.startsWith('zh') ? '项目' : 'Projects'}
                             </TabButton>
                         }
                         {showHackathon &&
@@ -182,6 +195,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
 
                 {tab === 'hackathon' && showHackathon &&
                     <HackathonPanel lang={lang} group={groupDetail} canCreate={canCreateHackathon}/>
+                }
+
+                {tab === 'projects' && showProjects &&
+                    <CommunityProjectsPanel key={projectId || 'list'} group={groupDetail} projectId={projectId} viewerId={currProfile?.id}
+                        canSubmit={!!currProfile && isMember} canManage={isManager} zh={langType.startsWith('zh')} />
                 }
 
                 {tab === 'event' && <>
@@ -218,7 +236,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                 </>}
             </div>
 
-            <div className="md:w-[328px] ml-0 flex-col flex order-1 md:order-2 md:ml-6 mb-6">
+            {!isProjectDetail && <div className="md:w-[328px] ml-0 flex-col flex order-1 md:order-2 md:ml-6 mb-6">
                 <a className="flex-row-item-center justify-between  p-3 rounded-lg mb-3"
                     href={`/group/${groupDetail.name}?tab=members`}>
                     <div className="flex-row-item-center">
@@ -241,6 +259,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                     </div>
                 }
 
+                {!!groupDetail.group_ticket_event_id &&
+                    <a href={`/event/detail/${groupDetail.group_ticket_event_id}`}
+                        className={`${buttonVariants({variant: 'secondary'})} w-full mb-2`}>
+                        {currProfile ? lang['Group passes and my tickets'] : lang['Group passes']}
+                    </a>}
                 <a href={`/event/${groupDetail.name}/schedule/compact`}
                     className={`${buttonVariants({ variant: "warm" })} w-full`}>
                     <i className="uil-calender text-lg" />
@@ -319,7 +342,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab }: Gro
                         dialogMode="modal"
                     />
                 </div>
-            </div>
+            </div>}
         </div>
         <div className="page-width">
             <Footer lang={lang} currProfile={currProfile} />

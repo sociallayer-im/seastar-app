@@ -84,5 +84,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/((?!api|/images|/fonts|favicon.ico|sitemap.xml|robots.txt).*)'],
+    matcher: [
+        '/((?!api|/images|/fonts|favicon.ico|sitemap.xml|robots.txt).*)',
+        // Normalize the host before the sign-in route sets its OAuth state cookie.
+        '/api/wechat/signin',
+    ],
 }

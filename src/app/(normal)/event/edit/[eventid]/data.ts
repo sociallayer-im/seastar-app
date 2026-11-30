@@ -1,3 +1,4 @@
+import {canonicalTimezone} from "@/libs/timezones"
 import {
   EventDraftType,
   getAvailableGroupsForEventHost,
@@ -36,7 +37,7 @@ function toEventDraft(eventDetail: EventDetail): EventDraftType {
     content: eventDetail.content,
     start_time: eventDetail.start_time,
     end_time: eventDetail.end_time,
-    timezone: eventDetail.timezone,
+    timezone: canonicalTimezone(eventDetail.timezone),
     status: eventDetail.status,
     visibility: eventDetail.visibility,
     group_id: eventDetail.group!.id,
@@ -49,6 +50,7 @@ function toEventDraft(eventDetail: EventDetail): EventDraftType {
     category: eventDetail.category,
     kind: eventDetail.kind,
     tags: eventDetail.tags,
+    requirement_tags: eventDetail.requirement_tags,
     pinned: eventDetail.pinned,
     image_url: eventDetail.image_url,
     notes: eventDetail.notes,
@@ -69,10 +71,11 @@ export default async function EditEventData({
   params: { eventid },
   checkPermissions = true,
 }: EditEventProps) {
+  const authToken = await getServerSideAuth()
   const [currProfile, eventDetail] = await Promise.all([
     getCurrProfile(),
     getEventDetailById({
-      params: { eventId: eventid },
+      params: { eventId: eventid, authToken: authToken || undefined, includeParticipants: false },
       clientMode: CLIENT_MODE,
     }),
   ])
@@ -94,14 +97,12 @@ export default async function EditEventData({
   const { isManager, isOwner, isMember, isIssuer } =
     analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
-  const authToken = await getServerSideAuth()
-
   // Host list, recurrence, venue filter and the application form are four
   // independent reads — one round trip instead of four.
   const [availableGroupHost, recurring, availableVenues, form] = await Promise.all([
     currProfile
       ? getAvailableGroupsForEventHost({
-          params: { profileName: currProfile.name },
+          params: { profileName: currProfile.id },
           clientMode: CLIENT_MODE,
         })
       : Promise.resolve([]),

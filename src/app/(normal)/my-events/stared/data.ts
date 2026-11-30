@@ -12,7 +12,7 @@ export default async function MyEventsStaredPageData() {
     }
 
     const profileEvents = await getProfileEventByName({
-        params: {name: currProfile.name, authToken: await getServerSideAuth()},
+        params: {name: currProfile.id, authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
     })
 

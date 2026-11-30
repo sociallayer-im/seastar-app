@@ -5,19 +5,20 @@ import {Button} from '@/components/shadcn/Button'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {getAuth} from '@/utils'
-import {attendEventWithoutTicket, EventForm} from '@sola/sdk'
+import {attendEventWithoutTicket, EventForm, Participant} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {useState} from 'react'
 import FormFieldsInput, {FormValues, validateFormValues} from '@/components/client/FormFieldsInput'
 
-export default function AttendEventBtn({eventId, lang, className, onAttended, form, requireApproval}: {
+export default function AttendEventBtn({eventId, lang, className, onAttended, form, requireApproval, showWaitlist}: {
     eventId: string,
     lang: Dictionary,
     className?: string
-    onAttended?: () => void
+    onAttended?: (participant: Participant) => void
     form?: EventForm | null
     requireApproval?: boolean
+    showWaitlist?: boolean
 }) {
     const {showLoading, closeModal, openModal} = useModal()
     const {toast} = useToast()
@@ -27,7 +28,7 @@ export default function AttendEventBtn({eventId, lang, className, onAttended, fo
         const loading = showLoading()
         try {
             const authToken = getAuth()
-            await attendEventWithoutTicket({
+            const participant = await attendEventWithoutTicket({
                 params: {
                     eventId,
                     authToken: authToken!,
@@ -36,11 +37,12 @@ export default function AttendEventBtn({eventId, lang, className, onAttended, fo
                 clientMode: CLIENT_MODE
             })
             toast({
-                title: (form || requireApproval) ? lang['Application submitted, pending approval'] : lang['Attending event'] || 'Attending event',
+                title: participant.status === 'waitlisted' ? lang['Joined the waitlist']
+                    : participant.status === 'pending' ? lang['Application submitted, pending approval'] : lang['Attending event'],
                 variant: 'success'
             })
             if (onAttended) {
-                onAttended()
+                onAttended(participant)
             } else {
                 window.setTimeout(() => window.location.reload(), 2000)
             }
@@ -99,7 +101,7 @@ export default function AttendEventBtn({eventId, lang, className, onAttended, fo
 
     return (
         <Button variant={'special'} onClick={handleClick} className={className}>
-            <span>{lang['Join Event(RSVP)']}</span>
+            <span>{showWaitlist && !requireApproval && !form ? lang['Join waitlist'] : lang['Join Event(RSVP)']}</span>
         </Button>
     )
 }

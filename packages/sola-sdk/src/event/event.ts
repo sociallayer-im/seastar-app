@@ -117,13 +117,15 @@ export const getEventDetailById = async ({params: {eventId, authToken, includePa
  * unpaginated, so stopping at the first page would quietly shorten the list
  * for exactly the large events where fetching it separately is worth doing.
  */
-export const getEventParticipants = async ({params: {eventId, authToken}, clientMode}: SolaSdkFunctionParams<{
+export const getEventParticipants = async ({params: {eventId, authToken, status, includeEmail}, clientMode}: SolaSdkFunctionParams<{
     eventId: string
     authToken?: string
+    status?: 'waitlisted'
+    includeEmail?: boolean
 }>) => {
     return await requestAllPages<Participant>(`/events/${eventId}/participants`, {
-        authToken, clientMode, noCache: true
-    })
+        authToken, clientMode, noCache: true, params: {status, include_email: includeEmail ? 'true' : undefined}
+    }, includeEmail ? Infinity : undefined)
 }
 
 /** Events pending the caller's review (manager dashboard inbox). */
@@ -164,11 +166,12 @@ export const getStaredEvent = async ({params: {name, authToken}, clientMode}: So
     }
 }
 
-/** Profile-page event tabs: hosting/attended/co-hosting/starred, each a GET /events filter. */
+/** Profile event tabs accept a user ID or username; each request must retain its user filter. */
 export const getProfileEventByName = async ({params: {name, authToken}, clientMode}: SolaSdkFunctionParams<{
     name: string,
     authToken?: string
 }>) => {
+    if (!name?.trim()) throw new Error('A profile ID or username is required')
     const fetchWith = async (filters: EventListFilterProps): Promise<Event[]> => {
         try {
             return await getEvents({params: {filters, authToken}, clientMode})
@@ -273,31 +276,16 @@ export const cancelAttendEvent = async ({params: {eventId, authToken}, clientMod
     eventId: string,
     authToken: string
 }>) => {
-    const me = await request<{ id: string }>('/users/me', {authToken, clientMode, noCache: true})
-    let page = 1
-    for (; ;) {
-        const res = await request<Paginated<Participant>>(`/events/${eventId}/participants`, {
-            params: {page, limit: 100}, authToken, clientMode, noCache: true
-        })
-        const mine = res.data.find(p => p.user?.id === me.id)
-        if (mine) {
-            await request(`/events/${eventId}/participants/${mine.id}`, {
-                method: 'DELETE', authToken, clientMode
-            })
-            return
-        }
-        if (!res.meta.next_page) break
-        page = res.meta.next_page
-    }
-    throw new Error('You are not attending this event')
+    const event = await getEventDetailById({params: {eventId, authToken, includeParticipants: false}, clientMode})
+    if (!event?.current_participant) throw new Error('You are not registered for this event')
+    await cancelParticipant({params: {eventId, participantId: event.current_participant.id, authToken}, clientMode})
 }
 
 /**
  * Withdraw a participant record we already have the id of — which the event
  * page does, from `current_participant`.
  *
- * `cancelAttendEvent` above pages the whole attendee list to find the same
- * row; prefer this one wherever the id is already in hand. The API soft-
+ * Prefer this one wherever the id is already in hand. The API soft-
  * deletes: the row survives as `cancelled` (so a paid order stays refundable)
  * and re-registering later reuses it.
  */
@@ -456,7 +444,7 @@ const eventBody = (draft: EventDraftType, placeId: string | null) => ({
     category: draft.category,
     kind: draft.kind,
     tags: draft.tags || [],
-    requirement_tags: draft.requirement_tags || []
+    requirement_tags: draft.requirement_tags
 })
 
 const createEventRoles = async (eventId: string, roles: EventRole[], authToken: string, clientMode?: any) => {
@@ -533,16 +521,19 @@ const createEventTickets = async (eventId: string, tickets: TicketDraft[], group
  * on DELETE rather than destroying them, so removing a ticket that already has
  * buyers is safe.
  */
-const syncEventTickets = async (eventId: string, draftTickets: TicketDraft[], groupId: string | null, authToken: string, clientMode?: any) => {
+const syncEventTickets = async (eventId: string, draftTickets: TicketDraft[], groupId: string | null, authToken: string, clientMode?: any, originalTickets?: TicketDraft[]) => {
+    const originalQuantities = new Map(originalTickets?.map(t => [t.id, t.quantity]))
     for (const t of draftTickets) {
         if (t.id && t._destroy) {
             await request(`/events/${eventId}/tickets/${t.id}`, {
                 method: 'DELETE', authToken, clientMode
             })
         } else if (t.id) {
+            const body = ticketBody(t, groupId)
+            const quantityUnchanged = originalQuantities.has(t.id) && originalQuantities.get(t.id) === t.quantity
             await request(`/events/${eventId}/tickets/${t.id}`, {
                 method: 'PATCH',
-                body: {ticket: ticketBody(t, groupId)},
+                body: {ticket: {...body, quantity: quantityUnchanged ? undefined : body.quantity}},
                 authToken, clientMode
             })
         } else if (!t._destroy) {
@@ -650,6 +641,7 @@ export const createEvent = async ({params, clientMode}: SolaSdkFunctionParams<{
 
 export const updateEvent = async ({params, clientMode}: SolaSdkFunctionParams<{
     eventDraft: EventDraftType,
+    originalTickets?: TicketDraft[],
     authToken: string
 }>) => {
     if (!params.eventDraft.id) {
@@ -672,7 +664,7 @@ export const updateEvent = async ({params, clientMode}: SolaSdkFunctionParams<{
         await syncEventRoles(event.id, params.eventDraft.event_roles, params.authToken, clientMode)
     }
     if (params.eventDraft.tickets) {
-        await syncEventTickets(event.id, params.eventDraft.tickets, params.eventDraft.group_id ?? null, params.authToken, clientMode)
+        await syncEventTickets(event.id, params.eventDraft.tickets, params.eventDraft.group_id ?? null, params.authToken, clientMode, params.originalTickets)
     }
 
     return event
@@ -683,7 +675,7 @@ export const cancelEvent = async ({params: {eventId, authToken}, clientMode}: So
     eventId: string,
     authToken: string
 }>) => {
-    await request(`/events/${eventId}`, {method: 'DELETE', authToken, clientMode})
+    return await request<{status: 'cancelling'} | undefined>(`/events/${eventId}`, {method: 'DELETE', authToken, clientMode})
 }
 
 // --- venue conflict ---
@@ -855,7 +847,7 @@ export const updateRecurringEvent = async ({
             image_url: eventDraft.image_url,
             image_note: eventDraft.image_note,
             tags: eventDraft.tags || [],
-            requirement_tags: eventDraft.requirement_tags || []
+            requirement_tags: eventDraft.requirement_tags
         },
         authToken,
         clientMode
@@ -868,7 +860,7 @@ export const cancelRecurringEvent = async ({
     params: {recurringId, afterEventId, authToken},
     clientMode
 }: SolaSdkFunctionParams<CancelRecurringEventProps>) => {
-    await request(`/recurring/${recurringId}/cancel`, {
+    return await request<{cancelled: number, cancelling?: number}>(`/recurring/${recurringId}/cancel`, {
         method: 'POST',
         body: {
             selector: afterEventId ? 'after' : 'all',

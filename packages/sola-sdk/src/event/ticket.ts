@@ -369,15 +369,19 @@ export const validateCoupon = async ({params, clientMode}: SolaSdkFunctionParams
 
 // --- group tickets ---
 
+export interface GroupPassGrantResult {
+    result: 'ok'
+    grants: {ticket_id: string, status: 'granted' | 'already_held' | 'pending_signup'}[]
+}
+
 export const addGroupTicketItem = async ({params, clientMode}: SolaSdkFunctionParams<{
-    groupId: string, // group nickname or TSID
+    groupId: string,
     email: string,
-    title: string,
     authToken: string
-}>) => {
-    await request('/tickets/add_group_ticket_item', {
+} & ({ticketIds: string[], title?: never} | {title: string, ticketIds?: never})>) => {
+    return request<GroupPassGrantResult>('/tickets/add_group_ticket_item', {
         method: 'POST',
-        body: {group_id: params.groupId, email: params.email, title: params.title},
+        body: {group_id: params.groupId, email: params.email, title: params.title, ticket_ids: params.ticketIds},
         authToken: params.authToken,
         clientMode
     })

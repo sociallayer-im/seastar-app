@@ -1,6 +1,6 @@
 import type {Metadata} from 'next'
 import {redirect} from 'next/navigation'
-import {getProfileDetailByAuth} from '@sola/sdk'
+import {buildOauthRedirect, decideOauthAuthorization, getProfileDetailByAuth, SolaApiError} from '@sola/sdk'
 import {selectLang} from '@/app/actions'
 import {CLIENT_MODE, PHONE_LOGIN} from '@/app/config'
 import OauthAuthorizeData from '@/app/(auth)/oauth/authorize/data'
@@ -69,6 +69,21 @@ export default async function OauthAuthorizePage(
                 <div className="text-xs text-gray-400 mt-4 font-mono">{data.error}</div>
             </div>
         </div>
+    }
+
+    if (data.info.trusted && data.authToken) {
+        try {
+            const result = await decideOauthAuthorization({
+                params: {query: data.query, decision: 'trusted', authToken: data.authToken},
+                clientMode: CLIENT_MODE
+            })
+            redirect(buildOauthRedirect(result))
+        } catch (error) {
+            if (error instanceof SolaApiError && error.message === 'phone_required') {
+                redirect(`/bind-phone?return=${encodeURIComponent(authorizePath(searchParams))}`)
+            }
+            if (!(error instanceof SolaApiError && error.message === 'consent_required')) throw error
+        }
     }
 
     return <div className="w-full min-h-[calc(100svh-48px)] flex flex-col justify-center items-center px-4 py-8">

@@ -1,9 +1,11 @@
+import {wechatWebConfigured} from '@/app/api/wechat/wechat'
 import {headers} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {getProfileDetailByAuth} from '@sola/sdk'
 import {getServerSideAuth, selectLang} from '@/app/actions'
 import {CLIENT_MODE, PHONE_LOGIN, THIRD_PARTY_LOGIN, WALLET_LOGIN, WECHAT_LOGIN} from '@/app/config'
 import {returnTargetFromCookies} from '@/app/(auth)/authRedirect'
+import {handleStep} from '@/utils'
 import EmailSignIn from '@/app/(auth)/signin/EmailSignIn'
 import PhoneOrEmailSignIn from '@/app/(auth)/signin/PhoneOrEmailSignIn'
 import WalletSignIn from '@/app/(auth)/signin/WalletSignIn'
@@ -18,24 +20,24 @@ import WechatSignIn from '@/app/(auth)/signin/WechatSignIn'
 export default async function SignInPage(props: {searchParams?: Promise<{error?: string}>}) {
     const searchParams = await props.searchParams
     // Already signed in? Go straight where they were headed. Checked against the
-    // raw token rather than getCurrProfile, which reports an account with no
-    // username as signed-out and would trap it on this page instead of sending
-    // it to /register.
+    // raw token rather than getCurrProfile: while a handle is required, that
+    // helper reports a nameless account as signed-out and would trap it here
+    // instead of sending it to /register.
     const authToken = await getServerSideAuth()
     if (authToken) {
         const profile = await getProfileDetailByAuth({params: {authToken}, clientMode: CLIENT_MODE})
-        if (profile && !profile.name) redirect('/register')
+        const handle = profile ? handleStep(profile.name) : null
+        if (handle) redirect(handle)
         if (profile) redirect(await returnTargetFromCookies())
     }
 
     const {lang} = await selectLang()
 
-    // 网页授权 only works inside the WeChat client — opening the consent URL in
-    // any other browser dead-ends on "请在微信客户端打开链接". So the button is
-    // gated on the UA as well as the build flag, rather than offering a link
-    // that cannot work. (Desktop would need 开放平台 QR sign-in, a separate app.)
+    // Use service-account authorization in WeChat and website QR authorization
+    // in other browsers. Website credentials remain on the server.
     const inWechat = /MicroMessenger/i.test((await headers()).get('user-agent') ?? '')
-    const wechatLogin = WECHAT_LOGIN && inWechat
+    const wechatWebLogin = !inWechat && wechatWebConfigured()
+    const wechatLogin = (WECHAT_LOGIN && inWechat) || wechatWebLogin
 
     // All alternatives are build-time flags (CN leaves only WeChat, in the
     // WeChat browser, and email). With none, the "or" divider would separate
@@ -66,7 +68,7 @@ export default async function SignInPage(props: {searchParams?: Promise<{error?:
                 <div className={`flex flex-col sm:grid sm:gap-2 ${alternatives > 1 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
                     {/* First: inside the WeChat browser it is the only one that
                         doesn't send the user out of the app to read a code. */}
-                    {wechatLogin && <WechatSignIn lang={lang}/>}
+                    {wechatLogin && <WechatSignIn lang={lang} web={wechatWebLogin}/>}
                     {THIRD_PARTY_LOGIN && <GoogleSignIn lang={lang}/>}
                     {WALLET_LOGIN && <WalletSignIn lang={lang}/>}
                 </div>

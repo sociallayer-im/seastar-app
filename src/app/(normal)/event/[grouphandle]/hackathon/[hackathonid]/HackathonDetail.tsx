@@ -15,6 +15,7 @@ import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import Img from '@/components/Img'
+import ProjectCover from './ProjectCover'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
 import {hackathonPhase} from '../../HackathonPanel'
@@ -193,15 +194,14 @@ function ProjectWall({lang, hackathon, base}: {lang: Dictionary, hackathon: Hack
             ? <div className="text-sm text-gray-400 py-12 text-center">{lang['No projects yet']}</div>
             : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {items.map(p => {
-                    const track = trackOf(p.track_id)
+                    const tracks = (p.track_ids ?? (p.track_id ? [p.track_id] : [])).map(trackOf)
                     return <Link key={p.id} href={`${base}/projects/${p.id}`}
                         className="overflow-hidden shadow-sm flex flex-col rounded-lg bg-background duration-200 hover:scale-[1.02]">
-                        {p.cover_url && <Img src={cfImage(p.cover_url, {width: 600, height: 300, fit: 'cover'})}
-                            className="w-full h-32 object-cover" alt=""/>}
+                        {p.cover_url && <ProjectCover key={p.cover_url} src={p.cover_url} alt="" variant="card"/>}
                         <div className="p-3">
                             <div className="flex-row-item-center flex-wrap gap-1">
                                 {p.award && <Badge variant="upcoming">🏆 {p.award}</Badge>}
-                                {track && <span className="text-xs px-2 rounded-full text-white" style={{background: track.color || '#999'}}>{track.title}</span>}
+                                {tracks.map(track => track && <span key={track.id} className="text-xs px-2 rounded-full text-white" style={{background: track.color || '#666'}}>{track.title}</span>)}
                                 {p.recruiting && <Badge variant="ongoing">{lang['Recruiting']}</Badge>}
                                 {p.status === 'draft' && <Badge variant="private">{lang['Draft']}</Badge>}
                             </div>

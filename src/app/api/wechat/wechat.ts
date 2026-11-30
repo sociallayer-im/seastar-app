@@ -14,6 +14,14 @@ import {NextRequest} from 'next/server'
 export const WECHAT_APP_ID = process.env.WECHAT_APP_ID
 export const WECHAT_APP_SECRET = process.env.WECHAT_APP_SECRET
 
+export const webCredentials = {
+    appid: process.env.WECHAT_WEB_APP_ID,
+    secret: process.env.WECHAT_WEB_APP_SECRET
+}
+export const wechatWebConfigured = () => !!webCredentials.appid && !!webCredentials.secret
+export const WEB_STATE_COOKIE = 'wechat_web_oauth_state'
+export const WEB_ORIGIN = 'https://soda.fan'
+
 export const wechatConfigured = () => !!WECHAT_APP_ID && !!WECHAT_APP_SECRET
 
 /** Cookie holding the one-time `state`, checked on the way back (CSRF). */
@@ -36,7 +44,7 @@ export const BIND_RETURN_COOKIE = 'wechat_bind_return'
  * `localhost:3000`; using them sent the post-login redirect to
  * `https://localhost:3000/register` and derived the cookie domain from
  * "localhost". WeChat also only accepts a redirect_uri under the 网页授权域名
- * verified in the 公众号 console (www.juluo.xyz), so a wrong host fails with
+ * verified in the 公众号 console (soda.fan), so a wrong host fails with
  * "redirect_uri 参数错误" rather than anything diagnosable.
  *
  * The protocol falls back to the request's own rather than a hardcoded https,
@@ -90,10 +98,10 @@ export interface WechatIdentity {
  * minutes; WeChat answers 200 with an `errcode` body on failure rather than an
  * HTTP error status, so the body has to be inspected either way.
  */
-export const exchangeCode = async (code: string): Promise<WechatIdentity | null> => {
+export const exchangeCode = async (code: string, credentials = {appid: WECHAT_APP_ID, secret: WECHAT_APP_SECRET}): Promise<WechatIdentity | null> => {
     const params = new URLSearchParams({
-        appid: WECHAT_APP_ID!,
-        secret: WECHAT_APP_SECRET!,
+        appid: credentials.appid!,
+        secret: credentials.secret!,
         code,
         grant_type: 'authorization_code'
     })
@@ -124,7 +132,7 @@ export const exchangeCode = async (code: string): Promise<WechatIdentity | null>
     // would just fail every time. Best-effort either way: openid/unionid
     // alone are enough to identify the account; nickname/avatar only ever
     // backfill a blank field (see AuthController#bind_wechat).
-    if (String(data.scope ?? '').includes('userinfo')) {
+    if (/snsapi_userinfo|snsapi_login/.test(String(data.scope ?? ''))) {
         const profile = await fetchUserInfo(data.access_token, identity.openid)
         if (profile) {
             identity.nickname = profile.nickname

@@ -15,7 +15,7 @@ export default async function CreatePopupCityPageData(grouphandle?: string) {
     }
 
     const groups = await getAvailableGroupsForEventHost(({
-        params: {profileName: currProfile.name},
+        params: {profileName: currProfile.id},
         clientMode: CLIENT_MODE
     }))
 

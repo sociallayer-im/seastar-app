@@ -1,5 +1,6 @@
 'use client'
 
+import {canonicalTimezone} from "@/libs/timezones"
 import TimezonePicker from "@/components/client/TimezonePicker"
 import {buttonVariants} from "@/components/shadcn/Button"
 
@@ -9,7 +10,7 @@ export default function TimezoneForm({value, onSelect}: { value: string | null, 
     >
         <div className={`${buttonVariants({variant: 'secondary'})} w-full`}>
             <div className='w-full flex-row-item-center justify-between'>
-                <div>{value}</div>
+                <div>{canonicalTimezone(value)}</div>
                 <i className="uil-angle-down text-2xl"/>
             </div>
         </div>

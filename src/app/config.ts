@@ -61,6 +61,14 @@ export const WECHAT_LOGIN = process.env.NEXT_PUBLIC_WECHAT_LOGIN === 'true'
 // stranding people on a page whose endpoints don't exist.
 export const PHONE_LOGIN = process.env.NEXT_PUBLIC_PHONE_LOGIN === 'true'
 
+// Whether a signed-in account must pick a username (the handle) before it can
+// leave onboarding. On unless a deployment sets this to "false". CN does:
+// juluo lets someone verify a phone and return to an OAuth client without
+// creating a handle. /register stays available; it is just no longer a gate.
+// getCurrProfile hides a nameless account only while this is on, because the
+// rest of the app addresses people by that handle.
+export const REQUIRE_HANDLE = process.env.NEXT_PUBLIC_REQUIRE_HANDLE !== 'false'
+
 // Stripe card payments are SG-only (soon design/PAYMENTS_PLAN.md decision
 // #13): set in .env.production, absent in .env.cn.production. The backend's
 // STRIPE_ENABLED is authoritative — this flag only hides UI.
@@ -106,3 +114,5 @@ export const CRYPTO_PAYMENT_ENABLED = process.env.NEXT_PUBLIC_CRYPTO_PAYMENT_ENA
 // built for, and the symptom is "WeChat Pay does nothing" rather than
 // anything pointing here.
 export const PAYMENTS_ENABLED = CRYPTO_PAYMENT_ENABLED || STRIPE_ENABLED || WECHAT_PAY_ENABLED
+// Show the optional email-binding step after sign-in only when enabled.
+export const EMAIL_ONBOARDING = process.env.NEXT_PUBLIC_EMAIL_ONBOARDING !== 'false'

@@ -1,4 +1,4 @@
-import {getCurrProfile} from '@/app/actions'
+import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {redirect} from 'next/navigation'
 import {getProfileEventByName} from '@sola/sdk'
 import {setEventAttendedStatus} from '@/utils'
@@ -12,7 +12,7 @@ export default async function MyEventsAttendedPageData() {
     }
 
     const profileEvents = await getProfileEventByName({
-        params: {name: currProfile.name},
+        params: {name: currProfile.id, authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
     })
 

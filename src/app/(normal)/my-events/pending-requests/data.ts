@@ -13,7 +13,7 @@ export default async function MyEventsPendingRequestPageData() {
     }
 
     const profileEvents = await getProfileEventByName({
-        params: {name: currProfile.name},
+        params: {name: currProfile.id, authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
     })
     const pendingRequestEvents = await getMyPendingApprovalEvent({

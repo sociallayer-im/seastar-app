@@ -34,7 +34,8 @@ export default function JoinTicketEventBtn({eventDetail, lang, currProfile, clas
     className?: string
 }) {
     const {openModal} = useModal()
-    const tickets = eventDetail.tickets || []
+    const heldPassIds = new Set(eventDetail.current_group_passes?.map(pass => pass.id))
+    const tickets = (eventDetail.tickets ?? []).filter(ticket => !heldPassIds.has(ticket.id))
 
     const onClick = () => {
         if (tickets.length !== 1) {
@@ -55,6 +56,8 @@ export default function JoinTicketEventBtn({eventDetail, lang, currProfile, clas
             clickOutsideToClose: true
         })
     }
+
+    if (!tickets.length) return null
 
     return <Button variant={'special'} className={className} onClick={onClick}>
         {lang['Join Event(RSVP)']}

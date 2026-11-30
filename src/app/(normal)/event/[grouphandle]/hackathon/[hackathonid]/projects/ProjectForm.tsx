@@ -13,6 +13,8 @@ import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useUploadImage from '@/hooks/useUploadImage'
 
+const splitLinks = (value: string) => value.split(/\r?\n/).map(url => url.trim()).filter(Boolean)
+const linkText = (links?: string[], legacy?: string | null) => (links ?? (legacy ? [legacy] : [])).join('\n')
 const splitTags = (s: string) => s.split(/[,，]/).map(x => x.trim()).filter(Boolean)
 
 /** Create and edit share one form. A project is also its team. */
@@ -32,10 +34,10 @@ export default function ProjectForm({lang, group, hackathon, project}: {
     const [tagline, setTagline] = useState(project?.tagline ?? '')
     const [content, setContent] = useState(project?.content ?? '')
     const [coverUrl, setCoverUrl] = useState(project?.cover_url ?? '')
-    const [trackId, setTrackId] = useState(project?.track_id ?? '')
-    const [repoUrl, setRepoUrl] = useState(project?.repo_url ?? '')
-    const [demoUrl, setDemoUrl] = useState(project?.demo_url ?? '')
-    const [videoUrl, setVideoUrl] = useState(project?.video_url ?? '')
+    const [trackIds, setTrackIds] = useState(project?.track_ids ?? (project?.track_id ? [project.track_id] : []))
+    const [repoLinks, setRepoLinks] = useState(linkText(project?.repo_links, project?.repo_url))
+    const [demoLinks, setDemoLinks] = useState(linkText(project?.demo_links, project?.demo_url))
+    const [videoLinks, setVideoLinks] = useState(linkText(project?.video_links, project?.video_url))
     const [tech, setTech] = useState(project?.tech.join(', ') ?? '')
     const [recruiting, setRecruiting] = useState(project?.recruiting ?? false)
     const [seeking, setSeeking] = useState(project?.seeking.join(', ') ?? '')
@@ -48,8 +50,8 @@ export default function ProjectForm({lang, group, hackathon, project}: {
         if (!authToken) { router.push(`/signin?return=${base}/projects/create`); return }
         if (!valid) return
         const draft = {
-            title, tagline, content, cover_url: coverUrl, track_id: trackId || null,
-            repo_url: repoUrl, demo_url: demoUrl, video_url: videoUrl,
+            title, tagline, content, cover_url: coverUrl, track_ids: trackIds,
+            repo_links: splitLinks(repoLinks), demo_links: splitLinks(demoLinks), video_links: splitLinks(videoLinks),
             tech: splitTags(tech), recruiting, seeking: recruiting ? splitTags(seeking) : [],
         }
         setSaving(true)
@@ -79,17 +81,23 @@ export default function ProjectForm({lang, group, hackathon, project}: {
         <label className={label}>{lang['Tagline']}</label>
         <input className={input} maxLength={300} value={tagline} onChange={e => setTagline(e.target.value)}/>
 
-        {!!hackathon.tracks.length && <>
-            <label className={label}>{lang['Track']}</label>
-            <select className={input} value={trackId} onChange={e => setTrackId(e.target.value)}>
-                <option value="">{lang['No track']}</option>
-                {hackathon.tracks.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-            </select>
-        </>}
+        {!!hackathon.tracks.length && <fieldset className="mt-4">
+            <legend className="text-sm text-gray-500">{lang['Track']}</legend>
+            <div className="flex flex-wrap gap-2 mt-2">
+                {hackathon.tracks.map(track =>
+                    <label key={track.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                        <input type="checkbox" checked={trackIds.includes(track.id)} onChange={e => {
+                            const checked = e.target.checked
+                            setTrackIds(ids => checked ? [...ids, track.id] : ids.filter(id => id !== track.id))
+                        }}/>
+                        {track.title}
+                    </label>)}
+            </div>
+        </fieldset>}
 
         <label className={label}>{lang['Cover Image']}</label>
         <div className="flex-row-item-center gap-3 mt-1">
-            {coverUrl && <img src={coverUrl} className="w-24 h-24 rounded-lg object-cover" alt=""/>}
+            {coverUrl && <img src={coverUrl} className="w-24 h-24 rounded-lg bg-stone-50 object-contain" alt=""/>}
             <Button variant="secondary" size="sm" onClick={() => uploadImage().then(setCoverUrl).catch(() => {})}>{lang['Upload']}</Button>
             {coverUrl && <button className="text-sm text-gray-400" onClick={() => setCoverUrl('')}>✕</button>}
         </div>
@@ -97,12 +105,19 @@ export default function ProjectForm({lang, group, hackathon, project}: {
         <label className={label}>{lang['Description']}</label>
         <textarea className={`${input} min-h-[160px]`} value={content} onChange={e => setContent(e.target.value)}/>
 
-        <label className={label}>{lang['Repository']}</label>
-        <input className={input} placeholder="https://github.com/…" value={repoUrl} onChange={e => setRepoUrl(e.target.value)}/>
-        <label className={label}>{lang['Demo']}</label>
-        <input className={input} placeholder="https://" value={demoUrl} onChange={e => setDemoUrl(e.target.value)}/>
-        <label className={label}>{lang['Video']}</label>
-        <input className={input} placeholder="https://" value={videoUrl} onChange={e => setVideoUrl(e.target.value)}/>
+        <fieldset className="mt-6 rounded-xl border border-gray-200 p-4">
+            <legend className="px-1 text-sm font-semibold">{lang['Project links']}</legend>
+            <p className="text-sm text-gray-500">{lang['Enter one URL per line']}</p>
+            {[
+                {id: 'repositories', label: lang['Repository'], value: repoLinks, setValue: setRepoLinks},
+                {id: 'demos', label: lang['Demo'], value: demoLinks, setValue: setDemoLinks},
+                {id: 'videos', label: lang['Video'], value: videoLinks, setValue: setVideoLinks},
+            ].map(field => <label key={field.id} className={label}>
+                {field.label}
+                <textarea rows={2} className={input} placeholder="https://" value={field.value}
+                    onChange={event => field.setValue(event.target.value)}/>
+            </label>)}
+        </fieldset>
 
         <label className={label}>{lang['Tech stack']}</label>
         <input className={input} placeholder="React, Rails, Solidity" value={tech} onChange={e => setTech(e.target.value)}/>

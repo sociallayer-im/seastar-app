@@ -1,4 +1,5 @@
-import dayjs, {Dayjs} from 'dayjs'
+import dayjs, {type ConfigType, type Dayjs} from 'dayjs'
+import {canonicalTimezone} from './timezones'
 
 // Registers 'zh' with dayjs so `.locale('zh')` (called per-instance, never as
 // the global `dayjs.locale('zh')`) can render weekday/month names in Chinese.
@@ -23,6 +24,24 @@ dayjs.extend(advancedFormat)
 dayjs.extend(utc)
 dayjs.extend(isBetween)
 dayjs.extend(timezone)
+
+// Stored events can still carry IANA Link names from the old picker.
+const parseInTimezone = dayjs.tz
+const parseCanonicalTimezone = Object.assign(
+    (date?: ConfigType, formatOrZone?: string, zone?: string) => zone === undefined
+        ? parseInTimezone(date, canonicalTimezone(formatOrZone))
+        : parseInTimezone(date, formatOrZone!, canonicalTimezone(zone)),
+    {
+        guess: () => canonicalTimezone(parseInTimezone.guess()),
+        setDefault: (zone?: string) => parseInTimezone.setDefault(canonicalTimezone(zone)),
+    }
+)
+Object.assign(dayjs, {tz: parseCanonicalTimezone})
+const convertTimezone = dayjs.prototype.tz
+dayjs.prototype.tz = function (zone?: string, keepLocalTime?: boolean) {
+    return convertTimezone.call(this, canonicalTimezone(zone), keepLocalTime)
+}
+
 dayjs.updateLocale('en', {weekStart: 1})
 
 export type DayjsType = Dayjs

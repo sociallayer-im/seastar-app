@@ -24,13 +24,19 @@ export default function ProfileMenu({lang, currentPath, ...props}: { profile: Pr
         action?: () => void
     }
 
-    const menus = [
-        {id: 'Profile', label: lang['Profile'], href: `/profile/${props.profile.name}`},
-        {id: 'Settings', label: lang['Settings'], href: `/profile/${props.profile.name}/edit`},
+    const menus: Menu[] = props.profile.name
+        ? [
+            {id: 'Profile', label: lang['Profile'], href: `/profile/${props.profile.name}`},
+            {id: 'Settings', label: lang['Settings'], href: `/profile/${props.profile.name}/edit`},
+        ]
+        : [
+            {id: 'Set Username', label: lang['Set Username'], href: '/register'},
+        ]
+    menus.push(
         {id: 'Create Group', label: lang['Create Group'], href: '/group/create'},
         {id: 'Notification', label: lang['Notification'], href: '/notifications'},
         {id: 'Sign Out', label: lang['Sign Out'], action: handleSignOut},
-    ] as Menu[]
+    )
 
     if(!props.profile.email) {
         menus.push({

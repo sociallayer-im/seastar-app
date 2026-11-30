@@ -1,6 +1,7 @@
 'use client'
 
 import {useState} from 'react'
+import {ArrowLeft, ArrowUpRight, Star} from 'lucide-react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {Dictionary} from '@/lang'
@@ -8,17 +9,17 @@ import {
     GroupDetail, Profile, HackathonDetail, HackathonProjectDetail,
     hackathonProjectAction, reviewHackathonProject, awardHackathonProject, deleteHackathonProject,
     addHackathonProjectMember, removeHackathonProjectMember, transferHackathonProject, flagHackathonProject,
-    getProfileDetailByName
+    getHackathonProject, getProfileDetailByName
 } from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {cfImage, getAuth} from '@/utils'
+import {getAuth} from '@/utils'
 import {Badge} from '@/components/shadcn/Badge'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useModal from '@/components/client/Modal/useModal'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import DialogReason from '@/components/client/DialogReason'
-import Img from '@/components/Img'
+import ProjectCover from '../../ProjectCover'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
 
@@ -28,12 +29,11 @@ const DynamicLocalTime = dynamic(() => import('@/components/client/LocalTime'), 
  * One project and its team. Every action returns the refreshed detail and the
  * page replaces its state wholesale, as PollDetail does.
  */
-export default function ProjectDetail({lang, groupDetail, hackathon, project: initial, currProfile}: {
+export default function ProjectDetail({lang, groupDetail, hackathon, project: initial}: {
     lang: Dictionary,
     groupDetail: GroupDetail,
     hackathon: HackathonDetail,
     project: HackathonProjectDetail,
-    currProfile: Profile | null
 }) {
     const router = useRouter()
     const {toast} = useToast()
@@ -85,13 +85,13 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
     const flag = () => project.flagged
         ? run(async token => {
             await flagHackathonProject({params: {projectId: project.id, action: 'unflag', authToken: token}, clientMode: CLIENT_MODE})
-            router.refresh()
+            setProject(await getHackathonProject({params: {projectId: project.id, authToken: token}, clientMode: CLIENT_MODE}))
         })
         : openModal({
             content: close => <DialogReason lang={lang} title={lang['Hide']} close={close!}
                 onConfirm={reason => run(async token => {
                     await flagHackathonProject({params: {projectId: project.id, action: 'flag', reason, authToken: token}, clientMode: CLIENT_MODE})
-                    router.refresh()
+                    setProject(await getHackathonProject({params: {projectId: project.id, authToken: token}, clientMode: CLIENT_MODE}))
                 })}/>
         })
 
@@ -124,105 +124,161 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
         approved: {label: lang['Approved'], variant: 'upcoming' as const},
         rejected: {label: lang['Rejected'], variant: 'past' as const},
     }[project.status]
-    const track = project.track
+    const tracks = project.tracks ?? (project.track ? [project.track] : [])
+    const materials = [
+        {label: lang['Repository'], links: project.repo_links ?? (project.repo_url ? [project.repo_url] : [])},
+        {label: lang['Demo'], links: project.demo_links ?? (project.demo_url ? [project.demo_url] : [])},
+        {label: lang['Video'], links: project.video_links ?? (project.video_url ? [project.video_url] : [])},
+    ].filter(material => material.links.length > 0)
 
-    return <div className="max-w-[860px] mx-auto">
-        <Link href={base} className="text-sm text-gray-500">← {hackathon.title}</Link>
+    const participants = project.members.filter(member => member.id !== project.user.id)
+    const canAddParticipants = project.is_owner && !project.submitted_at
+    const hasDetails = !!(project.content || materials.length || project.tech.length || project.recruiting && project.seeking.length)
 
-        {project.cover_url &&
-            <Img src={cfImage(project.cover_url, {width: 1200})} priority
-                className="w-full max-h-[320px] object-cover rounded-lg mt-3" alt=""/>}
+    return <article className="mx-auto max-w-[1000px] space-y-5">
+        <Link href={base} className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-950">
+            <ArrowLeft size={16} aria-hidden="true"/> {hackathon.title}
+        </Link>
 
-        <div className="flex-row-item-center flex-wrap gap-1 mt-4">
-            <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-            {project.award && <Badge variant="upcoming">🏆 {project.award}</Badge>}
-            {track && <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{background: track.color || '#999'}}>{track.title}</span>}
-            {project.recruiting && <Badge variant="ongoing">{lang['Recruiting']}</Badge>}
-            {project.flagged && <Badge variant="private">{lang['Hidden']}{project.flag_reason ? ` · ${project.flag_reason}` : ''}</Badge>}
-        </div>
-        <h1 className="text-2xl font-semibold mt-2">{project.title}</h1>
-        {project.tagline && <div className="text-gray-600 mt-1">{project.tagline}</div>}
-        {project.submitted_at && <div className="text-xs text-gray-500 mt-1">{lang['Submitted']}: <DynamicLocalTime value={project.submitted_at}/></div>}
-        {project.review_note && (project.is_owner || project.can_manage) &&
-            <div className="text-sm mt-2 rounded-lg bg-secondary p-3">{lang['Review note']}: {project.review_note}</div>}
-
-        <div className="flex-row-item-center flex-wrap gap-2 mt-4">
-            <Button variant={project.starred_by_me ? 'special' : 'secondary'} disabled={busy}
-                onClick={() => act(project.starred_by_me ? 'unstar' : 'star')}>
-                ★ {project.stars_count}
-            </Button>
-            {project.can_edit && <Link href={`${here}/edit`} className={buttonVariants({variant: 'secondary'})}>{lang['Edit']}</Link>}
-            {project.can_submit &&
-                <Button variant="special" disabled={busy}
-                    onClick={() => confirmThen(lang['Submit Project'], lang['Submit this project?'], () => act('submit'))}>
-                    {lang['Submit Project']}
-                </Button>}
-            {project.can_unsubmit &&
-                <Button variant="secondary" disabled={busy}
-                    onClick={() => confirmThen(lang['Withdraw Submission'], lang['Withdraw this submission?'], () => act('unsubmit'))}>
-                    {lang['Withdraw Submission']}
-                </Button>}
-            {project.is_member && !project.is_owner &&
-                <Button variant="secondary" disabled={busy}
-                    onClick={() => confirmThen(lang['Leave Team'], lang['Leave this team?'], () => act('leave'))}>
-                    {lang['Leave Team']}
-                </Button>}
-            {project.is_owner && !project.submitted_at &&
-                <Button variant="secondary" disabled={busy} onClick={remove}>{lang['Delete']}</Button>}
-            {project.can_manage && <>
-                {project.status === 'submitted' && <>
-                    <Button variant="secondary" disabled={busy} onClick={() => review('approve')}>{lang['Approve']}</Button>
-                    <Button variant="secondary" disabled={busy} onClick={() => review('reject')}>{lang['Reject']}</Button>
-                </>}
-                {project.submitted_at && <Button variant="secondary" disabled={busy} onClick={award}>{lang['Set Award']}</Button>}
-                <Button variant="secondary" disabled={busy} onClick={flag}>{project.flagged ? lang['Unhide'] : lang['Hide']}</Button>
-            </>}
-        </div>
-
-        {(project.repo_url || project.demo_url || project.video_url) &&
-            <div className="flex-row-item-center flex-wrap gap-3 mt-4 text-sm">
-                {project.repo_url && <a className="underline" href={project.repo_url} target="_blank" rel="noreferrer">{lang['Repository']}</a>}
-                {project.demo_url && <a className="underline" href={project.demo_url} target="_blank" rel="noreferrer">{lang['Demo']}</a>}
-                {project.video_url && <a className="underline" href={project.video_url} target="_blank" rel="noreferrer">{lang['Video']}</a>}
-            </div>}
-
-        {!!project.tech.length &&
-            <div className="flex-row-item-center flex-wrap gap-1 mt-3">
-                {project.tech.map(t => <span key={t} className="text-xs px-2 py-0.5 rounded-full bg-secondary">{t}</span>)}
-            </div>}
-
-        {!!project.content && <div className="text-sm mt-6 whitespace-pre-wrap leading-6">{project.content}</div>}
-
-        {project.recruiting && !!project.seeking.length &&
-            <div className="mt-6 rounded-lg border border-dashed border-gray-300 p-3 text-sm">
-                <span className="font-semibold">{lang['Looking for']}:</span> {project.seeking.join(', ')}
-                <div className="text-xs text-gray-400 mt-1">{lang['Contact the owner to join']}</div>
-            </div>}
-
-        <div className="mt-6">
-            <div className="font-semibold mb-2">{lang['Members']} · {project.members_count}</div>
-            <div className="flex flex-col gap-2">
-                {project.members.map(m =>
-                    <div key={m.id} className="flex-row-item-center gap-2 text-sm">
-                        <Link href={`/profile/${m.name}`} className="flex-row-item-center gap-2">
-                            <Avatar profile={m} size={24}/>
-                            <span>{m.nickname || m.name}</span>
-                        </Link>
-                        {m.role === 'owner' && <Badge variant="upcoming">{lang['Owner']}</Badge>}
-                        {project.is_owner && m.role !== 'owner' && !busy && <>
-                            <button className="text-xs text-gray-400 underline ml-auto" onClick={() => transfer(m.id)}>{lang['Transfer ownership']}</button>
-                            <button className="text-xs text-gray-400 underline" onClick={() => removeMember(m.id)}>{lang['Remove']}</button>
-                        </>}
-                    </div>)}
+        <header className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            <div className="grid gap-4 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                    <h1 className="wrap-break-word text-2xl font-semibold tracking-tight sm:text-4xl">{project.title}</h1>
+                    {project.tagline && <p className="mt-1 wrap-break-word text-sm leading-relaxed text-gray-600 sm:text-base">{project.tagline}</p>}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                        {project.award && <Badge variant="upcoming">🏆 {project.award}</Badge>}
+                        {tracks.map(track => <span key={track.id} className="rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-700">
+                            {track.title}
+                        </span>)}
+                        {project.recruiting && <Badge variant="ongoing">{lang['Recruiting']}</Badge>}
+                        {project.flagged && <Badge variant="private">{lang['Hidden']}{project.flag_reason ? ` · ${project.flag_reason}` : ''}</Badge>}
+                    </div>
+                    {project.submitted_at && <div className="mt-3 text-sm text-gray-500">{lang['Submitted']} <DynamicLocalTime value={project.submitted_at}/></div>}
+                </div>
+                <div className="flex max-w-xs flex-wrap items-center gap-2 self-start lg:justify-end">
+                    <Button variant={project.starred_by_me ? 'special' : 'secondary'} disabled={busy}
+                        aria-pressed={project.starred_by_me} aria-label={project.starred_by_me ? lang['Unstar project'] : lang['Star project']}
+                        onClick={() => act(project.starred_by_me ? 'unstar' : 'star')}>
+                        <Star size={16} className={project.starred_by_me ? 'fill-current' : ''} aria-hidden="true"/> {project.stars_count}
+                    </Button>
+                    {project.can_edit && <Link href={`${here}/edit`} className={buttonVariants({variant: 'secondary'})}>{lang['Edit']}</Link>}
+                    {project.is_owner && !project.submitted_at &&
+                        <Button variant="special" disabled={busy || !project.can_submit}
+                            onClick={() => confirmThen(lang.Publish, lang['Publish this project submission?'], () => act('submit'))}>
+                            {lang.Publish}
+                        </Button>}
+                    {project.is_owner && project.submitted_at &&
+                        <Button variant="secondary" disabled={busy || !project.can_unsubmit}
+                            onClick={() => confirmThen(lang['Set as draft'], lang['Withdraw this submission?'], () => act('unsubmit'))}>
+                            {lang['Set as draft']}
+                        </Button>}
+                    {project.is_member && !project.is_owner &&
+                        <Button variant="secondary" disabled={busy}
+                            onClick={() => confirmThen(lang['Leave Project'], lang['Leave this project?'], () => act('leave'))}>
+                            {lang['Leave Project']}
+                        </Button>}
+                    {project.is_owner && !project.submitted_at &&
+                        <Button variant="secondary" disabled={busy} onClick={remove}>{lang['Delete']}</Button>}
+                    {project.is_owner && !hackathon.submission_open &&
+                        <p className="basis-full text-xs leading-relaxed text-gray-500 lg:text-right">{lang['Publishing and returning to draft are available during submissions.']}</p>}
+                    {project.is_owner && !project.submitted_at && project.can_submit && hackathon.projects_visibility === 'after_review' &&
+                        <p className="basis-full text-xs leading-relaxed text-gray-500 lg:text-right">{lang['Published projects become public after approval.']}</p>}
+                </div>
             </div>
-            {project.is_owner && !project.submitted_at &&
-                <div className="flex-row-item-center gap-2 mt-3">
-                    <input className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm"
-                        placeholder={lang['Add member by handle']} value={handleInput}
-                        onChange={e => setHandleInput(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') addMember() }}/>
-                    <Button variant="secondary" size="sm" disabled={busy || !handleInput.trim()} onClick={addMember}>{lang['Add']}</Button>
-                </div>}
+            {project.cover_url && <ProjectCover key={project.cover_url}
+                src={project.cover_url} alt={lang['Project cover']}/>}
+        </header>
+
+        {project.review_note && (project.is_owner || project.can_manage) &&
+            <section className="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 className="text-sm font-semibold">{lang['Review note']}</h2>
+                <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm text-gray-700">{project.review_note}</p>
+            </section>}
+
+        <div className={hasDetails ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-x-7' : undefined}>
+            {hasDetails && <div className="min-w-0 space-y-5">
+                {project.content && <section className="space-y-2 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+                    <h2 className="text-xl font-semibold">{lang['About the project']}</h2>
+                    <p className="whitespace-pre-wrap wrap-break-word leading-relaxed text-gray-700">{project.content}</p>
+                </section>}
+                {!!materials.length && <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+                    <h2 className="text-xl font-semibold">{lang['Project links']}</h2>
+                    {materials.map(({label, links}) => <div key={label} className="space-y-2">
+                        <h3 className="text-sm font-medium text-gray-600">{label}</h3>
+                        <ul className="space-y-2">
+                            {links.map((url, index) => <li key={`${index}:${url}`} className="min-w-0 text-sm">
+                                {/^https?:\/\//i.test(url)
+                                    ? <a className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-gray-800 hover:bg-gray-50"
+                                        href={url} target="_blank" rel="noreferrer">
+                                        <span className="min-w-0 wrap-break-word">{url}</span>
+                                        <ArrowUpRight className="ml-auto shrink-0" size={16} aria-hidden="true"/>
+                                    </a>
+                                    : <span className="wrap-break-word text-gray-700">{url}</span>}
+                            </li>)}
+                        </ul>
+                    </div>)}
+                </section>}
+                {!!project.tech.length && <section className="space-y-2 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+                    <h2 className="text-base font-semibold">{lang['Tech stack']}</h2>
+                    <ul className="flex flex-wrap gap-2">
+                        {project.tech.map(tech => <li key={tech} className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700">{tech}</li>)}
+                    </ul>
+                </section>}
+                {project.recruiting && !!project.seeking.length && <section className="rounded-2xl border border-gray-200 bg-white p-5 text-sm sm:p-7">
+                    <h2 className="font-semibold">{lang['Looking for']}</h2>
+                    <p className="mt-1 wrap-break-word">{project.seeking.join(', ')}</p>
+                    <p className="mt-1 text-gray-500">{lang['Contact the owner to join']}</p>
+                </section>}
+            </div>}
+
+            <div className="min-w-0 space-y-5">
+                <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">{lang['Submitted by']}</h2>
+                        <ProjectPersonLink profile={project.user}/>
+                    </section>
+                    {(participants.length > 0 || canAddParticipants) && <section className="space-y-3 border-t border-gray-200 pt-4">
+                        <h2 className="font-semibold">{lang['Project participants']} · {participants.length}</h2>
+                        {participants.length > 0 && <ul className="space-y-3">
+                            {participants.map(member => <li key={member.id} className="space-y-1">
+                                <ProjectPersonLink profile={member}/>
+                                {project.is_owner && <div className="flex flex-wrap gap-x-3 gap-y-1 pl-8 text-xs text-gray-600">
+                                    <button type="button" className="underline" disabled={busy} onClick={() => transfer(member.id)}>{lang['Transfer ownership']}</button>
+                                    <button type="button" className="underline" disabled={busy} onClick={() => removeMember(member.id)}>{lang['Remove']}</button>
+                                </div>}
+                            </li>)}
+                        </ul>}
+                        {canAddParticipants && <form className="grid gap-2" onSubmit={event => {
+                            event.preventDefault()
+                            void addMember()
+                        }}>
+                            <input className="min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                                placeholder={lang['Add member by handle']} aria-label={lang['Add member by handle']}
+                                value={handleInput} onChange={event => setHandleInput(event.target.value)}/>
+                            <Button type="submit" variant="secondary" size="sm" disabled={busy || !handleInput.trim()}>{lang['Add participant']}</Button>
+                        </form>}
+                    </section>}
+                </aside>
+                {project.can_manage && <section className="rounded-2xl border border-gray-200 bg-white p-5">
+                    <h2 className="mb-3 font-semibold">{lang.Management}</h2>
+                    <div className="flex flex-wrap gap-2">
+                        {project.status === 'submitted' && <>
+                            <Button variant="secondary" disabled={busy} onClick={() => review('approve')}>{lang['Approve']}</Button>
+                            <Button variant="secondary" disabled={busy} onClick={() => review('reject')}>{lang['Reject']}</Button>
+                        </>}
+                        {project.submitted_at && <Button variant="secondary" disabled={busy} onClick={award}>{lang['Set Award']}</Button>}
+                        <Button variant="secondary" disabled={busy} onClick={flag}>{project.flagged ? lang['Unhide'] : lang['Hide']}</Button>
+                    </div>
+                </section>}
+            </div>
         </div>
-    </div>
+    </article>
+}
+
+function ProjectPersonLink({profile}: {profile: Profile}) {
+    return <Link href={`/profile/${profile.name || profile.id}`} className="flex min-w-0 items-center gap-2 text-sm hover:underline">
+        <span className="shrink-0"><Avatar profile={profile} size={24}/></span>
+        <span className="min-w-0 wrap-break-word">{profile.nickname || profile.name}</span>
+    </Link>
 }

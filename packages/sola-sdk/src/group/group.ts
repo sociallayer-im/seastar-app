@@ -49,6 +49,7 @@ export const getAvailableGroupsForBadgeClassCreator = async ({params, clientMode
 }
 
 export const getAvailableGroupsForEventHost = async ({params, clientMode}: SolaSdkFunctionParams<{profileName: string}>) => {
+    if (!params.profileName?.trim()) throw new Error('A profile ID or username is required')
     const memberships = await request<MembershipDetail[]>(
         `/users/${encodeURIComponent(params.profileName)}/groups`,
         {clientMode, params: {role: 'owner,manager'}}
@@ -258,10 +259,17 @@ export const leaveGroup = async ({params, clientMode}: SolaSdkFunctionParams<{pr
     })
 }
 
+export interface InviteRecipientResult {
+    address: string
+    result: 'added' | 'invited' | 'already_member' | 'already_invited' | 'role_updated' | 'error'
+    message?: string
+    role?: string
+}
+
 /**
  * Send invites — the backend reports a per-receiver result
  * @param receivers - names or emails
- * @param role - member | admin | owner
+ * @param role - member | manager | owner
  */
 export const sendInvite = async (
     {params, clientMode}: SolaSdkFunctionParams<{
@@ -272,7 +280,7 @@ export const sendInvite = async (
         authToken: string,
     }>
 ) => {
-    const data = await request<{results: {address: string, result: string, message?: string}[]}>(
+    const data = await request<{results: InviteRecipientResult[]}>(
         `/groups/${params.groupId}/group_invites`,
         {
             method: 'POST',
@@ -282,10 +290,6 @@ export const sendInvite = async (
         }
     )
 
-    const failed = (data.results || []).filter(r => r.result === 'error')
-    if (failed.length) {
-        throw new Error(failed.map(f => `[${f.address}] ${f.message || 'invite failed'}`).join('; '))
-    }
     return data.results
 }
 

@@ -8,7 +8,7 @@ import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
-import {clientRedirectToReturn, getAuth, returnTarget, setAuth} from '@/utils'
+import {clientRedirectToReturn, getAuth, handleStep, returnTarget, setAuth} from '@/utils'
 import {useRouter} from 'next/navigation'
 
 export default function FormVerifyBindEmail({lang, email}: {lang: Dictionary, email: string}) {
@@ -38,17 +38,16 @@ export default function FormVerifyBindEmail({lang, email}: {lang: Dictionary, em
                 // anything else runs.
                 setAuth(result.token)
                 toast({title: lang['Bind Email'], description: lang['Signed in to your existing account']})
-                // The surviving account is normally already registered, but an
-                // email account without a username is possible — and landing
-                // there would look signed-out everywhere.
-                window.location.href = result.user.name ? returnTarget() : '/register'
+                // The surviving account is normally already registered. While a
+                // handle is required, one without a username still goes to
+                // /register; otherwise it follows the return target.
+                window.location.href = handleStep(result.user.name) ?? returnTarget()
                 return
             }
 
-            // Plain bind: this step now runs before /register, so an account
-            // with no username still has that left to do.
+            // Plain bind. handleStep is /register only while a handle is required.
             const profile = await getProfileDetailByAuth({params: {authToken}, clientMode: CLIENT_MODE})
-            window.location.href = profile && !profile.name ? '/register' : returnTarget()
+            window.location.href = (profile && handleStep(profile.name)) || returnTarget()
         } catch (e: unknown) {
             toast({
                 title: lang['Bind Email'],

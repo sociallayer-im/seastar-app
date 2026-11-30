@@ -58,7 +58,7 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
     let currProfileStarred: Event[] = []
     if (!!currProfile) {
         const {attends, starred} = await getProfileEventByName({
-            params: {name: currProfile.name},
+            params: {name: currProfile.id},
             clientMode: CLIENT_MODE
         })
         currProfileAttends = attends

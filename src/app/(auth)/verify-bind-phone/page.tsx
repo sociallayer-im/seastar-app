@@ -1,8 +1,8 @@
 import {redirect} from 'next/navigation'
 import {getProfileDetailByAuth} from '@sola/sdk'
 import {getServerSideAuth, selectLang} from '@/app/actions'
-import {CLIENT_MODE, PHONE_LOGIN} from '@/app/config'
-import {pickSearchParam} from '@/utils'
+import {CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN} from '@/app/config'
+import {handleStep, pickSearchParam} from '@/utils'
 import {returnTargetFromCookies} from '@/app/(auth)/authRedirect'
 import FormVerifyBindPhone from '@/app/(auth)/verify-bind-phone/FormVerifyBindPhone'
 
@@ -23,7 +23,7 @@ export default async function VerifyBindPhonePage(
     const profile = await getProfileDetailByAuth({params: {authToken}, clientMode: CLIENT_MODE})
     if (!profile) redirect('/signin')
     if (profile.phone) {
-        redirect(!profile.email ? '/bind-email' : !profile.name ? '/register' : await returnTargetFromCookies())
+        redirect(EMAIL_ONBOARDING && !profile.email ? '/bind-email' : handleStep(profile.name) ?? await returnTargetFromCookies())
     }
 
     const {lang} = await selectLang()

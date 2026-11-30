@@ -89,6 +89,7 @@ export interface HackathonProject {
     id: string,
     hackathon_id: string,
     track_id: string | null,
+    track_ids?: string[],
     title: string,
     tagline: string | null,
     cover_url: string | null,
@@ -114,6 +115,9 @@ export interface HackathonProjectMember extends Profile {
 
 export interface HackathonProjectDetail extends HackathonProject {
     content: string | null,
+    repo_links?: string[],
+    demo_links?: string[],
+    video_links?: string[],
     repo_url: string | null,
     demo_url: string | null,
     video_url: string | null,
@@ -122,6 +126,7 @@ export interface HackathonProjectDetail extends HackathonProject {
     /** Present only for the owner and organisers. */
     review_note?: string | null,
     track: HackathonTrack | null,
+    tracks?: HackathonTrack[],
     members: HackathonProjectMember[],
     starred_by_me: boolean,
     can_edit: boolean,
@@ -135,6 +140,10 @@ export interface HackathonProjectDetail extends HackathonProject {
 export interface HackathonProjectDraft {
     hackathon_id?: string,
     track_id?: string | null,
+    track_ids?: string[],
+    repo_links?: string[],
+    demo_links?: string[],
+    video_links?: string[],
     title: string,
     tagline?: string,
     content?: string,

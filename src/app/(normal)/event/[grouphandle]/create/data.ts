@@ -1,3 +1,4 @@
+import {canonicalTimezone} from "@/libs/timezones"
 import {
   analyzeGroupMembershipAndCheckProfilePermissions,
   getPrefillEventDateTime,
@@ -162,7 +163,7 @@ export default async function CreateEventPageData({
     analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
   const availableGroupHost = await getAvailableGroupsForEventHost({
-    params: { profileName: currProfile.name },
+    params: { profileName: currProfile.id },
     clientMode: CLIENT_MODE,
   })
   const availableHost: Array<Profile | Group> = [
@@ -178,7 +179,7 @@ export default async function CreateEventPageData({
     eventDraft: {
       ...emptyEvent,
       group_id: groupDetail.id,
-      timezone: groupDetail.timezone,
+      timezone: canonicalTimezone(groupDetail.timezone),
     },
     groupDetail,
     memberships: groupDetail.memberships || [],

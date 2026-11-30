@@ -38,7 +38,7 @@ export default async function SearchPageData({searchParams}: SearchPageProps) {
     const currProfile = await getCurrProfile()
 
     const profileEvents = currProfile ? await getProfileEventByName({
-        params: {name: currProfile.name},
+        params: {name: currProfile.id},
         clientMode: CLIENT_MODE
     }) : {
         attends: [],

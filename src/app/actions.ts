@@ -5,7 +5,7 @@ import {getLangType} from '@/lang'
 import {getLang} from '@/lang/server'
 import {AUTH_FIELD} from '@/utils'
 import {getProfileDetailByAuth, ProfileDetail} from '@sola/sdk'
-import {CLIENT_MODE} from '@/app/config'
+import {CLIENT_MODE, REQUIRE_HANDLE} from '@/app/config'
 import {cache} from 'react'
 
 // Per-request dedupe (React cache): the layout and nearly every page's data.ts
@@ -16,7 +16,12 @@ const currProfileByToken = cache(async (authToken: string): Promise<ProfileDetai
         params: {authToken: authToken},
         clientMode: CLIENT_MODE
     })
-    return profile?.name ? profile : null
+    if (!profile) return null
+    // A nameless account has no profile URL. While a handle is required, treat
+    // it as signed-out so pages don't address /profile/undefined. When the
+    // deployment turns that requirement off, the session is real.
+    if (REQUIRE_HANDLE && !profile.name) return null
+    return profile
 })
 
 export const selectLang = async function () {

@@ -47,7 +47,7 @@ export const getOauthAuthorizeInfo = async ({params, clientMode}: SolaSdkFunctio
  * to append to redirect_uri — this SDK does not navigate.
  */
 export const decideOauthAuthorization = async ({params, clientMode}: SolaSdkFunctionParams<{
-    query: OauthAuthorizeQuery, decision: 'allow' | 'deny', authToken: string
+    query: OauthAuthorizeQuery, decision: 'allow' | 'deny' | 'trusted', authToken: string
 }>) => {
     return await request<OauthAuthorizeDecisionResult>('/oauth/authorize', {
         clientMode,

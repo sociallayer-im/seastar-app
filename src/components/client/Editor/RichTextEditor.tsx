@@ -78,10 +78,10 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
     })
     const editorId = Math.random().toString(36).substring(7)
 
-    const [text, setText] = useState<string>('')
+    const [text, setText] = useState<string | null>(null)
 
     useEffect(() => {
-        !!onChange && onChange(text)
+        if (text !== null) onChange?.(text)
     }, [text])
 
     const intiEditor = (text: string) => {
@@ -91,9 +91,9 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                     return {
                         update(view, prevState) {
                             setEditorState(view.state)
-                            setText(defaultMarkdownSerializer.serialize(view.state.doc))
-                            // const res = defaultMarkdownSerializer.serialize(view.state.doc)
-                            // onChange && onChange(res)
+                            if (!view.state.doc.eq(prevState.doc)) {
+                                setText(defaultMarkdownSerializer.serialize(view.state.doc))
+                            }
                         }
                     }
                 }

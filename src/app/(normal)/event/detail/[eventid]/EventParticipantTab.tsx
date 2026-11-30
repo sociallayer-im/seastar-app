@@ -36,7 +36,12 @@ export interface EventParticipantTabProps {
  * is mounted by EventTabs the first time its tab is opened, and the orders
  * request waits for the Orders segment on top of that.
  */
-export default function EventParticipantTab({
+export default function EventParticipantTab(props: EventParticipantTabProps) {
+    const key = JSON.stringify([props.eventDetail.id, props.currProfile?.id, !!props.isEventOperator])
+    return <ParticipantPanel key={key} {...props}/>
+}
+
+function ParticipantPanel({
                                                 lang,
                                                 eventDetail,
                                                 isEventOperator,
@@ -45,15 +50,19 @@ export default function EventParticipantTab({
                                             }: EventParticipantTabProps) {
     // `list`, so an organizer can link straight to the orders of an event —
     // ?tab=participants&list=orders. The page's own tabs use `tab`.
-    const [tab, setTab] = useTabParam('list', ['participants', 'orders'] as const)
+    const [tab, setTab] = useTabParam('list', ['participants', 'orders', 'waitlist'] as const)
 
     // `null` means "not fetched yet", which is what separates the spinner from
     // a genuinely empty list.
     const [participants, setParticipants] = useState<Participant[] | null>(eventDetail.participants ?? null)
+    const [waitlist, setWaitlist] = useState<Participant[] | null>(null)
+    const [waitlistFailed, setWaitlistFailed] = useState(false)
     const [orders, setOrders] = useState<TicketItemOrder[] | null>(null)
+    const [ordersFailed, setOrdersFailed] = useState(false)
     const [summary, setSummary] = useState<EventOrderSummaryEntry[]>([])
     const [failed, setFailed] = useState(false)
 
+    const showWaitlist = !!eventDetail.waitlist_enabled && !!isEventOperator
     const showOrders = !!eventDetail.tickets?.length && isEventOperator
 
     const loadParticipants = useCallback(async () => {
@@ -69,29 +78,45 @@ export default function EventParticipantTab({
         }
     }, [eventDetail.id])
 
-    const loadOrders = useCallback(async () => {
+    const loadWaitlist = useCallback(async () => {
+        setWaitlistFailed(false)
         try {
-            setOrders(await getEventTicketItems({
-                params: {eventId: eventDetail.id, authToken: getAuth()!},
+            setWaitlist(await getEventParticipants({
+                params: {eventId: eventDetail.id, authToken: getAuth() || undefined, status: 'waitlisted'},
                 clientMode: CLIENT_MODE
             }))
-            setSummary(await getEventOrderSummary({
-                params: {eventId: eventDetail.id, authToken: getAuth()!},
-                clientMode: CLIENT_MODE
-            }))
-        } catch (e) {
-            console.error(e)
-            setOrders([])
+        } catch {
+            setWaitlistFailed(true)
         }
     }, [eventDetail.id])
 
-    useEffect(() => {
-        if (participants === null) loadParticipants()
-    }, [participants, loadParticipants])
+    const loadOrders = useCallback(async () => {
+        setOrdersFailed(false)
+        try {
+            const request = {params: {eventId: eventDetail.id, authToken: getAuth()!}, clientMode: CLIENT_MODE}
+            const [items, totals] = await Promise.all([getEventTicketItems(request), getEventOrderSummary(request)])
+            setOrders(items)
+            setSummary(totals)
+        } catch (e) {
+            console.error(e)
+            setOrdersFailed(true)
+        }
+    }, [eventDetail.id])
+
+    const activeTab = tab === 'waitlist' && !showWaitlist || tab === 'orders' && !showOrders
+        ? 'participants' : tab
 
     useEffect(() => {
-        if (tab === 'orders' && orders === null) loadOrders()
-    }, [tab, orders, loadOrders])
+        if (activeTab === 'participants' && participants === null) loadParticipants()
+    }, [activeTab, participants, loadParticipants])
+
+    useEffect(() => {
+        if (activeTab === 'orders' && orders === null) loadOrders()
+    }, [activeTab, orders, loadOrders])
+
+    useEffect(() => {
+        if (activeTab === 'waitlist' && waitlist === null) loadWaitlist()
+    }, [activeTab, waitlist, loadWaitlist])
 
     // A segmented control rather than two standalone buttons: these are two
     // views of the same thing, and full-size buttons read as actions — on a
@@ -103,32 +128,43 @@ export default function EventParticipantTab({
             type="button"
             onClick={() => setTab(value)}
             className={`flex-1 sm:flex-none sm:px-4 rounded-full py-1.5 text-xs sm:text-sm whitespace-nowrap transition-colors
-                ${tab === value ? 'bg-white shadow-xs font-semibold text-gray-900' : 'text-gray-500'}`}>
+                ${activeTab === value ? 'bg-white shadow-xs font-semibold text-gray-900' : 'text-gray-500'}`}>
             {label}
             {count !== undefined && <span className="ml-1 text-[11px] opacity-70">({count})</span>}
         </button>
 
     return <div>
-        {!!showOrders && <div className="py-3">
+        {(!!showOrders || showWaitlist) && <div className="py-3">
             <div className="flex bg-gray-100 rounded-full p-1 w-full sm:w-fit">
                 {segment('participants', lang['Participants'], participants?.length)}
-                {segment('orders', lang['Orders'], orders?.length)}
+                {showOrders && segment('orders', lang['Orders'], orders?.length)}
+                {showWaitlist && segment('waitlist', lang['Waitlist'], waitlist?.length)}
             </div>
         </div>}
 
-        {tab === 'participants'
-            ? (participants === null
+        {activeTab === 'participants'
+            ? (participants === null || failed
                 ? <ListSkeleton failed={failed} onRetry={loadParticipants} lang={lang}/>
                 : <EventParticipantList
                     lang={lang}
                     eventDetail={eventDetail}
                     participants={participants}
-                    onChanged={loadParticipants}
+                    onChanged={() => {
+                        void loadParticipants()
+                        if (showWaitlist) void loadWaitlist()
+                    }}
                     isEventOperator={isEventOperator}
                     canViewAllSubmissions={canViewAllSubmissions}
                     currProfile={currProfile}/>)
-            : (orders === null
-                ? <ListSkeleton lang={lang}/>
+            : activeTab === 'waitlist'
+                ? (waitlist === null || waitlistFailed ? <ListSkeleton failed={waitlistFailed} onRetry={loadWaitlist} lang={lang}/>
+                    : waitlist.length === 0 ? <p className="py-6 text-sm text-gray-500">{lang['No one is on the waitlist.']}</p>
+                    : <EventParticipantList lang={lang} eventDetail={eventDetail} participants={waitlist} rosterStatus="waitlisted"
+                        onChanged={() => { void loadWaitlist(); void loadParticipants() }}
+                        isEventOperator={isEventOperator} canViewAllSubmissions={canViewAllSubmissions}
+                        currProfile={currProfile}/>)
+            : (orders === null || ordersFailed
+                ? <ListSkeleton failed={ordersFailed} onRetry={loadOrders} lang={lang}/>
                 : <EventTicketOrderList
                     lang={lang}
                     orders={orders}

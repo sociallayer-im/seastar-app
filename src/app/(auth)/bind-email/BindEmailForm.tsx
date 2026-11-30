@@ -8,7 +8,7 @@ import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
-import {clientRedirectToReturn, getAuth, returnTarget} from '@/utils'
+import {clientRedirectToReturn, getAuth, handleStep, returnTarget} from '@/utils'
 import {useRouter} from 'next/navigation'
 
 const EMAIL_RE = /^[\w.+-]+@([\w-]+\.)+[\w-]{2,63}$/
@@ -21,9 +21,10 @@ export default function BindEmailForm({lang}: {lang: Dictionary}) {
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
 
-    // This step now runs BEFORE /register, so skipping it can't just go to the
-    // return target: an account with no username reads as signed-out
-    // everywhere, and the user would land on a page that ignores their session.
+    // While a handle is required this step runs before /register, and a nameless
+    // account reads as signed-out, so skip has to land on that step. When the
+    // deployment turns the requirement off, handleStep is null and skip follows
+    // the return target.
     const skip = async () => {
         const authToken = getAuth()
         if (!authToken) {
@@ -31,7 +32,7 @@ export default function BindEmailForm({lang}: {lang: Dictionary}) {
             return
         }
         const profile = await getProfileDetailByAuth({params: {authToken}, clientMode: CLIENT_MODE})
-        window.location.href = profile && !profile.name ? '/register' : returnTarget()
+        window.location.href = (profile && handleStep(profile.name)) || returnTarget()
     }
 
     const submit = async () => {

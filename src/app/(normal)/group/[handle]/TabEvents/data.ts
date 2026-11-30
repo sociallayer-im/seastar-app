@@ -13,7 +13,7 @@ export const GroupEventListData = async function (handle: string, currProfile?: 
     let currProfileStarred: Event[] = []
     if (currProfile) {
         const {attends, starred}  = await getProfileEventByName({
-            params: {name: currProfile.name},
+            params: {name: currProfile.id},
             clientMode: CLIENT_MODE
         })
         currProfileAttends = attends

@@ -1,8 +1,9 @@
 import {redirect} from 'next/navigation'
 import {getProfileDetailByAuth} from '@sola/sdk'
 import {getServerSideAuth, selectLang} from '@/app/actions'
-import {CLIENT_MODE, PHONE_LOGIN} from '@/app/config'
+import {CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN} from '@/app/config'
 import {returnTargetFromCookies} from '@/app/(auth)/authRedirect'
+import {handleStep} from '@/utils'
 import BindPhoneForm from '@/app/(auth)/bind-phone/BindPhoneForm'
 
 /**
@@ -23,7 +24,7 @@ export default async function BindPhonePage() {
     // here for an account that already has one — move it along the same chain
     // onboardingTarget would.
     if (profile.phone) {
-        redirect(!profile.email ? '/bind-email' : !profile.name ? '/register' : await returnTargetFromCookies())
+        redirect(EMAIL_ONBOARDING && !profile.email ? '/bind-email' : handleStep(profile.name) ?? await returnTargetFromCookies())
     }
 
     const {lang} = await selectLang()

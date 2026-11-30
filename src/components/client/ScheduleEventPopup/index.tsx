@@ -52,7 +52,10 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
             : event.owner || (event as any).profile
 
     const { canAccess, isEventOperator, attended, checkedIn } = checkEventPermissionsForProfile(event!, groupDetail!, profile)
+    const checkPassOnDetail = groupDetail?.can_join_event === 'ticket' &&
+        event?.visibility !== 'open_registration' && event?.id !== groupDetail.group_ticket_event_id
     const [attendedEvent, setAttendedEvent] = useState(attended)
+    const [waitlisted, setWaitlisted] = useState(event.current_participant?.status === 'waitlisted')
 
     return <div className="flex flex-col max-h-[90svh] sm:max-w-[725px] max-w-[365px] w-[95vw] shadow-sm bg-(--background) sm:p-9 rounded-lg p-3">
         <div className="flex flex-row flex-nowrap shrink-0">
@@ -143,18 +146,25 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                 }
             </div>
             <div className="sm:order-2 order-1 flex sm:flex-row flex-col items-center flex-wrap">
-                {canAccess && !!profile && !attendedEvent && !checkedIn && !event.tickets?.length &&
+                {canAccess && !checkPassOnDetail && !!profile && !attendedEvent && !waitlisted && !checkedIn && eventProcess !== 'past' && !['closed', 'cancelled', 'archived'].includes(event.status || '') && !event.tickets?.length &&
                     <AttendEventBtn
-                        onAttended={() => { setAttendedEvent(true) }}
+                        onAttended={participant => {
+                            if (participant.status === 'waitlisted') setWaitlisted(true)
+                            else setAttendedEvent(true)
+                        }}
+                        showWaitlist={event.waitlist_enabled && event.registration_full}
                         eventId={event.id}
                         lang={lang}
                         className="sm:mr-3 mt-3 sm:w-auto w-full" />
                 }
 
-                {canAccess && !!profile && !attendedEvent && !checkedIn && !!event.tickets?.length &&
-                    <a href={`/event/detail/${event.id}?tab=tickets`}
+                {waitlisted && <a href={`/event/detail/${event.id}`} className="px-3 py-2 text-sm underline">{lang['Waitlisted']}</a>}
+
+                {(canAccess || checkPassOnDetail) && !!profile && !attendedEvent && !waitlisted && !checkedIn &&
+                    (!!event.tickets?.length || checkPassOnDetail) &&
+                    <a href={`/event/detail/${event.id}${event.tickets?.length ? '?tab=tickets' : ''}`}
                         className={`${buttonVariants({ variant: 'special' })} sm:mr-3 mt-3 sm:w-auto w-full`}>
-                        {lang['Buy Tickets']}
+                        {event.tickets?.length ? lang['Buy Tickets'] : lang['Join Event(RSVP)']}
                     </a>
                 }
 

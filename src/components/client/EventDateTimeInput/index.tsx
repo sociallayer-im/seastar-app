@@ -19,7 +19,7 @@ export default function EventDateTimeInput({state: {event, setEvent}, lang, venu
         if (!event.timezone && typeof window !== 'undefined') {
             setEvent({
                 ...event,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                timezone: dayjs.tz.guess()
             })
         }
     }, [event, setEvent])

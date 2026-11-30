@@ -58,7 +58,7 @@ export default function SelectedEventBadge({
         const loading = showLoading()
         try {
             const profileBadgeClasses = (await getBadgeAndBadgeClassByOwnerName({
-                params: {name: currProfile.name},
+                params: {name: currProfile.id},
                 clientMode: CLIENT_MODE
             })).badgeClasses
             let groupHostBadgeClasses: BadgeClass[] = []

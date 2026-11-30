@@ -26,6 +26,8 @@ import RecurringListBtn from '@/app/(normal)/event/detail/[eventid]/RecurringLis
 import GoogleMap from '@/components/client/Map'
 import ClickToCopy from '@/components/client/ClickToCopy'
 import removeMarkdown from '@/utils/remove_markdown'
+import {groupPassDates} from "@/utils/groupPasses"
+import GrantGroupPasses from "./GrantGroupPasses"
 import TicketList from '@/app/(normal)/event/detail/[eventid]/TicketList'
 import MyTicketList from '@/app/(normal)/event/detail/[eventid]/MyTicketList'
 import PaymentReturn from '@/app/(normal)/event/detail/[eventid]/PaymentReturn'
@@ -108,14 +110,18 @@ export default async function EventDetail(
         tab,
         isEventCreator,
         isEventOperator,
+        canGrantGroupPasses,
         canAccess,
         currProfileAttended,
         currProfilePending,
+        currProfileWaitlisted,
         currProfilePaymentPending,
         currProfileParticipant,
-        pendingTicketItemId,
+        pendingOrders,
         currProfileCheckedIn,
         isTicketEvent,
+        groupPassDenied,
+        isGroupTicketEvent,
         eventProcess,
         isEventClosed,
         showParticipants,
@@ -131,6 +137,10 @@ export default async function EventDetail(
         form
     } = await cachedEventDetailPage(eventid, pickSearchParam(_tab))
     const { lang } = await selectLang()
+    const tickets = eventDetail.tickets ?? []
+    const hasTicketsRequiringApproval = tickets.some(ticket => ticket.need_approval)
+    const registrationRequiresApproval = !!eventDetail.require_approval || !!eventDetail.form_id ||
+        (hasTicketsRequiringApproval && tickets.every(ticket => ticket.need_approval))
 
     // Geo/address now live on the event's place (soon PlaceBlueprint).
     let locationInfo: {
@@ -245,13 +255,21 @@ export default async function EventDetail(
                             </div>}
                         {currProfilePending &&
                             <div className="my-2">{lang['Your registration is under review.']}</div>}
-                        {!currProfileAttended && !currProfilePending && canAccess &&
+                        {!currProfileAttended && !currProfilePending && !currProfileWaitlisted && canAccess &&
                             <div className="my-2">{lang['Welcome! To join the event, please register below.']}</div>}
                         {/* canAccess is false for two unrelated reasons — the
                             group's join scope, or the event being closed or
                             cancelled. Saying "only for managers" about a closed
                             event that anyone could have joined is just wrong. */}
-                        {!canAccess && (normalizeGroupPermission(groupDetail.can_join_event) === 'everyone'
+                        {groupPassDenied &&
+                            <div className="my-2">
+                                {lang['This event requires a group pass valid for its dates.']}
+                                {!!groupDetail.group_ticket_event_id &&
+                                    <a className="underline block mt-1" href={`/event/detail/${groupDetail.group_ticket_event_id}`}>
+                                        {lang['Group passes']}
+                                    </a>}
+                            </div>}
+                        {!canAccess && !groupPassDenied && (normalizeGroupPermission(groupDetail.can_join_event) === 'everyone'
                             ? <div className="my-2">{lang['Closed']}</div>
                             : <div className="my-2">{lang['This event is only for {}']
                                 .replace('{}', normalizeGroupPermission(groupDetail.can_join_event) === 'member'
@@ -267,11 +285,12 @@ export default async function EventDetail(
                                 className="text-xs flex-1 ml-2" />
                         </div>
 
-                        {!isTicketEvent && !currProfileAttended && !currProfilePending && canAccess &&
+                        {!isTicketEvent && !currProfileAttended && !currProfilePending && !currProfileWaitlisted && canAccess &&
                             <div className="flex-row-item-center mt-2">
                                 <AttendEventBtn eventId={eventDetail.id} lang={lang}
                                     form={form}
                                     requireApproval={!!eventDetail.require_approval}
+                                    showWaitlist={eventDetail.waitlist_enabled && eventDetail.registration_full}
                                     className="text-xs flex-1" />
                             </div>
                         }
@@ -296,6 +315,20 @@ export default async function EventDetail(
                             </div>
                         }
 
+                        {currProfileWaitlisted && currProfileParticipant && <>
+                            <p className="my-2 text-sm">{lang['You are on the waitlist. We will notify you if a spot opens.']}</p>
+                            <CancelRegistrationBtn lang={lang} kind="waitlist" eventId={eventDetail.id}
+                                participantId={currProfileParticipant.id} className="mt-2 w-full text-xs"/>
+                        </>}
+
+                        {currProfileAttended && !!currProfileParticipant &&
+                            <div className="flex-row-item-center mt-2">
+                                <CancelRegistrationBtn lang={lang} kind="participation"
+                                    eventId={eventDetail.id} participantId={currProfileParticipant.id}
+                                    className="text-xs flex-1" />
+                            </div>
+                        }
+
                         {/* Reaching your own answers used to mean finding
                             yourself in the participants tab — which a ticketed
                             event hides from everyone but the organizer, so on
@@ -303,7 +336,7 @@ export default async function EventDetail(
                             no way in at all. Editable while under review;
                             read-only once the organizer has decided on them. */}
                         {!!form && !!currProfileParticipant &&
-                            (currProfilePending || currProfileAttended) &&
+                            (currProfilePending || currProfileAttended || currProfileWaitlisted) &&
                             <div className="flex-row-item-center mt-2">
                                 <MyApplicationBtn
                                     eventId={eventDetail.id}
@@ -313,7 +346,7 @@ export default async function EventDetail(
                             </div>
                         }
 
-                        {isTicketEvent && !currProfileAttended && !currProfilePending && canAccess && !currProfilePaymentPending &&
+                        {isTicketEvent && (isGroupTicketEvent || (!currProfileAttended && !currProfilePending && !currProfileWaitlisted)) && canAccess && !pendingOrders.length && !currProfilePaymentPending &&
                             <div className="flex-row-item-center mt-2">
                                 <JoinTicketEventBtn
                                     eventDetail={eventDetail}
@@ -329,21 +362,16 @@ export default async function EventDetail(
                             stuck here until the sweeper expires the order,
                             because the API refuses a second one for the same
                             ticket. */}
-                        {isTicketEvent && !currProfileAttended && currProfilePaymentPending &&
+                        {isTicketEvent && (!!pendingOrders.length || (!currProfileAttended && currProfilePaymentPending)) &&
                             <div className="mt-2">
                                 <div className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-                                    {lang['Order awaiting payment']}
+                                    {lang[['cancelling', 'cancelled'].includes(eventDetail.status || '') ? 'Cancellation payment notice' : 'Order awaiting payment']}
                                 </div>
-                                {!!pendingTicketItemId &&
-                                    <div className="flex-row-item-center mt-2">
-                                        <CancelRegistrationBtn
-                                            lang={lang}
-                                            kind="order"
-                                            eventId={eventDetail.id}
-                                            ticketItemId={pendingTicketItemId}
-                                            className="text-xs flex-1"/>
-                                    </div>
-                                }
+                                {!!pendingOrders.length &&
+                                    <a className={buttonVariants({variant: 'secondary'})}
+                                       href={`/event/detail/${eventDetail.id}?tab=tickets`}>
+                                        {lang['View unpaid orders']}
+                                    </a>}
                             </div>
                         }
 
@@ -384,7 +412,24 @@ export default async function EventDetail(
                             </div>
                         }
 
-                        {!!ticketsPurchased.length &&
+                        {isGroupTicketEvent && canGrantGroupPasses &&
+                            tickets.some(ticket => ticket.ticket_type === 'group') &&
+                            <GrantGroupPasses groupId={groupDetail.id} lang={lang}
+                                tickets={tickets.filter(ticket => ticket.ticket_type === 'group')} />}
+
+                        {!!eventDetail.current_group_passes?.length &&
+                            <section className="mt-3">
+                                <h2 className="text-sm font-semibold">{lang['My group passes']}</h2>
+                                <ul className="mt-2 space-y-2">
+                                    {eventDetail.current_group_passes.map(pass =>
+                                        <li key={pass.id} className="rounded-lg border border-gray-200 p-2 text-sm">
+                                            <div>{pass.title}</div>
+                                            <div className="text-xs text-gray-500">{groupPassDates(pass, lang)}</div>
+                                        </li>
+                                    )}
+                                </ul>
+                            </section>}
+                        {!isGroupTicketEvent && !!ticketsPurchased.length &&
                             <div className="mt-3">
                                 <MyTicketList tickets={ticketsPurchased} lang={lang} />
                             </div>
@@ -442,6 +487,8 @@ export default async function EventDetail(
                         <Badge variant='private' className="mr-1">{lang['Unlisted']}</Badge>}
                     {eventDetail.status === 'pending' &&
                         <Badge variant='pending' className="mr-1">{lang['Pending']}</Badge>}
+                    {eventDetail.status === 'cancelling' &&
+                        <Badge variant="pending" className="mr-1">{lang['Cancellation in progress']}</Badge>}
                     {eventDetail.status === 'cancelled' &&
                         <Badge variant='cancel' className="mr-1">{lang['Cancelled']}</Badge>}
                     {isEventClosed && <Badge variant='cancel' className="mr-1">Closed</Badge>}
@@ -449,10 +496,15 @@ export default async function EventDetail(
                     {eventProcess === 'ongoing' && <Badge variant='ongoing' className="mr-1">{lang['Ongoing']}</Badge>}
                     {eventProcess === 'upcoming' &&
                         <Badge variant='upcoming' className="mr-1">{lang['Upcoming']}</Badge>}
+                    {registrationRequiresApproval &&
+                        <Badge variant='pending' className="mr-1">{lang['Registration requires approval']}</Badge>}
+                    {!registrationRequiresApproval && hasTicketsRequiringApproval &&
+                        <Badge variant='pending' className="mr-1">{lang['Some ticket types require approval']}</Badge>}
 
 
                     {isEventCreator && <Badge variant='hosting' className="mr-1">{lang['Hosting']}</Badge>}
                     {currProfileAttended && <Badge variant='joining' className="mr-1">{lang['Attended']}</Badge>}
+                    {currProfileWaitlisted && <Badge variant='pending' className="mr-1">{lang['Waitlisted']}</Badge>}
                     {currProfilePending && <Badge variant='pending' className="mr-1">{lang['Under review']}</Badge>}
 
 
@@ -715,8 +767,11 @@ export default async function EventDetail(
                                 eventDetail={eventDetail}
                                 lang={lang}
                                 currProfile={currProfile}
-                                attended={currProfileAttended || currProfilePending}
-                                paymentPending={currProfilePaymentPending} />
+                                attended={!isGroupTicketEvent && (currProfileAttended || currProfilePending)}
+                                paymentPending={currProfilePaymentPending}
+                                pendingOrders={pendingOrders}
+                                groupPassDenied={groupPassDenied}
+                                isGroupTicketEvent={isGroupTicketEvent} />
                         }] : []),
                         ...(showParticipants ? [{
                             key: 'participants' as const,

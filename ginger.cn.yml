@@ -92,6 +92,10 @@ secrets:
     # not NEXT_PUBLIC_: the secret redeems authorization codes, and route
     # handlers read both server-side (src/app/api/wechat/).
     - NEXT_PUBLIC_WECHAT_LOGIN
+    # "false" on CN only. Unset (SG) still sends a nameless account to /register.
+    # Baked into the client at build time, same as the other NEXT_PUBLIC_ flags.
+    - NEXT_PUBLIC_EMAIL_ONBOARDING
+    - NEXT_PUBLIC_REQUIRE_HANDLE
     - WECHAT_APP_ID
     - WECHAT_APP_SECRET
     # Server-side only — see ginger.yml.

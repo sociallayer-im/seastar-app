@@ -61,6 +61,9 @@ export interface EventWithJoinStatus extends Event {
 
 /** EventBlueprint :extended — GET /events/:id. */
 export interface EventDetail extends Event {
+    requirement_tags?: string[] | null
+    waitlist_enabled?: boolean
+    registration_full?: boolean
     content: string | null
     event_roles: EventRole[] | null
     /** Absent when the event was fetched with `includeParticipants: false` —
@@ -70,6 +73,9 @@ export interface EventDetail extends Event {
      *  the request carried a token, so it survives `participants` being left
      *  out. Undefined for an anonymous request. */
     current_participant?: Participant | null
+    group_pass_required?: boolean
+    group_pass_allows_join?: boolean
+    current_group_passes?: Ticket[]
     tickets: Ticket[] | null
 }
 
@@ -121,7 +127,7 @@ export interface PaymentMethod {
 /** ParticipantBlueprint. */
 export interface Participant {
     id: string,
-    /** attending | pending (awaiting approval) | declined | maybe | cancelled
+    /** attending | pending (awaiting approval) | waitlisted | declined | maybe | cancelled
      *  (withdrawn — the backend never lists these). Only "attending" holds a seat. */
     status: string | null,
     /** Derived summary of this participant's orders: succeeded | pending |

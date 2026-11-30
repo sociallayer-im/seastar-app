@@ -228,6 +228,7 @@ export const signInWithGoogle = async ({params, clientMode}: SolaSdkFunctionPara
  */
 export const trustedSignIn = async ({params, clientMode}: SolaSdkFunctionParams<{
     wechatOpenid?: string,
+    wechatWebOpenid?: string,
     wechatUnionid?: string,
     /** From WeChat's /sns/userinfo — used as the display name (nickname), never as the account's handle. */
     wechatNickname?: string,
@@ -240,6 +241,7 @@ export const trustedSignIn = async ({params, clientMode}: SolaSdkFunctionParams<
         clientMode,
         body: {
             wechat_openid: params.wechatOpenid,
+            wechat_web_openid: params.wechatWebOpenid,
             wechat_unionid: params.wechatUnionid,
             wechat_nickname: params.wechatNickname,
             wechat_avatar_url: params.wechatAvatarUrl,

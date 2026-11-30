@@ -26,9 +26,12 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
         const loading = showLoading()
 
         try {
-            const processedEventRoleDraft = await processEventRoles(eventDraft)
+            const processedEventRoleDraft = await processEventRoles({
+                ...eventDraft,
+                status: eventDraft.status === props.data.eventDraft.status ? undefined : eventDraft.status,
+            })
             const event = await updateEvent({
-                params: {eventDraft: processedEventRoleDraft, authToken: authToken!}, clientMode: CLIENT_MODE
+                params: {eventDraft: processedEventRoleDraft, originalTickets: props.data.eventDraft.tickets, authToken: authToken!}, clientMode: CLIENT_MODE
             })
             if (applicationForm && applicationForm.fields.length > 0) {
                 await saveEventForm({
@@ -70,7 +73,10 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
         try {
             const startTimeSecondDiff = parseInt(((new Date(eventDraft.start_time).getTime() - new Date(props.data.eventDraft.start_time).getTime()) / 1000).toString())
             const endTimeSecondDiff = parseInt(((new Date(eventDraft.end_time).getTime() - new Date(props.data.eventDraft.end_time).getTime()) / 1000).toString())
-            const processedEventRoleDraft = await processEventRoles(eventDraft)
+            const processedEventRoleDraft = await processEventRoles({
+                ...eventDraft,
+                status: eventDraft.status === props.data.eventDraft.status ? undefined : eventDraft.status,
+            })
             await updateRecurringEvent({
                 params: {
                     eventDraft: processedEventRoleDraft,
@@ -100,6 +106,15 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
     }
 
     const handleSave = async (eventDraft: EventDraftType, repeatForm: RepeatFormType, applicationForm: ApplicationFormDraft | null) => {
+        const original = props.data.eventDraft
+        const originalForm = original.form
+            ? {fields: original.form.fields.map((f, i) => ({id: f.id, label: f.label, required: f.required, position: i, field_type: f.field_type, options: f.options || []})), publicSubmissions: !!original.form.public_submissions}
+            : null
+        const singleOnlyFields = ['tickets', 'event_roles', 'notes', 'pinned', 'is_group_ticket_event'] as const
+        const hasSingleOnlyChanges = singleOnlyFields.some(field =>
+            JSON.stringify(eventDraft[field] ?? null) !== JSON.stringify(original[field] ?? null)
+        ) || JSON.stringify(applicationForm) !== JSON.stringify(originalForm)
+
         if (!repeatForm.interval) {
             await saveSingleEvent(eventDraft, applicationForm)
         } else {
@@ -112,6 +127,10 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                             saveSingleEvent(eventDraft, applicationForm)
                             !!close && close()
                         } else {
+                            if (hasSingleOnlyChanges) {
+                                toast({title: props.lang['Save these changes to this event only'], variant: 'destructive'})
+                                return
+                            }
                             saveRepeatEvent(eventDraft, repeatForm, selector)
                             !!close && close()
                         }
@@ -131,11 +150,11 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                 const authToken = getAuth()
                 const loading = showLoading()
                 try {
-                    await cancelEvent({
+                    const result = await cancelEvent({
                         params: {eventId: eventDraft.id!, authToken: authToken!},
                         clientMode: CLIENT_MODE
                     })
-                    toast({description: 'Event cancelled', variant: 'success'})
+                    toast({description: result?.status === 'cancelling' ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
                     setTimeout(() => {
                         router.push(`/event/${props.data.groupDetail.name}`)
                         router.refresh()
@@ -164,7 +183,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                 const authToken = getAuth()
                 const loading = showLoading()
                 try {
-                    await cancelRecurringEvent({
+                    const result = await cancelRecurringEvent({
                         params: {
                             recurringId: eventDraft.recurring_id!,
                             afterEventId: selector === 'after' ? eventDraft.id! : undefined,
@@ -172,7 +191,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                         }, clientMode: CLIENT_MODE
                     })
 
-                    toast({description: 'Event cancelled', variant: 'success'})
+                    toast({description: result.cancelling ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
                     setTimeout(() => {
                         router.push(`/event/${props.data.groupDetail.name}`)
                         router.refresh()

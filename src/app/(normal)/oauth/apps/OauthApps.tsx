@@ -42,6 +42,7 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
     const {showConfirmDialog} = useConfirmDialog()
 
     const [creating, setCreating] = useState(false)
+    const [editingId, setEditingId] = useState<string | null>(null)
     const [draft, setDraft] = useState<OauthApplicationDraft>(emptyDraft())
     // Held in state, never re-fetched: the API returns a secret exactly once,
     // on create and on rotate. Navigating away loses it for good.
@@ -63,20 +64,48 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
         }
     }
 
-    const submit = () => withAuth(async authToken => {
-        const created = await createOauthApplication({
-            params: {
-                application: {
-                    ...draft,
-                    redirect_uris: draft.redirect_uris.filter(Boolean)
-                },
-                authToken
-            },
-            clientMode: CLIENT_MODE
-        })
-        if (created.client_secret) setSecret({id: created.id, value: created.client_secret})
+    const closeForm = () => {
         setCreating(false)
+        setEditingId(null)
         setDraft(emptyDraft())
+    }
+
+    const openEdit = (app: OauthApplication) => {
+        setCreating(false)
+        setEditingId(app.id)
+        setDraft({
+            name: app.name,
+            description: app.description ?? '',
+            homepage_url: app.homepage_url ?? '',
+            logo_url: app.logo_url ?? '',
+            redirect_uris: app.redirect_uris,
+            allowed_scopes: app.allowed_scopes,
+            confidential: app.confidential
+        })
+    }
+
+    const submit = () => withAuth(async authToken => {
+        const application = {
+            name: draft.name,
+            description: draft.description,
+            homepage_url: draft.homepage_url,
+            logo_url: draft.logo_url,
+            redirect_uris: draft.redirect_uris.map(uri => uri.trim()).filter(Boolean),
+            allowed_scopes: draft.allowed_scopes
+        }
+        if (editingId) {
+            await updateOauthApplication({
+                params: {id: editingId, application, authToken},
+                clientMode: CLIENT_MODE
+            })
+        } else {
+            const created = await createOauthApplication({
+                params: {application: {...application, confidential: draft.confidential}, authToken},
+                clientMode: CLIENT_MODE
+            })
+            if (created.client_secret) setSecret({id: created.id, value: created.client_secret})
+        }
+        closeForm()
         router.refresh()
     })
 
@@ -119,8 +148,8 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
     return <div className="max-w-[720px] mx-auto">
         <div className="flex-row-item-center justify-between mb-4">
             <div className="text-xl font-semibold">{lang['OAuth Applications']}</div>
-            {!creating &&
-                <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+            {!creating && !editingId &&
+                <Button variant="primary" size="sm" onClick={() => { setEditingId(null); setDraft(emptyDraft()); setCreating(true) }}>
                     {lang['Create Application']}
                 </Button>}
         </div>
@@ -135,7 +164,7 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
                 </CopyText>
             </div>}
 
-        {creating &&
+        {(creating || editingId) &&
             <div className="mb-6 rounded-lg bg-(--background) shadow-sm p-4 flex flex-col gap-3">
                 <label className="text-sm font-medium">{lang['Application Name']}</label>
                 <Input value={draft.name} onChange={e => setDraft({...draft, name: e.target.value})}/>
@@ -155,7 +184,7 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
                 <Textarea value={draft.redirect_uris.join('\n')}
                           onChange={e => setDraft({...draft, redirect_uris: e.target.value.split('\n')})}/>
                 <div className="text-xs text-gray-400">
-                    {lang['One per line. Must be https, or http on localhost.']}
+                    {lang['One per line. Must be http or https, with no fragment.']}
                 </div>
 
                 <label className="text-sm font-medium">{lang['Requested Scopes']}</label>
@@ -171,18 +200,19 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
                     )}
                 </div>
 
-                <label className="flex-row-item-center gap-2 text-sm cursor-pointer mt-2">
-                    <Checkbox checked={draft.confidential === false}
-                              onCheckedChange={checked => setDraft({...draft, confidential: !checked})}/>
-                    {lang['Public client (no secret, PKCE only)']}
-                </label>
+                {!editingId &&
+                    <label className="flex-row-item-center gap-2 text-sm cursor-pointer mt-2">
+                        <Checkbox checked={draft.confidential === false}
+                                  onCheckedChange={checked => setDraft({...draft, confidential: !checked})}/>
+                        {lang['Public client (no secret, PKCE only)']}
+                    </label>}
 
                 <div className="flex flex-row gap-2 mt-2">
-                    <Button variant="secondary" className="flex-1" onClick={() => setCreating(false)}>
+                    <Button variant="secondary" className="flex-1" onClick={closeForm}>
                         {lang['Cancel']}
                     </Button>
                     <Button variant="primary" className="flex-1" disabled={!draft.name} onClick={submit}>
-                        {lang['Create Application']}
+                        {editingId ? lang['Save'] : lang['Create Application']}
                     </Button>
                 </div>
             </div>}
@@ -205,6 +235,9 @@ export default function OauthApps({lang, applications}: {lang: Dictionary, appli
                     <div className="mt-1 text-xs text-gray-400">{app.allowed_scopes.join(' ')}</div>
 
                     <div className="flex flex-row flex-wrap gap-2 mt-3">
+                        <Button variant="secondary" size="xs" onClick={() => openEdit(app)}>
+                            {lang['Edit']}
+                        </Button>
                         {app.status !== 'active' &&
                             <Button variant="primary" size="xs" onClick={() => setStatus(app, 'active')}>
                                 {lang['Active']}

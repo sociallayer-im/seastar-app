@@ -82,7 +82,7 @@ export default function EventForm({
   const ticketCheckerRef = useRef<Checker>({ check: undefined })
 
   // ui
-  const [enableNote, setEnableNote] = useState(!!draft.notes)
+  const [enableNote, setEnableNote] = useState(!!(draft.notes || draft.image_note))
   const [enableMoreSetting, setEnableMoreSetting] = useState(false)
   const [enableTicket, setEnableTicket] = useState(!!draft.tickets?.length)
 
@@ -105,10 +105,12 @@ export default function EventForm({
 
   // errors
   const [timeError, setTimeError] = useState("")
-  const [trackDayError, setTrackDayError] = useState("")
+  const trackDayError = checkTrackSuitable(draft, data.tracks.find(t => t.id === draft.track_id), data.groupDetail.timezone)
   const [occupiedEvent, setOccupiedEvent] = useState<Event | null>(null)
   const [tagError, setTagError] = useState("")
   const [titleError, setTitleError] = useState("")
+  const participantLimitInvalid = draft.max_participant != null &&
+    (!Number.isInteger(draft.max_participant) || draft.max_participant < 0)
 
   const setCover = async () => {
     const picUrl = await uploadImage()
@@ -183,17 +185,6 @@ export default function EventForm({
     )
   }, [draft.tags])
 
-  useEffect(() => {
-    setTrackDayError(
-      draft.track_id
-        ? checkTrackSuitable(
-          draft,
-          data.tracks.find((t) => t.id === draft.track_id)!,
-        )
-        : "",
-    )
-  }, [draft.track_id, draft.start_time, draft.end_time, draft.timezone])
-
   const handleConfirm = async () => {
     if (!draft.title) {
       setTitleError(lang["Event Name is required"])
@@ -204,6 +195,7 @@ export default function EventForm({
     }
 
     if (
+      participantLimitInvalid ||
       !!timeError ||
       !!tagError ||
       !!occupiedEvent ||
@@ -214,7 +206,7 @@ export default function EventForm({
       return
     }
 
-    const _draft = { ...draft }
+    const _draft = { ...draft, ...(enableNote ? {} : { notes: null, image_note: null }) }
     if (!enableTicket) {
       _draft.tickets = []
     }
@@ -471,7 +463,7 @@ export default function EventForm({
                 editorRef={contentEditorRef}
                 initText={draft.content || ""}
                 onChange={(md) => {
-                  setDraft({ ...draft, content: md })
+                  setDraft(current => ({ ...current, content: md }))
                 }}
               />
             </div>
@@ -501,7 +493,7 @@ export default function EventForm({
                 <RichTextEditorDynamic
                   initText={draft.notes || ""}
                   onChange={(md) => {
-                    setDraft({ ...draft, notes: md })
+                    setDraft(current => ({ ...current, notes: md }))
                   }}
                 />
                 <div className="mt-3">
@@ -745,16 +737,18 @@ export default function EventForm({
                         placeholder={"No limit"}
                         autoComplete={"off"}
                         className="h-8! w-[130px] text-sm"
-                        type={"phone"}
+                        type="number"
+                        min={0}
+                        step={1}
                         onChange={(e) => {
                           setDraft({
                             ...draft,
-                            max_participant: parseInt(e.target.value),
+                            max_participant: e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber,
                           })
                         }}
-                        value={draft.max_participant || ""}
+                        value={Number.isFinite(draft.max_participant) ? draft.max_participant ?? "" : ""}
                         endAdornment={
-                          !!draft.max_participant ? (
+                          draft.max_participant != null ? (
                             <i
                               className="uil-times-circle text-lg cursor-pointer"
                               onClick={() => {
@@ -767,6 +761,10 @@ export default function EventForm({
                         }
                       />
                     </div>
+
+                    {participantLimitInvalid && (
+                      <div className="err-msg text-red-500 text-xs mt-2">{lang["Enter a whole number of participants, 0 or more"]}</div>
+                    )}
 
                     <div className="mt-8">
                       <div className="font-semibold mb-1 text-sm">
@@ -963,16 +961,9 @@ export default function EventForm({
                         </div>
                         <Switch
                           checked={draft.status === "closed"}
-                          onClick={() => {
-                            setDraft({
-                              ...draft,
-                              status:
-                                draft.status === "closed"
-                                  ? draft.status === "closed"
-                                    ? "open"
-                                    : draft.status
-                                  : "closed",
-                            })
+                          disabled={!!draft.status && !["published", "closed"].includes(draft.status)}
+                          onCheckedChange={(closed) => {
+                            setDraft(current => ({ ...current, status: closed ? "closed" : "published" }))
                           }}
                         />
                       </div>

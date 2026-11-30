@@ -56,7 +56,18 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
                     onClick={() => setDraft({...draft, can_publish_event: 'everyone'})}>
                 <div className="flex-row-item-center justify-between w-full">
                     <div className='font-normal'>{lang['Everyone']}</div>
-                    {(normalizeGroupPermission(draft.can_publish_event) === 'everyone')
+                    {(draft.can_publish_event !== 'ticket' && normalizeGroupPermission(draft.can_publish_event) === 'everyone')
+                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
+                        : <i className="uil-circle text-gray-500 text-2xl"/>
+                    }
+                </div>
+            </Button>
+            <Button variant={'secondary'}
+                    className='w-full mb-3'
+                    onClick={() => setDraft({...draft, can_publish_event: 'ticket'})}>
+                <div className="flex-row-item-center justify-between w-full">
+                    <div className='font-normal'>{lang['Group pass valid for the event dates']}</div>
+                    {(draft.can_publish_event === 'ticket')
                         ? <i className="uil-check-circle text-green-400 text-2xl"/>
                         : <i className="uil-circle text-gray-500 text-2xl"/>
                     }
@@ -100,7 +111,7 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
                     onClick={() => setDraft({...draft, can_join_event: 'everyone'})}>
                 <div className="flex-row-item-center justify-between w-full">
                     <div className='font-normal'>{lang['Everyone']}</div>
-                    {(normalizeGroupPermission(draft.can_join_event) === 'everyone')
+                    {(draft.can_join_event !== 'ticket' && normalizeGroupPermission(draft.can_join_event) === 'everyone')
                         ? <i className="uil-check-circle text-green-400 text-2xl"/>
                         : <i className="uil-circle text-gray-500 text-2xl"/>
                     }
@@ -126,6 +137,17 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
                     }
                 </div>
             </Button>
+
+            {(!!groupDetail.group_ticket_event_id || draft.can_join_event === 'ticket') &&
+                <Button variant="secondary" className="w-full mb-3"
+                    onClick={() => setDraft({...draft, can_join_event: 'ticket'})}>
+                    <div className="flex-row-item-center justify-between w-full">
+                        <div className="font-normal">{lang['Holders of a valid group pass']}</div>
+                        <i className={draft.can_join_event === 'ticket'
+                            ? "uil-check-circle text-green-400 text-2xl"
+                            : "uil-circle text-gray-500 text-2xl"} />
+                    </div>
+                </Button>}
 
             <div className="font-semibold mb-1 mt-4">{lang['Who can view events']}</div>
             <Button variant={'secondary'} className='w-full mb-3'
