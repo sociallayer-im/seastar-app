@@ -1,0 +1,65 @@
+packages/sola-sdk/src/group/types.ts
+  s_50ade2f1512083::t_0bdcec91526f23 32
+packages/sola-sdk/src/event/ticket.ts
+  s_50ade2f1512083::t_0bdcec91526f23 407-428
+src/lang/en.ts
+  s_a4066d71f584a5::t_83539430a622d8 358
+  s_50ade2f1512083::t_0bdcec91526f23 2-7,9-12
+  s_50ade2f1512083::t_080f12a6a6d5d2 8
+src/app/(normal)/event/detail/[eventid]/data.ts
+  s_50ade2f1512083::t_0bdcec91526f23 10,81-82,84-86,88-98,104,220
+  s_50ade2f1512083::t_d4148323516907 99
+  s_50ade2f1512083::t_3057354a3e48d7 100-103,111,221
+src/app/(normal)/event/detail/[eventid]/page.tsx
+  s_50ade2f1512083::t_0bdcec91526f23 44,122,335-338
+  s_50ade2f1512083::t_d4148323516907 123,327
+  s_50ade2f1512083::t_bf93f7de998917 339
+src/components/client/SelfServiceTicketCancellation.tsx
+  s_50ade2f1512083::t_0bdcec91526f23 1-3,5-24,26-27,29-41,48-71
+  s_50ade2f1512083::t_080f12a6a6d5d2 4,28,42-47
+  s_50ade2f1512083::t_4ff71cfc0e5390 25
+src/app/(normal)/event/[grouphandle]/permission/PermissonForm.tsx
+  s_50ade2f1512083::t_0bdcec91526f23 216-224
+packages/sola-sdk/src/group/group.ts
+  s_50ade2f1512083::t_0bdcec91526f23 93
+src/app/(normal)/event/[grouphandle]/create/EventForm.tsx
+  s_a4066d71f584a5::t_83539430a622d8 117
+  s_a4066d71f584a5::t_9e40f0a0234039 112,115-116,118,204,449-451,751,775-778
+src/app/(normal)/my-events/MyEvents.tsx
+  s_50ade2f1512083::t_0bdcec91526f23 6,38-41
+  s_50ade2f1512083::t_d4148323516907 37
+packages/sola-sdk/src/event/types.ts
+  s_50ade2f1512083::t_0bdcec91526f23 237-242,244
+  s_50ade2f1512083::t_d4148323516907 57
+  s_50ade2f1512083::t_abed7645a21e8d 243
+src/lang/zh.ts
+  s_50ade2f1512083::t_080f12a6a6d5d2 10
+  s_50ade2f1512083::t_0bdcec91526f23 4-9,11-14
+  s_a4066d71f584a5::t_83539430a622d8 338
+src/components/client/LocationInput/SelectVenue.tsx
+  s_a4066d71f584a5::t_924ccf620737fc 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6002ad2bc1a0c4c57f1ec53622aa2caea7650a30",
+  "prompts": {},
+  "sessions": {
+    "s_50ade2f1512083": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22ae7-3059-7a32-8e25-8268cc21f6e2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_a4066d71f584a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20931-091c-72e3-a378-56e730c09435",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
