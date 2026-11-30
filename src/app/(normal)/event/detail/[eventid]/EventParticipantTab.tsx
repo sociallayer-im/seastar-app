@@ -118,6 +118,13 @@ function ParticipantPanel({
         if (activeTab === 'waitlist' && waitlist === null) loadWaitlist()
     }, [activeTab, waitlist, loadWaitlist])
 
+    useEffect(() => {
+        if (tab === 'waitlist' && showWaitlist && waitlist === null) loadWaitlist()
+    }, [tab, showWaitlist, waitlist, loadWaitlist])
+
+    const activeTab = tab === 'waitlist' && !showWaitlist || tab === 'orders' && !showOrders
+        ? 'participants' : tab
+
     // A segmented control rather than two standalone buttons: these are two
     // views of the same thing, and full-size buttons read as actions — on a
     // phone the solid black "Participants" button was the heaviest element on
