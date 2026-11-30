@@ -29,6 +29,7 @@ export interface GroupDetail extends Group {
     event_tag_list: string[] | null
     requirement_tag_list: string[] | null
     venue_tag_list: string[] | null
+    self_service_ticket_refunds?: boolean
     can_publish_event: string
     can_join_event: string
     can_view_event: string

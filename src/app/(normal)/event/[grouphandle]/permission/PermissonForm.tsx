@@ -213,6 +213,15 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
                 )}
             </>}
 
+            <div className="mt-4">
+                <label className="flex items-center justify-between gap-4 font-semibold" htmlFor="self-service-refunds">
+                    {lang['Allow self-service ticket cancellation']}
+                    <Switch id="self-service-refunds" checked={!!draft.self_service_ticket_refunds}
+                        onCheckedChange={checked => setDraft({...draft, self_service_ticket_refunds: checked})}/>
+                </label>
+                <p className="mt-1 text-sm text-gray-600">{lang['Self-service ticket cancellation setting help']}</p>
+            </div>
+
             <div className="grid-cols-2 grid gap-3 mt-6 flex-row-item-center justify-center w-full mx-auto">
                 <Button variant={'secondary'} className="w-full"
                         onClick={() => {

@@ -404,3 +404,25 @@ export const listGroupTicketTypes = async ({params, clientMode}: SolaSdkFunction
 // (Stripe checkout/refund/key-management functions live in ../stripe — the
 // old getStripeClientSecret/getStripeConfig endpoints were removed from the
 // backend along with the Payment-Element flow.)
+
+export const getOwnEventTicketItems = ({params, clientMode}: SolaSdkFunctionParams<{
+    profileName: string,
+    eventId: string,
+    authToken: string
+}>) => request<TicketItem[]>('/tickets/list', {
+    params: {profile_handle: params.profileName, event_id: params.eventId},
+    authToken: params.authToken,
+    clientMode,
+    noCache: true
+})
+
+export const cancelOwnEventTicket = ({params, clientMode}: SolaSdkFunctionParams<{
+    ticketItemId: string,
+    authToken: string
+}>) => request<{status: 'cancelled' | 'pending' | 'succeeded'}>(
+    `/tickets/${encodeURIComponent(params.ticketItemId)}/self_service_cancel`, {
+        method: 'POST',
+        authToken: params.authToken,
+        clientMode
+    }
+)

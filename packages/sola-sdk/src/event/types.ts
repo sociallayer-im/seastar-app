@@ -54,6 +54,7 @@ export interface Event {
 }
 
 export interface EventWithJoinStatus extends Event {
+    has_tickets?: boolean
     is_attending: boolean
     is_starred: boolean
     is_owner: boolean
@@ -233,6 +234,14 @@ export interface Recurring {
 
 /** TicketItemBlueprint (user only present in :with_profile). */
 export interface TicketItem {
+    self_service_cancellation?: {
+        status: 'available' | 'pending' | 'deadline_passed' | 'unavailable'
+        deadline: string
+        timezone: string
+        amount: number
+        currency: string
+        payment_provider: string | null
+    } | null
     id: string,
     status: string | null,
     ticket_id: string,

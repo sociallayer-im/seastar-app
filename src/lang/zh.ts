@@ -1,6 +1,17 @@
 import type { Dictionary } from "./index"
 
 export const zh: Dictionary = {
+    "Allow self-service ticket cancellation": "允许购票用户自助取消和退款",
+    "Self-service ticket cancellation setting help": "以活动时区为准，购票人可在活动开始日期的前一天 00:00 之前自助取消活动票。",
+    "Self-service cancellation deadline": "自助取消截止时间",
+    "Refund pending confirmation": "退款正在等待支付平台确认。",
+    "Self-service cancellation closed": "自助取消已截止。",
+    "Self-service cancellation unavailable": "此订单暂不支持自助取消。",
+    "Refund submission failed": "退款申请未能提交，请重试。",
+    "Cancel ticket and refund": "取消活动票并退款",
+    "Cancel event ticket": "取消活动票",
+    "Cancel ticket confirmation": "确定取消这张活动票？如果你还有该活动的其他有效订单，报名将继续保留。",
+    "Manage event tickets": "管理门票",
     'Cancellation payment checked': '已核对取消活动的付款状态',
     'Payment received during cancellation — refund required': '活动取消期间收到付款，需退款',
     'Cancellation in progress': '取消处理中',
@@ -324,6 +335,7 @@ export const zh: Dictionary = {
   Payment: "支付",
   "Ticket amount": "门票数量",
   "Enter a whole number of participants, 0 or more": "请输入大于或等于 0 的整数人数",
+  "This venue can hold {} people. Lower the participant limit or choose a larger venue.": "这个场地最多容纳 {} 人。请调低活动人数上限，或选择容量更大的场地。",
     "Save these changes to this event only": "这些改动仅支持保存到当前活动，请选择「仅此活动」。",
     "Group pass valid for the event dates": "持有活动日期内有效的群组通票",
     "No limit": "无限制",

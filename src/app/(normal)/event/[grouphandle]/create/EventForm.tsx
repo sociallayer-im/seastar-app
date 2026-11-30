@@ -109,8 +109,13 @@ export default function EventForm({
   const [occupiedEvent, setOccupiedEvent] = useState<Event | null>(null)
   const [tagError, setTagError] = useState("")
   const [titleError, setTitleError] = useState("")
+  const venueCapacity = data.venues.find((venue) => venue.id === draft.venue_id)?.capacity
   const participantLimitInvalid = draft.max_participant != null &&
     (!Number.isInteger(draft.max_participant) || draft.max_participant < 0)
+  const venueCapacityError = venueCapacity != null && draft.max_participant != null &&
+    draft.max_participant > venueCapacity
+    ? lang["This venue can hold {} people. Lower the participant limit or choose a larger venue."].replace("{}", String(venueCapacity))
+    : ""
 
   const setCover = async () => {
     const picUrl = await uploadImage()
@@ -196,6 +201,7 @@ export default function EventForm({
 
     if (
       participantLimitInvalid ||
+      !!venueCapacityError ||
       !!timeError ||
       !!tagError ||
       !!occupiedEvent ||
@@ -440,6 +446,9 @@ export default function EventForm({
                 venues={data.venues}
                 state={{ event: draft, setEvent: setDraft }}
               />
+              {!enableMoreSetting && venueCapacityError && (
+                <div className="err-msg text-red-500 text-xs mt-2">{venueCapacityError}</div>
+              )}
             </div>
 
             <div className="mb-8">
@@ -739,6 +748,7 @@ export default function EventForm({
                         className="h-8! w-[130px] text-sm"
                         type="number"
                         min={0}
+                        max={venueCapacity ?? undefined}
                         step={1}
                         onChange={(e) => {
                           setDraft({
@@ -762,8 +772,10 @@ export default function EventForm({
                       />
                     </div>
 
-                    {participantLimitInvalid && (
-                      <div className="err-msg text-red-500 text-xs mt-2">{lang["Enter a whole number of participants, 0 or more"]}</div>
+                    {(participantLimitInvalid || venueCapacityError) && (
+                      <div className="err-msg text-red-500 text-xs mt-2">
+                        {participantLimitInvalid ? lang["Enter a whole number of participants, 0 or more"] : venueCapacityError}
+                      </div>
                     )}
 
                     <div className="mt-8">

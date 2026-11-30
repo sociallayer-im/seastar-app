@@ -3,6 +3,7 @@ import {selectLang} from "@/app/actions"
 import {EventWithJoinStatus} from '@sola/sdk'
 import NoData from '@/components/NoData'
 import NavTabs from '@/components/client/NavTabs'
+import {buttonVariants} from '@/components/shadcn/Button'
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 
 export default async function MyEvents({events, tab}: { events: EventWithJoinStatus[], tab: string }) {
@@ -33,8 +34,11 @@ export default async function MyEvents({events, tab}: { events: EventWithJoinSta
                                 <CardEvent lang={lang} event={event} className="hover:shadow-md" />
                                 {tab === 'attended' && event.is_attending &&
                                     <div className="mt-2 flex justify-end">
-                                        <CancelRegistrationBtn lang={lang} kind="participation"
-                                            eventId={event.id} className="text-xs" />
+                                        {event.has_tickets ?
+                                            <a href={`/event/detail/${event.id}?tab=tickets`}
+                                                className={`${buttonVariants({variant: 'secondary'})} text-xs`}>{lang['Manage event tickets']}</a> :
+                                            <CancelRegistrationBtn lang={lang} kind="participation"
+                                                eventId={event.id} className="text-xs" />}
                                     </div>}
                             </div>
                         ))}

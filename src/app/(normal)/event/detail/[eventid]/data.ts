@@ -7,8 +7,7 @@ import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {
     getEventDetailById,
     getEventForm,
-    getGroupDetailByName, getPurchasedTicketItemsByProfileNameAndEventId,
-    getPendingTicketItemsByProfileNameAndEventId, getRecurringById,
+    getGroupDetailByName, getOwnEventTicketItems, getRecurringById,
     Recurring, SolaApiError, Ticket, TicketItem
 } from '@sola/sdk'
 import {AVNeeds, SeatingStyle, ExternalCatering} from '@/app/configForSpecifyGroup'
@@ -79,33 +78,37 @@ export default async function EventDetailPage(eventid: string, tab='content'){
             : Promise.resolve(null),
         (async () => {
             const ticketsPurchased: Ticket[] = []
-            let pendingOrders: TicketItem[] = []
-            if (!!currProfile && !!eventDetail.tickets?.length) {
+            let ownOrders: TicketItem[] = []
+            if (currProfile && eventDetail.tickets?.length) {
                 const token = await getServerSideAuth()
-                const [ticketItems, pendingItems] = await Promise.all([
-                    getPurchasedTicketItemsByProfileNameAndEventId({
-                        params: {profileName: currProfile.name, eventId: eventDetail.id, authToken: token!},
+                if (token) {
+                    ownOrders = await getOwnEventTicketItems({
+                        params: {profileName: currProfile.name, eventId: eventDetail.id, authToken: token},
                         clientMode: CLIENT_MODE
-                    }),
-                    getPendingTicketItemsByProfileNameAndEventId({
-                        params: {profileName: currProfile.name, eventId: eventDetail.id, authToken: token!},
-                        clientMode: CLIENT_MODE
-                    })
-                ])
-
-                ticketItems.forEach(item => {
-                    const ticket = eventDetail.tickets?.find(t => t.id === item.ticket_id)
-                    !!ticket && ticketsPurchased.push(ticket)
-                })
-                pendingOrders = pendingItems.filter(item => item.user_id === currProfile.id)
+                    }).catch(() => [])
+                }
+                for (const item of ownOrders) {
+                    if (item.status !== 'succeeded' && item.status !== 'partially_refunded') continue
+                    const ticket = eventDetail.tickets.find(t => t.id === item.ticket_id)
+                    if (ticket) ticketsPurchased.push(ticket)
+                }
             }
-            return {ticketsPurchased, pendingOrders}
+            return {
+                ticketsPurchased,
+                pendingOrders: ownOrders.filter(item => item.status === 'pending'),
+                hasConfirmedEventTicket: ownOrders.some(item => item.participant_id === eventDetail.current_participant?.id &&
+                    item.ticket_type === 'event' && ['succeeded', 'partially_refunded', 'disputed'].includes(item.status || '') &&
+                    (item.amount ?? 0) > 0),
+                hasConfirmedFreeTicket: ownOrders.some(item => item.participant_id === eventDetail.current_participant?.id &&
+                    item.ticket_type === 'event' && item.status === 'succeeded' && (item.amount ?? 0) === 0),
+                cancellableOrders: ownOrders.filter(item => item.self_service_cancellation)
+            }
         })()
     ])
     if (!groupDetail) {
         redirect('/404')
     }
-    const {ticketsPurchased, pendingOrders} = ticketState
+    const {ticketsPurchased, pendingOrders, cancellableOrders, hasConfirmedEventTicket, hasConfirmedFreeTicket} = ticketState
 
     const {
         isManager: isGroupManager,
@@ -214,6 +217,8 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         canViewAllSubmissions: !!currProfile && (isGroupManager || isGroupOwner || isEventCreator),
         ticketsPurchased,
         pendingOrders,
+        cancellableOrders,
+        hasConfirmedEventTicket: hasConfirmedEventTicket || (!!groupDetail.self_service_ticket_refunds && hasConfirmedFreeTicket),
         currProfileParticipant,
         externalCatering,
         seatingStyle,

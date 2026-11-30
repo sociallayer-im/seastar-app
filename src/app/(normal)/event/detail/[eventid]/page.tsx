@@ -41,6 +41,7 @@ import { getLabelColor } from '@/utils/label_color'
 import EventKindLabel from "@/components/EventKind"
 import GoToBuyTicket from '@/components/client/GoToBuyTicket'
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
+import SelfServiceTicketCancellation from '@/components/client/SelfServiceTicketCancellation'
 import MyApplicationBtn from '@/components/client/MyApplicationBtn'
 
 import DynamicEventCardStarBtn from '@/components/client/StarEventBtnClientOnly'
@@ -118,6 +119,8 @@ export default async function EventDetail(
         currProfilePaymentPending,
         currProfileParticipant,
         pendingOrders,
+        cancellableOrders,
+        hasConfirmedEventTicket,
         currProfileCheckedIn,
         isTicketEvent,
         groupPassDenied,
@@ -321,13 +324,18 @@ export default async function EventDetail(
                                 participantId={currProfileParticipant.id} className="mt-2 w-full text-xs"/>
                         </>}
 
-                        {currProfileAttended && !!currProfileParticipant &&
+                        {currProfileAttended && !!currProfileParticipant && !hasConfirmedEventTicket &&
                             <div className="flex-row-item-center mt-2">
                                 <CancelRegistrationBtn lang={lang} kind="participation"
                                     eventId={eventDetail.id} participantId={currProfileParticipant.id}
                                     className="text-xs flex-1" />
                             </div>
                         }
+
+                        {cancellableOrders.map(order =>
+                            <SelfServiceTicketCancellation key={order.id} order={order} lang={lang}
+                                title={eventDetail.tickets?.find(ticket => ticket.id === order.ticket_id)?.title || lang['Tickets']}/>
+                        )}
 
                         {/* Reaching your own answers used to mean finding
                             yourself in the participants tab — which a ticketed
