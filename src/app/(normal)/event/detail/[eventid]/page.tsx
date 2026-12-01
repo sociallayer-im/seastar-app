@@ -35,6 +35,7 @@ import JoinTicketEventBtn from '@/app/(normal)/event/detail/[eventid]/JoinTicket
 import CommentPanel from '@/components/client/CommentPanel'
 import { cache } from 'react'
 import EventParticipantTab from '@/app/(normal)/event/detail/[eventid]/EventParticipantTab'
+import EventHistory from './EventHistory'
 import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
 import VenueDetailBtn from '@/components/client/VenueDetailBtn'
 import { getLabelColor } from '@/utils/label_color'
@@ -780,6 +781,11 @@ export default async function EventDetail(
                                 pendingOrders={pendingOrders}
                                 groupPassDenied={groupPassDenied}
                                 isGroupTicketEvent={isGroupTicketEvent} />
+                        }] : []),
+                        ...(eventDetail.activity_history_categories?.length ? [{
+                            key: 'history' as const,
+                            label: lang['Activity history'],
+                            panel: <EventHistory eventId={eventDetail.id} lang={lang} allowedCategories={eventDetail.activity_history_categories}/>
                         }] : []),
                         ...(showParticipants ? [{
                             key: 'participants' as const,

@@ -76,6 +76,7 @@ export interface EventDetail extends Event {
     current_participant?: Participant | null
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
+    activity_history_categories?: string[] | null
     current_group_passes?: Ticket[]
     tickets: Ticket[] | null
 }
