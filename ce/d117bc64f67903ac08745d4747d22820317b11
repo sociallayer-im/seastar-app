@@ -1,0 +1,180 @@
+src/app/(normal)/my-events/attended/page.tsx
+  s_a4066d71f584a5::t_97963c765dc375 6-7
+packages/sola-sdk/src/group/types.ts
+  s_a4066d71f584a5::t_75c8790f17c3c9 24
+  s_a4066d71f584a5::t_1f1e084a0e10cf 23
+src/app/(iframe)/schedule/list/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_681fd391d83048 15
+  s_be451021705a38::t_4da80c4f41d88f 14
+src/app/(normal)/my-events/MyEvents.tsx
+  s_a4066d71f584a5::t_97963c765dc375 3-4,10-14,36-41
+src/app/(normal)/group/[handle]/TabMembers/TabMembers.tsx
+  s_a4066d71f584a5::t_743cad0e446d31 64-68
+packages/sola-sdk/src/event/event.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 800,802,804,807,809,811
+  s_a4066d71f584a5::t_dbc14135318fac 123
+  s_a4066d71f584a5::t_681fd391d83048 698,702-703,709,712-713
+  s_a4066d71f584a5::t_95b22da1d781b1 714
+src/app/(normal)/event/detail/[eventid]/RecurringListBtn.tsx
+  s_a4066d71f584a5::t_681fd391d83048 10,26
+src/app/(normal)/event/detail/[eventid]/TicketList.tsx
+  s_a4066d71f584a5::t_dbc69931230440 111-117,155-158,160-164
+  s_a4066d71f584a5::t_ecafb4c7819986 3,11,20,31,35-37,43-60,101,154,159,165-167
+  s_a4066d71f584a5::t_c44eaab6a677ea 118-119,168-171
+packages/sola-sdk/src/group/group.ts
+  s_a4066d71f584a5::t_1f1e084a0e10cf 80
+  s_a4066d71f584a5::t_75c8790f17c3c9 81
+packages/sola-sdk/src/event/types.ts
+  s_a4066d71f584a5::t_dbc69931230440 66
+  s_a4066d71f584a5::t_71cd133c1b96f3 64-65,67-68,70-73
+  s_a4066d71f584a5::t_dbfdb8e7c95270 88
+  s_a4066d71f584a5::t_4ff8b42098a914 112
+src/app/(normal)/event/detail/[eventid]/EventParticipantTab.tsx
+  s_a4066d71f584a5::t_304657a08f56a2 10,13-14,22,62,69-70,97-106,110,136,138-139,161,180-183
+  s_a4066d71f584a5::t_dbc14135318fac 76,79-85,92
+  s_a4066d71f584a5::t_bcb35870f68c7f 86-87
+src/app/(auth)/oauth/authorize/page.tsx
+  s_a4066d71f584a5::t_d6b3063bd1f153 74
+packages/sola-sdk/src/group/track.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 8-9
+src/components/client/SelfServiceTicketCancellation.tsx
+  s_a4066d71f584a5::t_97963c765dc375 13
+packages/sola-sdk/src/event/ticket.ts
+  s_a4066d71f584a5::t_304657a08f56a2 2,50-52,54-67
+  s_a4066d71f584a5::t_97963c765dc375 497-501
+  s_a4066d71f584a5::t_71cd133c1b96f3 3,39-49
+  s_a4066d71f584a5::t_24cc8782757cd1 53
+  s_a4066d71f584a5::t_681fd391d83048 376-377,381,392
+  s_a4066d71f584a5::t_4ff8b42098a914 462-489,492-493,495-496
+  s_a4066d71f584a5::t_c0e6c057b9990a 68,490-491,494
+src/app/(normal)/event/detail/[eventid]/ManagePrivateTrackPasses.tsx
+  s_a4066d71f584a5::t_4ff8b42098a914 1-78,80-86,88,91-96,98-102,105-124,126-135,137-145,147-176
+  s_a4066d71f584a5::t_a5ee1a536e9ef2 79,87,89-90,97,103-104,125,136,146
+src/app/(iframe)/schedule/day/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_681fd391d83048 1,23
+  s_be451021705a38::t_4da80c4f41d88f 22
+src/app/(normal)/event/detail/[eventid]/page.tsx
+  s_a4066d71f584a5::t_dbfdb8e7c95270 793-796
+  s_a4066d71f584a5::t_ecafb4c7819986 365,790
+  s_a4066d71f584a5::t_4ff8b42098a914 31,428-434
+  s_a4066d71f584a5::t_e992fcfeae2438 39,797
+src/components/client/EventTicketOrderList.tsx
+  s_a4066d71f584a5::t_ce969ca34f7c63 43-44
+src/app/(iframe)/schedule/compact/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_681fd391d83048 16
+  s_be451021705a38::t_4da80c4f41d88f 15
+src/app/(normal)/event/detail/[eventid]/data.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 35,43,71,75,78
+  s_a4066d71f584a5::t_d8df19c3c13fd5 84,86
+src/app/(normal)/my-events/attended/data.ts
+  s_a4066d71f584a5::t_97963c765dc375 3,14-23,34-35
+src/app/(normal)/event/detail/[eventid]/JoinTicketEventBtn.tsx
+  s_a4066d71f584a5::t_09a8a4aa589ac0 39-40
+  s_a4066d71f584a5::t_ee3c22eb175a37 43-46
+  s_a4066d71f584a5::t_dbc69931230440 47,50,73
+  s_a4066d71f584a5::t_ecafb4c7819986 3,30,35,42,63
+  s_a4066d71f584a5::t_79f88b6f1b84bd 41
+src/lang/en.ts
+  s_a4066d71f584a5::t_24cc8782757cd1 106
+  s_a4066d71f584a5::t_71cd133c1b96f3 102-104
+  s_a4066d71f584a5::t_dbc69931230440 108
+  s_a4066d71f584a5::t_304657a08f56a2 105,107
+  s_a4066d71f584a5::t_97963c765dc375 41-42
+  s_a4066d71f584a5::t_743cad0e446d31 34-36
+  s_a4066d71f584a5::t_1f1e084a0e10cf 506
+  s_a4066d71f584a5::t_75c8790f17c3c9 504-505
+  s_a4066d71f584a5::t_ce969ca34f7c63 43-44
+  s_a4066d71f584a5::t_4ff8b42098a914 45,51-57,59-68
+  s_a4066d71f584a5::t_fcfd198b379702 2-33,37-40,46-50,58,771
+src/app/(normal)/event/[grouphandle]/create/CreateEventForm.tsx
+  s_a4066d71f584a5::t_681fd391d83048 74
+src/components/client/DialogTicket.tsx
+  s_a4066d71f584a5::t_10a46358836185 225-227
+  s_a4066d71f584a5::t_71cd133c1b96f3 6,16,44,49,56,65-67,107-108,220-221,290-318,320-329,332-333,340,345,350,353,616-617,623,632,639,644-645,647-648,686,918-926,976-985
+  s_a4066d71f584a5::t_681fd391d83048 370
+  s_a4066d71f584a5::t_ecafb4c7819986 955
+  s_a4066d71f584a5::t_dbc69931230440 222-223,640
+  s_a4066d71f584a5::t_ecf55c9e4c32c4 319,646,927,953
+src/app/(normal)/event/[grouphandle]/create/data.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 129,153,155,175
+src/lang/zh.ts
+  s_a4066d71f584a5::t_743cad0e446d31 36-38
+  s_a4066d71f584a5::t_71cd133c1b96f3 107-109
+  s_a4066d71f584a5::t_dbc69931230440 113
+  s_a4066d71f584a5::t_75c8790f17c3c9 478-479
+  s_a4066d71f584a5::t_4ff8b42098a914 47,53-59,61-70
+  s_a4066d71f584a5::t_1f1e084a0e10cf 480
+  s_a4066d71f584a5::t_304657a08f56a2 110,112
+  s_a4066d71f584a5::t_ce969ca34f7c63 45-46
+  s_a4066d71f584a5::t_24cc8782757cd1 111
+  s_a4066d71f584a5::t_97963c765dc375 43-44
+  s_a4066d71f584a5::t_9bd652f64cd278 4-35,39-42,48-52,60,725
+src/app/(normal)/group/[handle]/management/deleted-event-history/page.tsx
+  s_a4066d71f584a5::t_f5ac4a08b818e9 33
+  s_a4066d71f584a5::t_743cad0e446d31 1-32,34-72
+packages/sola-sdk/src/oauth/types.ts
+  s_a4066d71f584a5::t_d6b3063bd1f153 34
+src/app/(normal)/event/detail/[eventid]/TicketWaitlistRoster.tsx
+  s_a4066d71f584a5::t_dbc69931230440 10
+  s_a4066d71f584a5::t_304657a08f56a2 1-9,11-48,50-54
+  s_a4066d71f584a5::t_24cc8782757cd1 49
+src/app/(normal)/event/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_4ff8b42098a914 9,15
+src/app/(normal)/event/[grouphandle]/banner/BannerForm.tsx
+  s_a4066d71f584a5::t_1f1e084a0e10cf 27-29,31-33,53-73,84
+  s_a4066d71f584a5::t_75c8790f17c3c9 30,74-83
+src/app/(normal)/event/[grouphandle]/tracks/edit/[trackid]/data.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 4,11,14,29
+src/app/(iframe)/schedule/venue/[grouphandle]/page.tsx
+  s_be451021705a38::t_4da80c4f41d88f 11
+  s_a4066d71f584a5::t_681fd391d83048 12
+src/app/(normal)/event/[grouphandle]/create/EventForm.tsx
+  s_a4066d71f584a5::t_5baa1372b44945 108-109,351-355
+  s_a4066d71f584a5::t_681fd391d83048 31,110,159,171,208,428-429
+  s_a4066d71f584a5::t_77ce2e5b7c33f3 430
+src/app/(iframe)/schedule/week/[grouphandle]/page.tsx
+  s_a4066d71f584a5::t_681fd391d83048 16
+  s_be451021705a38::t_4da80c4f41d88f 15
+src/app/(normal)/event/detail/[eventid]/EventHistory.tsx
+  s_a4066d71f584a5::t_c7392a22319157 25
+  s_a4066d71f584a5::t_dbfdb8e7c95270 41-69
+  s_a4066d71f584a5::t_7d9683340ec6c1 1-24,26-40,70-124
+src/app/(normal)/event/[grouphandle]/GroupEventHome.tsx
+  s_a4066d71f584a5::t_33f66a1a0974c5 153,160,162,171
+  s_a4066d71f584a5::t_75c8790f17c3c9 154-159,164-168
+  s_a4066d71f584a5::t_1f1e084a0e10cf 163,169-170
+src/app/(normal)/event/edit/[eventid]/data.ts
+  s_a4066d71f584a5::t_4ff8b42098a914 90,111
+src/app/(normal)/event/[grouphandle]/setting/data.ts
+  s_a4066d71f584a5::t_1f39b4aca9765b 5,17
+src/app/(normal)/event/[grouphandle]/tracks/edit/[trackid]/TrackForm.tsx
+  s_a4066d71f584a5::t_58917947956386 151
+src/app/(normal)/event/detail/[eventid]/EventTabs.tsx
+  s_a4066d71f584a5::t_d4af2a5a9c15cb 5
+src/app/(normal)/event/detail/[eventid]/GrantGroupPasses.tsx
+  s_a4066d71f584a5::t_ec60e0c4863946 74,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ced117bc64f67903ac08745d4747d22820317b11",
+  "prompts": {},
+  "sessions": {
+    "s_a4066d71f584a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20931-091c-72e3-a378-56e730c09435",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_be451021705a38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b42-2f8a-7e63-8684-5fd500501701",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
