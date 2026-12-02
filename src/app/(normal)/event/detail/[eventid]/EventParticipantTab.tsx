@@ -7,9 +7,11 @@ import {
     getEventOrderSummary,
     getEventParticipants,
     getEventTicketItems,
+    getTicketWaitlistRoster,
     Participant,
     ProfileDetail,
-    TicketItemOrder
+    TicketItemOrder,
+    TicketWaitlistRosterEntry
 } from '@sola/sdk'
 import {useCallback, useEffect, useState} from 'react'
 import useTabParam from '@/hooks/useTabParam'
@@ -17,6 +19,7 @@ import EventParticipantList from '@/components/client/EventParticipantList'
 import EventTicketOrderList from '@/components/client/EventTicketOrderList'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
+import TicketWaitlistRoster from './TicketWaitlistRoster'
 
 export interface EventParticipantTabProps {
     lang: Dictionary,
@@ -56,39 +59,55 @@ function ParticipantPanel({
     // a genuinely empty list.
     const [participants, setParticipants] = useState<Participant[] | null>(eventDetail.participants ?? null)
     const [waitlist, setWaitlist] = useState<Participant[] | null>(null)
+    const [ticketWaitlist, setTicketWaitlist] = useState<TicketWaitlistRosterEntry[] | null>(null)
     const [waitlistFailed, setWaitlistFailed] = useState(false)
     const [orders, setOrders] = useState<TicketItemOrder[] | null>(null)
     const [ordersFailed, setOrdersFailed] = useState(false)
     const [summary, setSummary] = useState<EventOrderSummaryEntry[]>([])
     const [failed, setFailed] = useState(false)
 
-    const showWaitlist = !!eventDetail.waitlist_enabled && !!isEventOperator
+    const hasTicketWaitlist = !!eventDetail.ticket_waitlist
+    const showWaitlist = !!isEventOperator && (!!eventDetail.waitlist_enabled || hasTicketWaitlist)
     const showOrders = !!eventDetail.tickets?.length && isEventOperator
 
     const loadParticipants = useCallback(async () => {
         setFailed(false)
         try {
-            setParticipants(await getEventParticipants({
+            const request = {
                 params: {eventId: eventDetail.id, authToken: getAuth() || undefined},
                 clientMode: CLIENT_MODE
-            }))
+            }
+            const [confirmed, pending] = await Promise.all([
+                getEventParticipants(request),
+                isEventOperator
+                    ? getEventParticipants({...request, params: {...request.params, status: 'pending'}})
+                    : []
+            ])
+            const entries = new Map([...pending, ...confirmed].map(participant => [participant.id, participant]))
+            setParticipants([...entries.values()])
         } catch (e) {
             console.error(e)
             setFailed(true)
         }
-    }, [eventDetail.id])
+    }, [eventDetail.id, isEventOperator])
 
     const loadWaitlist = useCallback(async () => {
         setWaitlistFailed(false)
         try {
-            setWaitlist(await getEventParticipants({
-                params: {eventId: eventDetail.id, authToken: getAuth() || undefined, status: 'waitlisted'},
-                clientMode: CLIENT_MODE
-            }))
+            const authToken = getAuth()
+            if (!authToken) throw new Error('Login required')
+            const request = {params: {eventId: eventDetail.id, authToken}, clientMode: CLIENT_MODE}
+            if (hasTicketWaitlist) {
+                setTicketWaitlist(await getTicketWaitlistRoster(request))
+            } else {
+                setWaitlist(await getEventParticipants({
+                    ...request, params: {...request.params, status: 'waitlisted'}
+                }))
+            }
         } catch {
             setWaitlistFailed(true)
         }
-    }, [eventDetail.id])
+    }, [eventDetail.id, hasTicketWaitlist])
 
     const loadOrders = useCallback(async () => {
         setOrdersFailed(false)
@@ -114,9 +133,10 @@ function ParticipantPanel({
         if (activeTab === 'orders' && orders === null) loadOrders()
     }, [activeTab, orders, loadOrders])
 
+    const waitlistCount = hasTicketWaitlist ? ticketWaitlist?.length : waitlist?.length
     useEffect(() => {
-        if (activeTab === 'waitlist' && waitlist === null) loadWaitlist()
-    }, [activeTab, waitlist, loadWaitlist])
+        if (activeTab === 'waitlist' && waitlistCount === undefined) loadWaitlist()
+    }, [activeTab, waitlistCount, loadWaitlist])
 
     // A segmented control rather than two standalone buttons: these are two
     // views of the same thing, and full-size buttons read as actions — on a
@@ -138,7 +158,7 @@ function ParticipantPanel({
             <div className="flex bg-gray-100 rounded-full p-1 w-full sm:w-fit">
                 {segment('participants', lang['Participants'], participants?.length)}
                 {showOrders && segment('orders', lang['Orders'], orders?.length)}
-                {showWaitlist && segment('waitlist', lang['Waitlist'], waitlist?.length)}
+                {showWaitlist && segment('waitlist', lang['Waitlist'], waitlistCount)}
             </div>
         </div>}
 
@@ -157,8 +177,10 @@ function ParticipantPanel({
                     canViewAllSubmissions={canViewAllSubmissions}
                     currProfile={currProfile}/>)
             : activeTab === 'waitlist'
-                ? (waitlist === null || waitlistFailed ? <ListSkeleton failed={waitlistFailed} onRetry={loadWaitlist} lang={lang}/>
-                    : waitlist.length === 0 ? <p className="py-6 text-sm text-gray-500">{lang['No one is on the waitlist.']}</p>
+                ? (waitlistCount === undefined || waitlistFailed ? <ListSkeleton failed={waitlistFailed} onRetry={loadWaitlist} lang={lang}/>
+                    : ticketWaitlist && hasTicketWaitlist
+                        ? <TicketWaitlistRoster eventDetail={eventDetail} entries={ticketWaitlist} lang={lang} onChanged={loadWaitlist}/>
+                    : !waitlist || waitlist.length === 0 ? <p className="py-6 text-sm text-gray-500">{lang['No one is on the waitlist.']}</p>
                     : <EventParticipantList lang={lang} eventDetail={eventDetail} participants={waitlist} rosterStatus="waitlisted"
                         onChanged={() => { void loadWaitlist(); void loadParticipants() }}
                         isEventOperator={isEventOperator} canViewAllSubmissions={canViewAllSubmissions}

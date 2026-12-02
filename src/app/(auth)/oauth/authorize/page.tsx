@@ -71,7 +71,7 @@ export default async function OauthAuthorizePage(
         </div>
     }
 
-    if (data.info.trusted && data.authToken) {
+    if ((data.info.trusted || data.info.consent_disabled) && data.authToken) {
         try {
             const result = await decideOauthAuthorization({
                 params: {query: data.query, decision: 'trusted', authToken: data.authToken},

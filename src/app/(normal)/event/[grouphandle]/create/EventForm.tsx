@@ -28,7 +28,7 @@ import RepeatForm, {
 } from "@/app/(normal)/event/[grouphandle]/create/RepeatForm"
 import TracksFilter from "@/components/client/TracksFilter"
 import TagsFilter from "@/components/client/TagsFilter"
-import { getOccupiedTimeEvent, Event, EventDraftType, EventKind, EventFormField } from "@sola/sdk"
+import { getEventBookingConflict, Event, EventDraftType, EventKind, EventFormField } from "@sola/sdk"
 import FormFieldsEditor, { FormFieldDraft } from "@/components/client/FormFieldsEditor"
 import { CLIENT_MODE } from "@/app/config"
 import { scrollToErrMsg } from "@/components/client/Subscription/uilts"
@@ -105,8 +105,9 @@ export default function EventForm({
 
   // errors
   const [timeError, setTimeError] = useState("")
-  const trackDayError = checkTrackSuitable(draft, data.tracks.find(t => t.id === draft.track_id), data.groupDetail.timezone)
-  const [occupiedEvent, setOccupiedEvent] = useState<Event | null>(null)
+  const selectedTrack = data.tracks.find(track => track.id === draft.track_id)
+  const trackDayError = checkTrackSuitable(draft, selectedTrack, data.groupDetail.timezone)
+  const [{event: occupiedEvent, conflict: occupied}, setBookingConflict] = useState<{event: Event | null, conflict: boolean}>({event: null, conflict: false})
   const [tagError, setTagError] = useState("")
   const [titleError, setTitleError] = useState("")
   const venueCapacity = data.venues.find((venue) => venue.id === draft.venue_id)?.capacity
@@ -155,7 +156,7 @@ export default function EventForm({
       setTimeError(lang[errorMsg as keyof Dictionary])
       const loading = showLoading()
       try {
-        const occupiedEvents = await getOccupiedTimeEvent({
+        const conflict = await getEventBookingConflict({
           params: {
             startTime: draft.start_time,
             endTime: draft.end_time,
@@ -167,7 +168,7 @@ export default function EventForm({
           clientMode: CLIENT_MODE,
         })
 
-        setOccupiedEvent(occupiedEvents)
+        setBookingConflict(conflict)
       } catch (e: unknown) {
         console.error(e)
       } finally {
@@ -204,7 +205,7 @@ export default function EventForm({
       !!venueCapacityError ||
       !!timeError ||
       !!tagError ||
-      !!occupiedEvent ||
+      occupied ||
       !!trackDayError ||
       (ticketCheckerRef.current.check && !ticketCheckerRef.current.check())
     ) {
@@ -347,6 +348,11 @@ export default function EventForm({
                       setDraft({ ...draft, track_id: trackIds?.[0] || null })
                     }}
                   />
+                  {selectedTrack?.is_private && (
+                    <p className="mt-2 text-xs text-gray-600">
+                      {lang["Only people with access from a valid group pass and group managers can view these events."]}
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -418,6 +424,9 @@ export default function EventForm({
                 <div className="text-red-400 mt-2 text-xs err-msg">
                   {trackDayError}
                 </div>
+              )}
+              {occupied && !occupiedEvent && (
+                <div className="text-red-400 mt-2 text-xs err-msg">{lang["This time is already booked"]}</div>
               )}
               {!!occupiedEvent && (
                 <div className="text-red-400 mt-2 text-xs err-msg">

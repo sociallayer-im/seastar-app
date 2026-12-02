@@ -28,6 +28,7 @@ import ClickToCopy from '@/components/client/ClickToCopy'
 import removeMarkdown from '@/utils/remove_markdown'
 import {groupPassDates} from "@/utils/groupPasses"
 import GrantGroupPasses from "./GrantGroupPasses"
+import ManagePrivateTrackPasses from "./ManagePrivateTrackPasses"
 import TicketList from '@/app/(normal)/event/detail/[eventid]/TicketList'
 import MyTicketList from '@/app/(normal)/event/detail/[eventid]/MyTicketList'
 import PaymentReturn from '@/app/(normal)/event/detail/[eventid]/PaymentReturn'
@@ -35,6 +36,7 @@ import JoinTicketEventBtn from '@/app/(normal)/event/detail/[eventid]/JoinTicket
 import CommentPanel from '@/components/client/CommentPanel'
 import { cache } from 'react'
 import EventParticipantTab from '@/app/(normal)/event/detail/[eventid]/EventParticipantTab'
+import EventHistory from './EventHistory'
 import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
 import VenueDetailBtn from '@/components/client/VenueDetailBtn'
 import { getLabelColor } from '@/utils/label_color'
@@ -360,6 +362,7 @@ export default async function EventDetail(
                                     eventDetail={eventDetail}
                                     lang={lang}
                                     currProfile={currProfile}
+                                    form={form}
                                     className="text-xs flex-1" />
                             </div>
                         }
@@ -422,8 +425,13 @@ export default async function EventDetail(
 
                         {isGroupTicketEvent && canGrantGroupPasses &&
                             tickets.some(ticket => ticket.ticket_type === 'group') &&
-                            <GrantGroupPasses groupId={groupDetail.id} lang={lang}
-                                tickets={tickets.filter(ticket => ticket.ticket_type === 'group')} />}
+                            <>
+                                <GrantGroupPasses groupId={groupDetail.id} lang={lang}
+                                    tickets={tickets.filter(ticket => ticket.ticket_type === 'group')} />
+                                <ManagePrivateTrackPasses groupId={groupDetail.id} lang={lang}
+                                    tickets={tickets.filter(ticket => ticket.ticket_type === 'group')}
+                                    tracks={groupDetail.tracks.filter(track => track.is_private)} />
+                            </>}
 
                         {!!eventDetail.current_group_passes?.length &&
                             <section className="mt-3">
@@ -779,7 +787,13 @@ export default async function EventDetail(
                                 paymentPending={currProfilePaymentPending}
                                 pendingOrders={pendingOrders}
                                 groupPassDenied={groupPassDenied}
+                                form={form}
                                 isGroupTicketEvent={isGroupTicketEvent} />
+                        }] : []),
+                        ...(eventDetail.activity_history_categories?.length ? [{
+                            key: 'history' as const,
+                            label: lang['Activity history'],
+                            panel: <EventHistory eventId={eventDetail.id} lang={lang} allowedCategories={eventDetail.activity_history_categories}/>
                         }] : []),
                         ...(showParticipants ? [{
                             key: 'participants' as const,

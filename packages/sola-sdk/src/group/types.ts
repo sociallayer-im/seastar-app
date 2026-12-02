@@ -20,6 +20,8 @@ export interface GroupDetail extends Group {
     start_date: string | null
     end_date: string | null
     active: boolean
+    home_banner?: string | null
+    home_banner_link?: string | null
     banner_image_url: string | null
     banner_link_url: string | null
     banner_text: string | null

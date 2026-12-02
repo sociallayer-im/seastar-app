@@ -61,7 +61,16 @@ export interface EventWithJoinStatus extends Event {
 }
 
 /** EventBlueprint :extended — GET /events/:id. */
+export interface TicketWaitlistEntry {
+    ticket_id: string
+    status: 'waiting' | 'offered'
+}
+
 export interface EventDetail extends Event {
+    ticket_waitlist?: {
+        ticket_ids: string[]
+        current_entry: TicketWaitlistEntry | null
+    }
     requirement_tags?: string[] | null
     waitlist_enabled?: boolean
     registration_full?: boolean
@@ -76,6 +85,7 @@ export interface EventDetail extends Event {
     current_participant?: Participant | null
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
+    activity_history_categories?: string[] | null
     current_group_passes?: Ticket[]
     tickets: Ticket[] | null
 }
@@ -99,6 +109,7 @@ export interface Ticket {
     end_date: string | null,
     days_allowed: string[] | null,
     tracks_allowed: string[] | null,
+    private_track_ids?: string[],
     created_at: string,
     /** Only meaningful when ticket_type is "membership_card" — how long a
      *  purchase grants/extends Member status for. Ignored otherwise. */

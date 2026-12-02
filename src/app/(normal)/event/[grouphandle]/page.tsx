@@ -6,13 +6,13 @@ import GroupEventHomeData, {
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {redirect} from 'next/navigation'
-import {selectLang} from '@/app/actions'
+import {getServerSideAuth, selectLang} from '@/app/actions'
 import {displayProfileName} from '@/utils'
 import {cache} from 'react'
 
 const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
     return await getGroupDetailByName({
-        params: {groupName: handle!},
+        params: {groupName: handle!, authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
     })
 })

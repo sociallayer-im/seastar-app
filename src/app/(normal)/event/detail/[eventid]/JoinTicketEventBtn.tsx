@@ -1,6 +1,6 @@
 'use client'
 
-import {EventDetail, ProfileDetail} from '@sola/sdk'
+import {EventDetail, EventForm, ProfileDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import useModal from '@/components/client/Modal/useModal'
@@ -27,18 +27,27 @@ import {goToEventTab} from '@/app/(normal)/event/detail/[eventid]/EventTabs'
  * sign-in button in place of the price, which explains what to do next better
  * than a button that ignores the click.
  */
-export default function JoinTicketEventBtn({eventDetail, lang, currProfile, className}: {
+export default function JoinTicketEventBtn({eventDetail, lang, currProfile, className, form}: {
     eventDetail: EventDetail
     lang: Dictionary
     currProfile?: ProfileDetail | null
     className?: string
+    form?: EventForm | null
 }) {
     const {openModal} = useModal()
     const heldPassIds = new Set(eventDetail.current_group_passes?.map(pass => pass.id))
-    const tickets = (eventDetail.tickets ?? []).filter(ticket => !heldPassIds.has(ticket.id))
+    const tickets = (eventDetail.tickets ?? []).filter(ticket =>
+        (ticket.ticket_type !== 'group' || ticket.status === 'normal') && !heldPassIds.has(ticket.id))
+
+    const entry = eventDetail.ticket_waitlist?.current_entry
+    const ticket = tickets.length === 1 ? tickets[0] : undefined
+    const waitlist = eventDetail.ticket_waitlist
+    const joinWaitlist = ticket && waitlist?.ticket_ids.includes(ticket.id) && ticket.status === 'normal' &&
+        (!ticket.end_time || new Date(ticket.end_time).getTime() > Date.now()) &&
+        (eventDetail.registration_full || (ticket.quantity != null && ticket.quantity <= 0))
 
     const onClick = () => {
-        if (tickets.length !== 1) {
+        if (tickets.length !== 1 || entry) {
             // Same page — switch the tab and scroll to it rather than
             // navigating to a URL that differs only by a query parameter.
             goToEventTab('tickets')
@@ -51,6 +60,7 @@ export default function JoinTicketEventBtn({eventDetail, lang, currProfile, clas
                 ticket={tickets[0]}
                 lang={lang}
                 currProfile={currProfile}
+                form={form}
                 close={close!}
             />,
             clickOutsideToClose: true
@@ -60,6 +70,6 @@ export default function JoinTicketEventBtn({eventDetail, lang, currProfile, clas
     if (!tickets.length) return null
 
     return <Button variant={'special'} className={className} onClick={onClick}>
-        {lang['Join Event(RSVP)']}
+        {lang[entry ? 'Tickets' : joinWaitlist ? 'Join waitlist' : 'Join Event(RSVP)']}
     </Button>
 }

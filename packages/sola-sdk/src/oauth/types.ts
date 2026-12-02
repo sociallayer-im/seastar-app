@@ -31,6 +31,7 @@ export interface OauthAuthorizeInfo {
     has_sensitive_scope: boolean
     previously_granted: string[]
     can_skip_consent: boolean
+    consent_disabled?: boolean
 }
 
 /** POST /oauth/authorize — the frontend performs the navigation, not the API. */

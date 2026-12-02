@@ -10,7 +10,7 @@ import {Dictionary} from '@/lang'
 import {formatOrderAmount, getAuth} from '@/utils'
 
 export default function SelfServiceTicketCancellation({order, title, lang}: {
-    order: TicketItem
+    order: Pick<TicketItem, "id" | "self_service_cancellation">
     title: string
     lang: Dictionary
 }) {

@@ -150,8 +150,25 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         }
     }
 
+    const homeBanner = groupDetail.home_banner?.trim()
+    const homeBannerLink = groupDetail.home_banner_link
+    const bannerImage = homeBanner && <img
+        className="block h-16 w-full rounded-lg object-cover sm:h-24 md:h-28"
+        src={cfImage(homeBanner, {width: 1200})}
+        alt=""
+    />
+
     return <div style={{ background: '#fff url(/images/event_home_bg.png) top center repeat-x' }}>
-        <div className="page-width min-h-svh sm:pt-8 pt-3 flex-col flex md:flex-row">
+        {homeBanner &&
+            <div className="page-width pt-3 sm:pt-4">
+                {homeBannerLink && /^https?:\/\//i.test(homeBannerLink)
+                    ? <a className="block rounded-lg" href={homeBannerLink} aria-label={lang['Open group home banner link']}>
+                        {bannerImage}
+                    </a>
+                    : bannerImage}
+            </div>
+        }
+        <div className={`page-width min-h-svh pt-3 flex-col flex md:flex-row ${homeBanner ? '' : 'sm:pt-8'}`}>
             <div className={`min-w-0 flex-1 order-2 md:order-1 ${isProjectDetail ? '' : 'md:max-w-[648px]'}`}>
                 {(showDiscussion || showPoll || showHackathon || showProjects) &&
                     <div className="flex-row-item-center gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 mb-3">

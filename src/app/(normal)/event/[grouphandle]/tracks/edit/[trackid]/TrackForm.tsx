@@ -148,7 +148,7 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
                     <div>
                         <div className="text-sm font-semibold">Private</div>
                         <div className="text-gray-500 text-xs font-normal">
-                            {lang['Only program members or group managers can view events in the program.']}
+                            {lang['Only people with access from a valid group pass and group managers can view these events.']}
                         </div>
                     </div>
                     {draft.is_private

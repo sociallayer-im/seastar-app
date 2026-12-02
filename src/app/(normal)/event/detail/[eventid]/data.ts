@@ -32,6 +32,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     // event, and the detail page keeps it behind a tab that fetches its own
     // data (EventParticipantTab). `current_participant` comes back either way,
     // which is all this function needs to decide the RSVP state.
+    const authToken = await getServerSideAuth()
     const [currProfile, eventDetail] = await Promise.all([
         getCurrProfile(),
         (async () => {
@@ -39,7 +40,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
                 return await getEventDetailById({
                     params: {
                         eventId: eventid,
-                        authToken: await getServerSideAuth(),
+                        authToken,
                         includeParticipants: false
                     },
                     clientMode: CLIENT_MODE
@@ -67,23 +68,22 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     // independent reads — one round trip instead of four.
     const [groupDetail, recurring, form, ticketState] = await Promise.all([
         getGroupDetailByName({
-            params: {groupName: eventDetail.group.name},
+            params: {groupName: eventDetail.group.name, authToken},
             clientMode: CLIENT_MODE
         }),
         eventDetail.recurring_id
-            ? getRecurringById({params: {recurringId: eventDetail.recurring_id}, clientMode: CLIENT_MODE})
+            ? getRecurringById({params: {recurringId: eventDetail.recurring_id, authToken}, clientMode: CLIENT_MODE})
             : Promise.resolve(null as Recurring | null),
         eventDetail.form_id
-            ? getEventForm({params: {eventId: eventDetail.id}, clientMode: CLIENT_MODE})
+            ? getEventForm({params: {eventId: eventDetail.id, authToken}, clientMode: CLIENT_MODE})
             : Promise.resolve(null),
         (async () => {
             const ticketsPurchased: Ticket[] = []
             let ownOrders: TicketItem[] = []
             if (currProfile && eventDetail.tickets?.length) {
-                const token = await getServerSideAuth()
-                if (token) {
+                if (authToken) {
                     ownOrders = await getOwnEventTicketItems({
-                        params: {profileName: currProfile.name, eventId: eventDetail.id, authToken: token},
+                        params: {profileName: currProfile.name, eventId: eventDetail.id, authToken},
                         clientMode: CLIENT_MODE
                     }).catch(() => [])
                 }

@@ -12,8 +12,8 @@ import {CLIENT_MODE} from '@/app/config'
 import ScheduleWeekView from "./ScheduleWeekView"
 import { headers } from "next/headers"
 
-const cachedGetGroupDetailByHandle = cache((handle: string) => {
-    return getGroupDetailByName({params: {groupName: handle}, clientMode: CLIENT_MODE})
+const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
+    return getGroupDetailByName({params: {groupName: handle, authToken: await getServerSideAuth()}, clientMode: CLIENT_MODE})
 })
 
 export async function generateMetadata(

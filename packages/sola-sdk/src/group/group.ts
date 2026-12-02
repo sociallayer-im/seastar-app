@@ -77,6 +77,8 @@ export const updateGroup = async ({params: {group, authToken}, clientMode}: Sola
                 image_url: group.image_url,
                 logo_url: group.logo_url,
                 parent_id: group.parent_id,
+                home_banner: group.home_banner,
+                home_banner_link: group.home_banner_link,
                 banner_image_url: group.banner_image_url,
                 banner_link_url: group.banner_link_url,
                 banner_text: group.banner_text,

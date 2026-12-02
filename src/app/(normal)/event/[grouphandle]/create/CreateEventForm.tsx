@@ -71,7 +71,7 @@ export default function CreateEventForm(props: { lang: Dictionary, data: CreateE
             })
 
             const events = await getEventByRecurringId({
-                params: {recurringId: recurring.id},
+                params: {recurringId: recurring.id, authToken},
                 clientMode: CLIENT_MODE
             })
 

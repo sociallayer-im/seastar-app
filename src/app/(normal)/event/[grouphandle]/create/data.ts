@@ -126,7 +126,7 @@ export async function filterVenuesForProfile(
   const myTrackIds = new Set<string>()
   if (currProfile && restrictedTrackIds.length) {
     const details = await Promise.all(restrictedTrackIds.map(trackId =>
-      getTrackDetailById({ params: { trackId }, clientMode: CLIENT_MODE }).catch(() => null)
+      getTrackDetailById({ params: { trackId, authToken }, clientMode: CLIENT_MODE }).catch(() => null)
     ))
     details.forEach(track => {
       if (track?.track_roles?.some(role => role.user.id === currProfile.id)) {
@@ -150,8 +150,9 @@ export default async function CreateEventPageData({
     redirect("/")
   }
 
+  const authToken = await getServerSideAuth()
   const groupDetail = await getGroupDetailByName({
-    params: { groupName: params.grouphandle },
+    params: { groupName: params.grouphandle, authToken },
     clientMode: CLIENT_MODE,
   })
 
@@ -171,7 +172,7 @@ export default async function CreateEventPageData({
     ...availableGroupHost,
   ]
 
-  const availableVenues = await filterVenuesForProfile(groupDetail, currProfile, isOwner || isManager, await getServerSideAuth())
+  const availableVenues = await filterVenuesForProfile(groupDetail, currProfile, isOwner || isManager, authToken)
 
   return {
     currProfile,

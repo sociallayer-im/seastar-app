@@ -1,6 +1,6 @@
 import {SolaSdkFunctionParams} from '../types'
-import {request} from '../request'
-import {Coupon, DiscountType, Participant, Ticket, TicketItem} from './types'
+import {request, requestAllPages} from '../request'
+import {Coupon, DiscountType, Participant, Ticket, TicketItem, TicketWaitlistEntry} from './types'
 import {Profile} from '../profile/types'
 
 export interface TicketPayment {
@@ -35,6 +35,36 @@ export const createTicketPayment = async ({params, clientMode}: SolaSdkFunctionP
         ticketItem: data.ticket_item
     }
 }
+
+type TicketWaitlistParams = Pick<TicketPayment, 'authToken' | 'eventId' | 'ticketId'>
+
+export const joinTicketWaitlist = ({params, clientMode}: SolaSdkFunctionParams<TicketWaitlistParams>) =>
+    request<TicketWaitlistEntry>(`/events/${params.eventId}/tickets/${params.ticketId}/waitlist`, {
+        method: 'POST', authToken: params.authToken, clientMode
+    })
+
+export const leaveTicketWaitlist = ({params, clientMode}: SolaSdkFunctionParams<TicketWaitlistParams>) =>
+    request<void>(`/events/${params.eventId}/tickets/${params.ticketId}/waitlist`, {
+        method: 'DELETE', authToken: params.authToken, clientMode
+    })
+
+export interface TicketWaitlistRosterEntry extends TicketWaitlistEntry {
+    id: string
+    notification_sent_at?: string | null
+    user: Profile
+}
+
+export const getTicketWaitlistRoster = ({params, clientMode}: SolaSdkFunctionParams<
+    Pick<TicketWaitlistParams, 'authToken' | 'eventId'>
+>) => requestAllPages<TicketWaitlistRosterEntry>(`/events/${params.eventId}/ticket_waitlist`, {
+    authToken: params.authToken, clientMode, noCache: true
+})
+
+export const removeTicketWaitlistEntry = ({params, clientMode}: SolaSdkFunctionParams<
+    Pick<TicketWaitlistParams, 'authToken' | 'eventId'> & {entryId: string}
+>) => request<void>(`/events/${params.eventId}/ticket_waitlist/${params.entryId}`, {
+    method: 'DELETE', authToken: params.authToken, clientMode
+})
 
 /** Report an on-chain payment's txhash for verification. */
 export const submitPaymentTxHash = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -343,10 +373,12 @@ export const validateCoupon = async ({params, clientMode}: SolaSdkFunctionParams
     coupon: string,
     eventId: string,
     price: number,
-    methodId: string
+    methodId: string,
+    authToken?: string
 }>) => {
     const check = await request<{ coupon: Coupon | null }>('/tickets/check_coupon', {
         params: {code: params.coupon, event_id: params.eventId},
+        authToken: params.authToken,
         clientMode,
         noCache: true
     })
@@ -357,6 +389,7 @@ export const validateCoupon = async ({params, clientMode}: SolaSdkFunctionParams
 
     const priced = await request<{ coupon_id: string, amount: number }>('/tickets/coupon_price', {
         params: {code: params.coupon, amount: params.price, payment_method_id: params.methodId},
+        authToken: params.authToken,
         clientMode,
         noCache: true
     })
@@ -426,3 +459,43 @@ export const cancelOwnEventTicket = ({params, clientMode}: SolaSdkFunctionParams
         clientMode
     }
 )
+
+export interface GroupPassTrackItem {
+    ticket_item_id: string
+    ticket_id: string
+    title: string | null
+    private_track_ids: string[]
+}
+
+type GroupPassTrackContext = {groupId: string, authToken: string}
+
+export const lookupGroupPassTrackItems = ({params, clientMode}: SolaSdkFunctionParams<
+    GroupPassTrackContext & {emails: string[]}
+>) => request<{recipients: {email: string, passes: GroupPassTrackItem[]}[]}>(
+    `/groups/${encodeURIComponent(params.groupId)}/group_pass_tracks/lookup`, {
+        method: 'POST', authToken: params.authToken, clientMode, body: {emails: params.emails}
+    }
+)
+
+export const updateGroupPassTracks = ({params, clientMode}: SolaSdkFunctionParams<
+    GroupPassTrackContext & {trackId: string, ticketItemIds: string[], operation: 'grant' | 'revoke'}
+>) => request<{passes: (GroupPassTrackItem & {changed: boolean})[]}>(
+    `/groups/${encodeURIComponent(params.groupId)}/group_pass_tracks`, {
+        method: 'PATCH', authToken: params.authToken, clientMode,
+        body: {track_id: params.trackId, ticket_item_ids: params.ticketItemIds, operation: params.operation}
+    }
+)
+
+export const configureGroupPassTracks = ({params, clientMode}: SolaSdkFunctionParams<
+    GroupPassTrackContext & {ticketId: string, privateTrackIds: string[], importOnly?: true}
+>) => request<{ticket_id: string, private_track_ids: string[], status: string}>(
+    `/groups/${encodeURIComponent(params.groupId)}/group_pass_tracks/tickets/${encodeURIComponent(params.ticketId)}`, {
+        method: 'PATCH', authToken: params.authToken, clientMode,
+        body: {private_track_ids: params.privateTrackIds, import_only: params.importOnly}
+    }
+)
+
+export const getMyRestrictedEventOrders = ({params, clientMode}: SolaSdkFunctionParams<{authToken: string}>) =>
+    request<Pick<TicketItem, 'id' | 'self_service_cancellation'>[]>('/tickets/my_restricted_orders', {
+        authToken: params.authToken, clientMode, noCache: true
+    })

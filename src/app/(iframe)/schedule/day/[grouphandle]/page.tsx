@@ -1,3 +1,4 @@
+import {getServerSideAuth} from '@/app/actions'
 import {calculateGridPosition} from "./data"
 import {redirect} from 'next/navigation'
 import {getHourLabel} from "@/app/(iframe)/schedule/day/[grouphandle]/data"
@@ -18,8 +19,8 @@ import {cache} from 'react'
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 
-const cachedGetGroupDetailByHandle = cache((handle: string) => {
-    return getGroupDetailByName({params: {groupName: handle}, clientMode: CLIENT_MODE})
+const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
+    return getGroupDetailByName({params: {groupName: handle, authToken: await getServerSideAuth()}, clientMode: CLIENT_MODE})
 })
 
 export async function generateMetadata(

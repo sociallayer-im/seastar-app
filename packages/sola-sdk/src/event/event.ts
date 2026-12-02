@@ -120,7 +120,7 @@ export const getEventDetailById = async ({params: {eventId, authToken, includePa
 export const getEventParticipants = async ({params: {eventId, authToken, status, includeEmail}, clientMode}: SolaSdkFunctionParams<{
     eventId: string
     authToken?: string
-    status?: 'waitlisted'
+    status?: 'pending' | 'waitlisted'
     includeEmail?: boolean
 }>) => {
     return await requestAllPages<Participant>(`/events/${eventId}/participants`, {
@@ -695,19 +695,22 @@ export type GetOccupiedTimeEventProps = {
     authToken?: string
 }
 
-export const getOccupiedTimeEvent = async ({
+export const getEventBookingConflict = async ({
     params: {startTime, endTime, venueId, excludeEventId, authToken},
     clientMode
 }: SolaSdkFunctionParams<GetOccupiedTimeEventProps>) => {
-    if (!venueId) return null
-    const data = await request<{ event: Event | null }>(`/venues/${venueId}/conflict`, {
+    if (!venueId) return {event: null, conflict: false}
+    const data = await request<{ event: Event | null, conflict?: boolean }>(`/venues/${venueId}/conflict`, {
         params: {start_time: startTime, end_time: endTime, exclude_event_id: excludeEventId},
         clientMode,
         authToken,
         noCache: true
     })
-    return data.event
+    return {event: data.event, conflict: data.conflict ?? !!data.event}
 }
+
+export const getOccupiedTimeEvent = async (options: SolaSdkFunctionParams<GetOccupiedTimeEventProps>) =>
+    (await getEventBookingConflict(options)).event
 
 // --- participant management ---
 
@@ -794,16 +797,18 @@ export const createRecurringEvent = async ({params, clientMode}: SolaSdkFunction
     })
 }
 
-export const getRecurringById = async ({params: {recurringId}, clientMode}: SolaSdkFunctionParams<{
+export const getRecurringById = async ({params: {recurringId, authToken}, clientMode}: SolaSdkFunctionParams<{
     recurringId: string
+    authToken?: string
 }>) => {
-    return await requestOrNull<Recurring>(`/recurring/${recurringId}`, {clientMode, noCache: true})
+    return await requestOrNull<Recurring>(`/recurring/${recurringId}`, {clientMode, authToken, noCache: true})
 }
 
-export const getEventByRecurringId = async ({params: {recurringId}, clientMode}: SolaSdkFunctionParams<{
+export const getEventByRecurringId = async ({params: {recurringId, authToken}, clientMode}: SolaSdkFunctionParams<{
     recurringId: string
+    authToken?: string
 }>) => {
-    const recurring = await getRecurringById({params: {recurringId}, clientMode})
+    const recurring = await getRecurringById({params: {recurringId, authToken}, clientMode})
     return (recurring?.events || [])
         .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
 }

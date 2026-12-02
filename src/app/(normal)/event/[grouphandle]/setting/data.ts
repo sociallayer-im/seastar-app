@@ -2,7 +2,7 @@ import {redirect} from "next/navigation"
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
-import {getCurrProfile} from '@/app/actions'
+import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 
 export interface GroupEventSettingDataParams {
     grouphandle: string
@@ -14,7 +14,7 @@ export interface GroupEventSettingDataProps {
 
 export default async function GroupEventSettingData(props: GroupEventSettingDataProps) {
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: props.params.grouphandle},
+        params: {groupName: props.params.grouphandle, authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
     })
 

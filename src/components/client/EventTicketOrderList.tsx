@@ -40,6 +40,8 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 // rather than vanishing from the timeline.
 const ACTIVITY_LABEL: Record<string, string> = {
     event_cancellation_payment_check: 'Cancellation payment checked',
+    private_track_payment_closure: 'Payment checked after private track access was removed',
+    payment_received_without_private_track_access: 'Payment received without private track access — refund required',
     payment_received_after_event_cancellation: 'Payment received during cancellation — refund required',
     order_placed: 'Order placed',
     prepay_created: 'Payment started',

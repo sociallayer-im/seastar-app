@@ -3,6 +3,7 @@ import {
     Ticket,
     TicketItem,
     EventDetail,
+    EventForm,
     BadgeClassDetail,
     checkBadgeOwnership,
     cancelUnpaidItem,
@@ -12,6 +13,7 @@ import {
     getBadgeClassDetailByBadgeClassId,
     getGroupDetailById,
     getProfileGroup,
+    joinTicketWaitlist,
     getPurchasedTicketItemsByProfileNameAndEventId,
     Group,
     SolaApiError,
@@ -39,17 +41,19 @@ import useModal from '@/components/client/Modal/useModal'
 import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Switch} from '@/components/shadcn/Switch'
+import FormFieldsInput, {FormValues, validateFormValues} from '@/components/client/FormFieldsInput'
 
 export interface DialogTicketProps {
     ticket: Ticket
     existingOrder?: TicketItem
+    form?: EventForm | null
     lang: Dictionary
     eventDetail: EventDetail
     currProfile?: ProfileDetail | null
     close: () => void
 }
 
-export default function DialogTicket({ticket, lang, currProfile, close, eventDetail, existingOrder}: DialogTicketProps) {
+export default function DialogTicket({ticket, lang, currProfile, close, eventDetail, existingOrder, form}: DialogTicketProps) {
     // Payment for this ticket is only accepted once a manager approves the
     // registration (soon rejects checkout_session/wechat_prepay/verify_payment
     // while the participant is still "pending") — surfaced here so a buyer
@@ -58,6 +62,9 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const [paymentError, setPaymentError] = useState<string>('')
+    const [availabilityChanged, setAvailabilityChanged] = useState<boolean | null>(null)
+    const [formValues, setFormValues] = useState<FormValues>({})
+    const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
     const [badgeCollected, setBadgeCollected] = useState<boolean>(false)
     const [checkingBadgeCollected, setCheckingCheckBadgeCollected] = useState<boolean>(false)
@@ -97,8 +104,8 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
      * once polling finished. In the in-app browser that reads as the page
      * flickering twice at the exact moment a buyer most wants reassurance.
      */
-    const settleInPlace = () => {
-        toast({description: lang['Purchase Successful'], variant: 'success'})
+    const settleInPlace = (message = lang['Purchase Successful']) => {
+        toast({description: message, variant: 'success'})
         router.refresh()
         setTimeout(() => close(), 1200)
     }
@@ -210,10 +217,14 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         })()
     }, [ticket.check_group_ids, currProfile])
 
-    const soldOut = ticket.quantity === 0
+    const waitlist = eventDetail.ticket_waitlist
+    const waitlistSupported = !!waitlist?.ticket_ids.includes(ticket.id)
+    const activeEntry = waitlist?.current_entry
+    const soldOut = availabilityChanged ?? ((ticket.quantity != null && ticket.quantity <= 0) || !!eventDetail.registration_full)
 
-    const stopSelling = ticket.status !== 'normal' ||
-        (!!ticket.end_time && new Date(ticket.end_time).getTime() < Date.now())
+    const stopSelling = ![undefined, null, 'published'].includes(eventDetail.status) || ticket.status !== 'normal' ||
+        (!!eventDetail.end_time && new Date(eventDetail.end_time).getTime() <= Date.now()) ||
+        (!!ticket.end_time && new Date(ticket.end_time).getTime() <= Date.now())
 
     const paymentTypes = useMemo(() => {
         if (!ticket.payment_methods) return []
@@ -276,28 +287,70 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         })
     }, [selectedPaymentType, selectedToken, ticket.payment_methods])
 
+    const collectAnswers = () => {
+        if (!form) return []
+        const errors = validateFormValues(form.fields, formValues, lang)
+        setFormErrors(errors)
+        if (Object.keys(errors).length) return null
+        return form.fields.map(field => ({field_id: field.id, value: formValues[field.id] || ''}))
+    }
+
+    const showCheckoutError = (error: unknown, fallback: string) => {
+        if (error instanceof SolaApiError) {
+            if (error.code === 'TICKET_WAITLIST_AVAILABLE') {
+                setAvailabilityChanged(true)
+                setPaymentError('')
+                return
+            }
+        }
+        setPaymentError(error instanceof Error ? error.message : fallback)
+    }
+
+    const joinWaitlist = async () => {
+        const authToken = getAuth()
+        if (!authToken) return
+        setBuying(true)
+        setPaymentError('')
+        try {
+            await joinTicketWaitlist({
+                params: {eventId: eventDetail.id, ticketId: ticket.id, authToken},
+                clientMode: CLIENT_MODE
+            })
+            settleInPlace(lang['Joined the waitlist'])
+        } catch (error) {
+            if (error instanceof SolaApiError && error.code === 'TICKET_AVAILABLE') {
+                setAvailabilityChanged(false)
+            }
+            showCheckoutError(error, lang['Failed to join ticket waitlist'])
+        } finally {
+            setBuying(false)
+        }
+    }
+
     const handlePurchaseForFree = async () => {
         if (!currProfile) return
+        const answers = collectAnswers()
+        if (!answers) return
         setPaymentError('')
 
         const loading = showLoading()
         setBuying(true)
         try {
             const authToken = getAuth()
-            const res = await createTicketPayment({
+            const {participant} = await createTicketPayment({
                 params: {
                     eventId: eventDetail.id,
                     authToken: authToken!,
                     ticketId: ticket.id,
+                    answers,
                 },
                 clientMode: CLIENT_MODE
             })
 
-            settleInPlace()
+            settleInPlace(participant.status === 'pending' ? lang['Application submitted, pending approval'] : undefined)
         } catch (e: unknown) {
-            console.error(e)
             setBuying(false)
-            setPaymentError(e instanceof Error ? e.message : 'Failed to purchase')
+            showCheckoutError(e, 'Failed to purchase')
         } finally {
             closeModal(loading)
         }
@@ -314,6 +367,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
             const authToken = getAuth()
             const {coupon, price} = await validateCoupon({
                 params: {
+                    authToken: getAuth(),
                     coupon: promoCode,
                     eventId: eventDetail.id,
                     price: selectedMethod!.price!,
@@ -559,12 +613,14 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
 
     const handlePay = async () => {
         if (!currProfile || !selectedMethod) return
+        const answers = collectAnswers()
+        if (!answers) return
         // Checked BEFORE the order is created, which is the whole point: this
         // used to be discovered inside payWithWechat, by which time an order
         // already existed, holding a ticket unit and blocking any retry for
         // the 35 minutes it took the sweeper to expire it. A buyer on a laptop
         // could not buy, and could not stop not-buying either.
-        if (selectedPaymentType?.chain === 'wechat' && !wechatPayReady) {
+        if (!needsApproval && selectedPaymentType?.chain === 'wechat' && !wechatPayReady) {
             setPaymentError(lang['Open in WeChat to pay'])
             return
         }
@@ -573,17 +629,23 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         setBuying(true)
         try {
             const authToken = getAuth()
-            const {ticketItem} = await createTicketPayment({
+            const {participant, ticketItem} = await createTicketPayment({
                 params: {
                     eventId: eventDetail.id,
                     authToken: authToken!,
                     ticketId: ticket.id,
                     paymentMethodId: selectedMethod.id,
                     coupon: validPromoCode,
-                    chain: selectedPaymentType?.chain
+                    chain: selectedPaymentType?.chain,
+                    answers
                 },
                 clientMode: CLIENT_MODE
             })
+            if (participant.status === 'pending') {
+                closeModal(loading)
+                settleInPlace(lang['Application submitted, pending approval'])
+                return
+            }
             setPendingTicketItem(ticketItem)
 
             // A 100% coupon can make any fiat order free-and-confirmed with
@@ -621,7 +683,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
             await handleEVMPayment(ticketItem)
         } catch (e: unknown) {
             console.error(e)
-            setPaymentError(e instanceof Error ? e.message : 'Failed to initiate payment')
+            showCheckoutError(e, 'Failed to initiate payment')
             setBuying(false)
             closeModal(loading)
         }
@@ -853,6 +915,16 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
             </div>
         }
 
+        {!!currProfile && !soldOut && !stopSelling && !!form?.fields.length &&
+            <div className="my-3 border-t pt-3">
+                <h3 className="mb-3 font-semibold">{lang['Application Form']}</h3>
+                <FormFieldsInput fields={form.fields} values={formValues} errors={formErrors} lang={lang}
+                                 onChange={(id, value) => {
+                                     setFormValues(previous => ({...previous, [id]: value}))
+                                     setFormErrors(previous => ({...previous, [id]: ''}))
+                                 }}/>
+            </div>}
+
         {!currProfile && <Button
             onClick={clientToSignIn}
             variant={'special'} className="text-sm w-full">{lang['Sign In']}</Button>
@@ -878,9 +950,9 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         {!!ticket.payment_methods?.length && !!currProfile && !soldOut && !stopSelling && !pendingTicketItem && !confirming &&
             <Button variant={'special'}
                     disabled={!badgeCollected || !memberEligible || checkingBadgeCollected || buying || !selectedMethod
-                        || (selectedPaymentType?.chain === 'wechat' && !wechatPayReady)}
+                        || (!needsApproval && selectedPaymentType?.chain === 'wechat' && !wechatPayReady)}
                     onClick={handlePay}
-                    className="text-sm w-full">{lang['Pay']}</Button>
+                    className="text-sm w-full">{lang[needsApproval ? 'Submit Application' : 'Pay']}</Button>
         }
 
         {!!pendingTicketItem && paymentStep !== 'done' && (
@@ -901,7 +973,16 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
             </div>
         )}
 
-        {soldOut &&
+        {soldOut && !stopSelling && waitlistSupported && !!currProfile && !activeEntry &&
+            <Button variant={'special'} disabled={!badgeCollected || !memberEligible || checkingBadgeCollected || buying}
+                    onClick={joinWaitlist} className="text-sm w-full">{lang['Join waitlist']}</Button>}
+
+        {soldOut && !stopSelling && waitlistSupported && activeEntry &&
+            <p className="text-sm">{lang[activeEntry.ticket_id === ticket.id
+                ? 'You are on the waitlist. We will notify you if a spot opens.'
+                : 'Leave your current ticket waitlist before joining another.']}</p>}
+
+        {soldOut && !stopSelling && !waitlistSupported &&
             <Button variant={'secondary'}
                     disabled
                     className="text-sm w-full">{lang['Sold Out']}</Button>

@@ -87,7 +87,7 @@ export default async function EditEventData({
   }
 
   const groupDetail = await getGroupDetailByName({
-    params: { groupName: eventDetail.group!.name },
+    params: { groupName: eventDetail.group!.name, authToken },
     clientMode: CLIENT_MODE,
   })
   if (!groupDetail) {
@@ -108,7 +108,7 @@ export default async function EditEventData({
       : Promise.resolve([]),
     eventDetail.recurring_id
       ? getRecurringById({
-          params: { recurringId: eventDetail.recurring_id },
+          params: { recurringId: eventDetail.recurring_id, authToken },
           clientMode: CLIENT_MODE,
         })
       : Promise.resolve(null as Recurring | null),

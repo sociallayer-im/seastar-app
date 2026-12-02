@@ -1,6 +1,6 @@
 'use client'
 
-import {EventDetail, ProfileDetail, Ticket, TicketItem, SolaApiError, createStripeCheckoutSession, createWechatPrepay} from '@sola/sdk'
+import {EventDetail, EventForm, ProfileDetail, Ticket, TicketItem, SolaApiError, createStripeCheckoutSession, createWechatPrepay, leaveTicketWaitlist} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {groupPassDates} from "@/utils/groupPasses"
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
@@ -8,6 +8,7 @@ import {Button} from '@/components/shadcn/Button'
 import {CLIENT_MODE} from '@/app/config'
 import {invokeWechatPay, isMobileWechatBrowser} from '@/utils/wechat_pay'
 import {useState} from 'react'
+import {useRouter} from 'next/navigation'
 import NoData from '@/components/NoData'
 import {getAuth, displayTicketPrice, getPaymentMethodChainIcons} from '@/utils'
 import useModal from '@/components/client/Modal/useModal'
@@ -16,7 +17,7 @@ import dynamic from 'next/dynamic'
 // DialogTicket (viem payment path) only loads when the dialog is opened
 const DialogTicket = dynamic(() => import('@/components/client/DialogTicket'))
 
-export default function TicketList({eventDetail, lang, currProfile, attended, paymentPending, pendingOrders = [], groupPassDenied, isGroupTicketEvent}: {
+export default function TicketList({eventDetail, lang, currProfile, attended, paymentPending, pendingOrders = [], groupPassDenied, isGroupTicketEvent, form}: {
     eventDetail: EventDetail,
     lang: Dictionary,
     currProfile?: null | ProfileDetail,
@@ -27,13 +28,35 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
     pendingOrders?: TicketItem[]
     groupPassDenied?: boolean
     isGroupTicketEvent?: boolean
+    form?: EventForm | null
 }) {
 
     const {openModal} = useModal()
+    const router = useRouter()
+    const [leaving, setLeaving] = useState(false)
+    const waitlistEntry = eventDetail.ticket_waitlist?.current_entry
     const [resuming, setResuming] = useState<string | null>(null)
     const [error, setError] = useState<{id: string, message: string} | null>(null)
     const cancellationStarted = ['cancelling', 'cancelled'].includes(eventDetail.status || '')
     const locked = cancellationStarted || attended || paymentPending || pendingOrders.length > 0 || groupPassDenied
+
+    const leaveWaitlist = async (ticketId: string) => {
+        const authToken = getAuth()
+        if (!authToken || leaving) return
+        setLeaving(true)
+        setError(null)
+        try {
+            await leaveTicketWaitlist({
+                params: {authToken, eventId: eventDetail.id, ticketId},
+                clientMode: CLIENT_MODE
+            })
+            router.refresh()
+        } catch (error) {
+            if (error instanceof Error) setError({id: ticketId, message: error.message})
+        } finally {
+            setLeaving(false)
+        }
+    }
 
     const resumeOrder = async (order: TicketItem) => {
         const authToken = getAuth()
@@ -75,6 +98,7 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
                 eventDetail={eventDetail}
                 ticket={ticket}
                 existingOrder={order}
+                form={form}
                 lang={lang}
                 currProfile={currProfile}
                 close={close!}
@@ -84,6 +108,15 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
     }
 
     const tickets = eventDetail?.tickets
+    const waitlistTicket = tickets?.find(ticket => ticket.id === waitlistEntry?.ticket_id)
+    const waitlistAvailable = !!waitlistTicket && waitlistTicket.status === 'normal' &&
+        (!waitlistTicket.end_time || new Date(waitlistTicket.end_time).getTime() > Date.now()) &&
+        (waitlistTicket.quantity == null || waitlistTicket.quantity > 0) &&
+        !eventDetail.registration_full && !cancellationStarted &&
+        !['closed', 'archived', 'draft', 'pending'].includes(eventDetail.status || '') &&
+        new Date(eventDetail.end_time).getTime() > Date.now()
+    const listedTickets = tickets?.filter(ticket =>
+        ticket.ticket_type !== 'group' || !['hidden', 'nosale'].includes(ticket.status))
 
     return <div>
         <div className="border-gray-200 p-4">
@@ -118,8 +151,24 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
                     })}
                 </div>}
             {groupPassDenied && <div className="text-sm mb-3">{lang['This event requires a group pass valid for its dates.']}</div>}
-            {!tickets || tickets.length === 0 && <NoData/>}
-            {tickets?.map(ticket => {
+            {waitlistEntry && <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+                <div className="font-semibold">{waitlistTicket?.title || lang['Tickets']}</div>
+                <p className="mt-1">{lang[waitlistAvailable
+                    ? 'Tickets are available now. Register while spots last.'
+                    : 'You are on the waitlist. We will notify you if a spot opens.']}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {waitlistAvailable && !locked && waitlistTicket &&
+                        <Button onClick={() => showTicket(waitlistTicket)}>{lang['Start ticket checkout']}</Button>}
+                    <Button variant="secondary" disabled={leaving} onClick={() => void leaveWaitlist(waitlistEntry.ticket_id)}>
+                        {lang['Leave waitlist']}
+                    </Button>
+                </div>
+                {error?.id === waitlistEntry.ticket_id && <p role="alert" className="mt-2 text-red-600">{error.message}</p>}
+            </div>}
+            {!listedTickets?.length && (isGroupTicketEvent && !!tickets?.length
+                ? <p className="text-sm text-gray-600">{lang['Group passes are assigned by the community administrators.']}</p>
+                : <NoData/>)}
+            {listedTickets?.map(ticket => {
                 const held = isGroupTicketEvent && eventDetail.current_group_passes?.some(pass => pass.id === ticket.id)
                 const unavailable = locked || held
                 return <div key={ticket.id}

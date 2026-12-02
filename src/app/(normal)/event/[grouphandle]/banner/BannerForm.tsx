@@ -24,7 +24,13 @@ export default function GroupBannerForm({groupDetail, lang}: { groupDetail: Grou
             const authToken = getAuth()
             await updateGroup({
                 params: {
-                    group: draft,
+                    group: {
+                        id: draft.id,
+                        home_banner: draft.home_banner,
+                        home_banner_link: draft.home_banner_link,
+                        banner_image_url: draft.banner_image_url,
+                        banner_link_url: draft.banner_link_url
+                    },
                     authToken: authToken!
                 },
                 clientMode: CLIENT_MODE
@@ -44,6 +50,38 @@ export default function GroupBannerForm({groupDetail, lang}: { groupDetail: Grou
     return <div className="min-h-[calc(100svh-48px)] w-full">
         <div className="page-width-md min-h-[calc(100svh-48px) px-3 pb-12! pt-0">
             <div className="py-6 font-semibold text-center text-xl">{lang['Banner']}</div>
+            <div className="mb-6">
+                <div className="font-semibold mb-1">{lang['Group home banner']}</div>
+                {draft.home_banner &&
+                    <img className="block h-16 sm:h-24 w-full object-cover rounded-lg mb-2"
+                         src={cfImage(draft.home_banner, {width: 720})} alt="" />
+                }
+                <div className="flex gap-2">
+                    <Button variant="secondary" onClick={async () => {
+                        try {
+                            const url = await uploadImage()
+                            setDraft(current => ({...current, home_banner: url}))
+                        } catch {
+                            // The upload hook reports failures.
+                        }
+                    }}>{lang['Upload Image']}</Button>
+                    {draft.home_banner &&
+                        <Button variant="secondary" onClick={() => {
+                            setDraft(current => ({...current, home_banner: null}))
+                        }}>{lang['Remove']}</Button>
+                    }
+                </div>
+                <label className="block mt-3">
+                    <span className="font-semibold">{lang['Group home banner link']}</span>
+                    <Input className="mt-1 w-full" type="url" placeholder="https://"
+                           value={draft.home_banner_link ?? ''}
+                           onChange={e => {
+                               const url = e.target.value
+                               setDraft(current => ({...current, home_banner_link: url}))
+                           }}
+                    />
+                </label>
+            </div>
             <div className="font-semibold mb-1">{lang['Image']}</div>
             <div onClick={e => {
                 uploadImage().then(url => {

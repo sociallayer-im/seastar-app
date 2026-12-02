@@ -1,12 +1,17 @@
 import CardEvent from "@/components/CardEvent"
 import {selectLang} from "@/app/actions"
-import {EventWithJoinStatus} from '@sola/sdk'
+import {EventWithJoinStatus, TicketItem} from '@sola/sdk'
+import SelfServiceTicketCancellation from '@/components/client/SelfServiceTicketCancellation'
 import NoData from '@/components/NoData'
 import NavTabs from '@/components/client/NavTabs'
 import {buttonVariants} from '@/components/shadcn/Button'
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 
-export default async function MyEvents({events, tab}: { events: EventWithJoinStatus[], tab: string }) {
+export default async function MyEvents({events, tab, restrictedOrders = []}: {
+    events: EventWithJoinStatus[],
+    tab: string,
+    restrictedOrders?: Pick<TicketItem, 'id' | 'self_service_cancellation'>[]
+}) {
     const {lang} = await selectLang()
 
     return (
@@ -28,7 +33,12 @@ export default async function MyEvents({events, tab}: { events: EventWithJoinSta
                         {key: 'pending', label: lang['Pending Requests'], href: '/my-events/pending-requests'}
                     ]}>
                     <div className="grid gap-4">
-                        {!events.length && <NoData />}
+                        {restrictedOrders.length > 0 && <section>
+                            <h2 className="mb-2 font-semibold">{lang['Orders for events you can no longer access']}</h2>
+                            {restrictedOrders.map(order => <SelfServiceTicketCancellation key={order.id}
+                                order={order} title={lang['Order [{1}]'].replace('{1}', order.id)} lang={lang} />)}
+                        </section>}
+                        {!events.length && restrictedOrders.length === 0 && <NoData />}
                         {events.map((event) => (
                             <div key={event.id}>
                                 <CardEvent lang={lang} event={event} className="hover:shadow-md" />

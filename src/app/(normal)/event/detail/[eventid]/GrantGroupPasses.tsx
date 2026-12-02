@@ -71,12 +71,12 @@ export default function GrantGroupPasses({groupId, tickets, lang}: {
                 )}
             </fieldset>
             <label className="block">
-                {lang['Buyer emails']}
+                {lang['Recipient emails for passes']}
                 <textarea className="mt-1 w-full rounded-md border border-gray-300 p-2"
                     rows={3} placeholder="buyer@example.com" value={emails} disabled={submitting}
                     onChange={e => setEmails(e.target.value)} />
             </label>
-            <p className="text-xs text-gray-500">{lang['Enter one email per line. Each buyer gets every selected pass.']}</p>
+            <p className="text-xs text-gray-500">{lang['Enter one email per line. Each recipient receives every selected pass.']}</p>
             <Button type="submit" className="w-full" disabled={submitting || !recipients.length || !selected.length}>
                 {submitting ? lang['Assigning passes…'] : lang['Assign group passes']}
             </Button>

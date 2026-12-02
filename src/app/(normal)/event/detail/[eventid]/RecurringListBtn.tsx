@@ -7,6 +7,7 @@ import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {buttonVariants} from '@/components/shadcn/Button'
 import DisplayDateTime from '@/components/client/DisplayDateTime'
 import {CLIENT_MODE} from '@/app/config'
+import {getAuth} from '@/utils'
 
 export interface RecurringListBtnProps {
     recurring: Recurring
@@ -22,7 +23,7 @@ export default function RecurringListBtn({recurring, lang, currEventId}: Recurri
         const loading = showLoading()
         try {
             const recurringEvents = await getEventByRecurringId({
-                params: {recurringId: recurring.id},
+                params: {recurringId: recurring.id, authToken: getAuth()},
                 clientMode: CLIENT_MODE
             })
             openModal({

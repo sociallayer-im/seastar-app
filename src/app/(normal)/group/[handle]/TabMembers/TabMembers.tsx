@@ -61,9 +61,11 @@ export default function TabMembers({members, isManager, isMember, currProfile, i
     // Member and manager management used to be two separate screens reached
     // from here. Both are now the per-row dialog, which does the same work
     // without leaving the roster you are looking at.
-    const ManagementOptions = isOwner
-        ? [{label: lang['Transfer Owner'], url: `/group/${group.name}/management/transfer-owner`}]
-        : []
+    const ManagementOptions = []
+    if (isOwner) ManagementOptions.push({label: lang['Transfer Owner'], url: `/group/${group.name}/management/transfer-owner`})
+    if (isManager || isOwner) ManagementOptions.push({
+        label: lang['Deleted event history'], url: `/group/${group.name}/management/deleted-event-history`
+    })
 
     const showManagement = ManagementOptions.length > 0
 

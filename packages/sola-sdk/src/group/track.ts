@@ -5,8 +5,8 @@ import {Track, TrackDetail} from './types'
 /**
  * Get track detail (public, includes track_roles)
  */
-export const getTrackDetailById = async ({params, clientMode}: SolaSdkFunctionParams<{trackId: string}>) => {
-    return await requestOrNull<TrackDetail>(`/tracks/${encodeURIComponent(params.trackId)}`, {clientMode})
+export const getTrackDetailById = async ({params, clientMode}: SolaSdkFunctionParams<{trackId: string, authToken?: string}>) => {
+    return await requestOrNull<TrackDetail>(`/tracks/${encodeURIComponent(params.trackId)}`, {clientMode, authToken: params.authToken})
 }
 
 /**
