@@ -53,6 +53,19 @@ export default function CommunityProjectsPanel({group, projectId = '', viewerId,
     const path = `/groups/${group.id}/community_projects`
     const detailPath = `${path}/${encodeURIComponent(projectId)}`
     const projectLink = (id: string) => `?tab=projects&project=${encodeURIComponent(id)}`
+    const groupName = group.nickname || group.name
+
+    const startSubmit = () => {
+        if (canSubmit) {
+            setMessage('')
+            setForm(emptyProject)
+        } else if (!viewerId) {
+            window.location.href = `/signin?return=${encodeURIComponent(window.location.pathname + window.location.search)}`
+        } else {
+            setMessage(t(`Only ${groupName} members can submit a project. Join ${groupName} first, then submit here.`,
+                `只有 ${groupName} 的成员可以提交项目。请先加入 ${groupName}，再回来提交。`))
+        }
+    }
 
     useEffect(() => {
         if (!enabled) return
@@ -148,7 +161,10 @@ export default function CommunityProjectsPanel({group, projectId = '', viewerId,
             {loading && <p role="status">{t('Loading…', '加载中…')}</p>}
             {!projectId && !form && <>
                 {intro && <p className="whitespace-pre-wrap">{intro}</p>}
-                {canSubmit && <button className={buttonClass} onClick={() => setForm(emptyProject)}>{t('Submit a project', '提交项目')}</button>}
+                {/* Shown to everyone so the way in is visible; members get the
+                    form, anyone else is told what it takes (the API allows
+                    members only either way). */}
+                <button className={buttonClass} onClick={startSubmit}>{t('Submit a project', '提交项目')}</button>
                 {!loading && !items.data.length && <p>{t('No projects yet.', '暂无项目。')}</p>}
                 <div className="grid gap-4 sm:grid-cols-2">
                     {items.data.map(item => <article key={item.id} className="overflow-hidden rounded-lg border border-gray-200">
