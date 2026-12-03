@@ -101,7 +101,7 @@ export default function AttendEventBtn({eventId, lang, className, onAttended, fo
 
     return (
         <Button variant={'special'} onClick={handleClick} className={className}>
-            <span>{showWaitlist && !requireApproval && !form ? lang['Join waitlist'] : lang['Join Event(RSVP)']}</span>
+            <span>{showWaitlist && !requireApproval ? lang['Join waitlist'] : lang['Join Event(RSVP)']}</span>
         </Button>
     )
 }

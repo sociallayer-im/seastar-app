@@ -144,7 +144,7 @@ export default async function EventDetail(
     const { lang } = await selectLang()
     const tickets = eventDetail.tickets ?? []
     const hasTicketsRequiringApproval = tickets.some(ticket => ticket.need_approval)
-    const registrationRequiresApproval = !!eventDetail.require_approval || !!eventDetail.form_id ||
+    const registrationRequiresApproval = !!eventDetail.require_approval ||
         (hasTicketsRequiringApproval && tickets.every(ticket => ticket.need_approval))
 
     // Geo/address now live on the event's place (soon PlaceBlueprint).

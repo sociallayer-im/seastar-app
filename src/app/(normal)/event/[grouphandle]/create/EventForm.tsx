@@ -897,16 +897,14 @@ export default function EventForm({
                             {lang["Require approval"]}
                           </div>
                           <div className="text-gray-500 text-xs">
-                            {enableApplicationForm
-                              ? lang["Always required when an application form is enabled"]
-                              : lang["Users must apply and receive approval to attend in the event"]}
+                            {lang["Users must apply and receive approval to attend in the event"]}
                           </div>
                         </div>
+                        {/* Independent of the application form: a form only
+                            collects answers, approval is its own choice. */}
                         <Switch
-                          checked={!!draft.require_approval || enableApplicationForm}
-                          disabled={enableApplicationForm}
+                          checked={!!draft.require_approval}
                           onClick={() => {
-                            if (enableApplicationForm) return
                             setDraft({ ...draft, require_approval: !draft.require_approval })
                           }}
                         />
@@ -939,7 +937,6 @@ export default function EventForm({
                               })
                             } else {
                               setEnableApplicationForm(true)
-                              setDraft({ ...draft, require_approval: true })
                             }
                           }}
                         />

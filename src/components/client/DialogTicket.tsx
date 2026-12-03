@@ -58,7 +58,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
     // registration (soon rejects checkout_session/wechat_prepay/verify_payment
     // while the participant is still "pending") — surfaced here so a buyer
     // isn't left guessing why Pay didn't go through.
-    const needsApproval = !!eventDetail.require_approval || !!eventDetail.form_id || !!ticket.need_approval
+    const needsApproval = !!eventDetail.require_approval || !!ticket.need_approval
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const [paymentError, setPaymentError] = useState<string>('')
