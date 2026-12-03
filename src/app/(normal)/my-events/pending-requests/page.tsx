@@ -5,10 +5,19 @@ import CardEvent from '@/components/CardEvent'
 import ApprovalBtn from '@/app/(normal)/my-events/pending-requests/ApprovalBtn'
 import RejectBtn from '@/app/(normal)/my-events/pending-requests/RejectBtn'
 import NoData from '@/components/NoData'
+import {getGroupDetailByName} from '@sola/sdk'
+import {CLIENT_MODE} from '@/app/config'
 
-export default async function MyEventsPage() {
-    const {pendingRequests: events} = await MyEventsPendingRequestPageData()
-    const {lang} = await selectLang()
+export default async function MyEventsPage({searchParams}: {searchParams: Promise<{group?: string | string[]}>}) {
+    // ?group= comes from a community page's "Pending Requests" button: show
+    // only that community's queue. Without it, every group the caller manages.
+    const groupParam = (await searchParams).group
+    const groupHandle = (Array.isArray(groupParam) ? groupParam[0] : groupParam) || undefined
+    const [{pendingRequests: events}, {lang}, group] = await Promise.all([
+        MyEventsPendingRequestPageData(groupHandle),
+        selectLang(),
+        groupHandle ? getGroupDetailByName({params: {groupName: groupHandle}, clientMode: CLIENT_MODE}) : null,
+    ])
 
     return (
         <div className="page-width min-h-svh pt-3! !sm:pt-6">
@@ -45,6 +54,15 @@ export default async function MyEventsPage() {
                         {lang['Pending Requests']}
                     </a>
                 </div>
+
+                {groupHandle &&
+                    <div className="flex-row-item-center justify-between mb-4 text-sm">
+                        <span className="font-semibold">{group?.nickname || group?.name || groupHandle}</span>
+                        <a href="/my-events/pending-requests" className="text-gray-500 hover:underline">
+                            {lang['All Groups']}
+                        </a>
+                    </div>
+                }
 
                 <div className="grid gap-4">
                     {!events.length && <NoData />}

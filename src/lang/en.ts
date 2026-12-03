@@ -352,6 +352,7 @@ export const en = {
     Notifications: "Notifications",
     Star: "Star",
     "Pending Requests": "Pending Requests",
+    "All Groups": "All groups",
     "Co-hosting": "Co-hosting",
     "Transfer Owner": "Transfer Owner",
     "Select a recipient from the members": "Select a recipient from the members",

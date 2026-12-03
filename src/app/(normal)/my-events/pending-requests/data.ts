@@ -5,7 +5,7 @@ import {getMyPendingApprovalEvent, getProfileEventByName} from '@sola/sdk'
 import {setEventAttendedStatus} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'
 
-export default async function MyEventsPendingRequestPageData() {
+export default async function MyEventsPendingRequestPageData(groupId?: string) {
     const currProfile = await getCurrProfile()
 
     if (!currProfile) {
@@ -17,7 +17,7 @@ export default async function MyEventsPendingRequestPageData() {
         clientMode: CLIENT_MODE
     })
     const pendingRequestEvents = await getMyPendingApprovalEvent({
-        params: {authToken: (await getServerSideAuth())!},
+        params: {authToken: (await getServerSideAuth())!, groupId},
         clientMode: CLIENT_MODE
     })
 

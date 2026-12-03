@@ -336,6 +336,7 @@ export const zh: Dictionary = {
   Notifications: "通知",
   "Star": "关注",
   "Pending Requests": "待处理",
+  "All Groups": "全部社区",
   "Co-hosting": "联合主办",
   "Transfer Owner": "转让所有权",
   "Select a recipient from the members": "从成员中选择接收者",

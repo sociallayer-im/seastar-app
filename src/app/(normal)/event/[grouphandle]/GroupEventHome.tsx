@@ -334,7 +334,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                             </a>
                         </div>
                         <div className="flex-row-item-center mt-3 gap-2">
-                        <a href={`/my-events/pending-requests`}
+                        <a href={`/my-events/pending-requests?group=${encodeURIComponent(groupDetail.name)}`}
                                 className={`${buttonVariants({ variant: "secondary" })} flex-1`}>
                                 {lang['Pending Requests']}
                             </a>

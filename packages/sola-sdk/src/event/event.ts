@@ -128,16 +128,22 @@ export const getEventParticipants = async ({params: {eventId, authToken, status,
     }, includeEmail ? Infinity : undefined)
 }
 
-/** Events pending the caller's review (manager dashboard inbox). */
-export const getMyPendingApprovalEvent = async ({params: {authToken}, clientMode}: SolaSdkFunctionParams<{
-    authToken: string
+/**
+ * Events pending the caller's review (manager dashboard inbox). `groupId`
+ * (TSID or handle) narrows it to one community; the API still only returns
+ * groups the caller manages.
+ */
+export const getMyPendingApprovalEvent = async ({params: {authToken, groupId}, clientMode}: SolaSdkFunctionParams<{
+    authToken: string,
+    groupId?: string
 }>) => {
     if (!authToken) {
         throw new Error('authToken is required')
     }
     try {
         const res = await request<Paginated<Event>>('/events/pending_approval', {
-            authToken, clientMode, noCache: true
+            authToken, clientMode, noCache: true,
+            params: groupId ? {group_id: groupId} : undefined
         })
         return res.data.sort(sortEventsByTime).slice(0, 30)
     } catch (e: unknown) {
