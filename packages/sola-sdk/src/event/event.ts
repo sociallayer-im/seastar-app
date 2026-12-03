@@ -447,27 +447,6 @@ const eventBody = (draft: EventDraftType, placeId: string | null) => ({
     requirement_tags: draft.requirement_tags
 })
 
-const createEventRoles = async (eventId: string, roles: EventRole[], authToken: string, clientMode?: any) => {
-    for (const role of roles) {
-        if (role._destroy) continue
-        await request(`/events/${eventId}/event_roles`, {
-            method: 'POST',
-            body: {
-                event_role: {
-                    item_id: role.item_id,
-                    item_type: role.item_type,
-                    role: role.role,
-                    email: role.email,
-                    display_name: role.display_name,
-                    image_url: role.image_url
-                }
-            },
-            authToken,
-            clientMode
-        })
-    }
-}
-
 const ticketBody = (t: TicketDraft, groupId: string | null) => ({
     title: t.title,
     content: t.content,
@@ -557,46 +536,101 @@ const syncEventTickets = async (eventId: string, draftTickets: TicketDraft[], gr
     }
 }
 
-/** Diff draft roles against the server's and create/update/delete to match. */
+/**
+ * Who a role is about, for matching a draft entry to a saved one. The API
+ * allows one role per account per event (event_roles item_id uniqueness), so a
+ * linked account is the key whatever its role; account-less entries (email
+ * invites, hand-typed hosts) key on role + email, else role + name.
+ */
+const roleKey = (r: EventRole): string =>
+    r.item_id ? `${r.item_type}:${r.item_id}`
+        : r.email ? `${r.role}:email:${r.email.trim().toLowerCase()}`
+            : `${r.role}:name:${(r.display_name || '').trim()}`
+
+/** The roles a draft asks for: no _destroy markers, no empty rows, no repeats. */
+export const desiredEventRoles = (draftRoles: EventRole[]): EventRole[] => {
+    const seen = new Set<string>()
+    return draftRoles.filter(r => {
+        if (r._destroy || !(r.item_id || r.email || r.display_name)) return false
+        const key = roleKey(r)
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+    })
+}
+
+const roleBody = (role: EventRole) => ({
+    event_role: {
+        item_id: role.item_id,
+        item_type: role.item_type,
+        role: role.role,
+        email: role.email,
+        display_name: role.display_name,
+        image_url: role.image_url
+    }
+})
+
+/**
+ * Make the event's roles match the draft.
+ *
+ * The editor (EventRoleInput) never edits a saved role in place: it marks every
+ * saved one _destroy and re-adds the people as id-less rows. Replaying that
+ * literally — POST before DELETE — collided with the still-present row for
+ * anyone kept (422 "can only have one role per item per event") and the throw
+ * skipped every role after it, so adding a second co-host failed outright.
+ * So match by who the role is about instead: a kept person's saved row is
+ * updated in place, only genuinely new people are created, the rest deleted —
+ * deletions first, so a person moving between roles never collides either.
+ * Every change is attempted; failures are reported together at the end.
+ */
 const syncEventRoles = async (eventId: string, draftRoles: EventRole[], authToken: string, clientMode?: any) => {
     const existing = await request<EventRole[]>(`/events/${eventId}/event_roles`, {
         authToken, clientMode, noCache: true
     })
+    const existingByKey = new Map(existing.filter(r => r.id).map(r => [roleKey(r), r]))
 
-    for (const role of draftRoles) {
-        if (role.id && role._destroy) {
-            await request(`/events/${eventId}/event_roles/${role.id}`, {
-                method: 'DELETE', authToken, clientMode
-            })
-        } else if (role.id) {
-            await request(`/events/${eventId}/event_roles/${role.id}`, {
-                method: 'PATCH',
-                body: {
-                    event_role: {
-                        item_id: role.item_id,
-                        item_type: role.item_type,
-                        role: role.role,
-                        email: role.email,
-                        display_name: role.display_name,
-                        image_url: role.image_url
-                    }
-                },
-                authToken, clientMode
-            })
-        } else if (!role._destroy) {
-            await createEventRoles(eventId, [role], authToken, clientMode)
+    const toUpdate: [EventRole, EventRole][] = []
+    const toCreate: EventRole[] = []
+    for (const role of desiredEventRoles(draftRoles)) {
+        const saved = (role.id && existing.find(r => r.id === role.id)) || existingByKey.get(roleKey(role))
+        if (saved) {
+            toUpdate.push([saved, role])
+            existingByKey.delete(roleKey(saved))
+        } else {
+            toCreate.push(role)
         }
     }
+    const kept = new Set(toUpdate.map(([saved]) => saved.id))
+    const toDelete = existing.filter(r => r.id && !kept.has(r.id))
 
-    // Roles removed from the draft entirely (no _destroy marker) are deleted too.
-    const draftIds = new Set(draftRoles.filter(r => r.id && !r._destroy).map(r => r.id))
-    for (const role of existing) {
-        if (role.id && !draftIds.has(role.id) && !draftRoles.some(r => r.id === role.id)) {
-            await request(`/events/${eventId}/event_roles/${role.id}`, {
-                method: 'DELETE', authToken, clientMode
-            })
+    const errors: string[] = []
+    const attempt = async (call: () => Promise<unknown>) => {
+        try {
+            await call()
+        } catch (e) {
+            errors.push(e instanceof Error ? e.message : String(e))
         }
     }
+    for (const role of toDelete) {
+        await attempt(() => request(`/events/${eventId}/event_roles/${role.id}`, {
+            method: 'DELETE', authToken, clientMode
+        }))
+    }
+    for (const [saved, role] of toUpdate) {
+        const unchanged = (['role', 'email', 'display_name', 'image_url'] as const)
+            .every(f => (saved[f] || null) === (role[f] || null))
+        if (unchanged) continue
+        await attempt(() => request(`/events/${eventId}/event_roles/${saved.id}`, {
+            method: 'PATCH', body: roleBody({...role, item_id: saved.item_id, item_type: saved.item_type}),
+            authToken, clientMode
+        }))
+    }
+    for (const role of toCreate) {
+        await attempt(() => request(`/events/${eventId}/event_roles`, {
+            method: 'POST', body: roleBody(role), authToken, clientMode
+        }))
+    }
+    if (errors.length) throw new Error(errors.join('; '))
 }
 
 export const createEvent = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -608,8 +642,7 @@ export const createEvent = async ({params, clientMode}: SolaSdkFunctionParams<{
     // Roles and tickets are sent inline so the API commits the whole event in one
     // transaction. This is atomic (a bad ticket rolls the event back) and
     // retry-safe (a failure leaves no partial event for a retry to duplicate).
-    const roles = (params.eventDraft.event_roles || [])
-        .filter(r => !r._destroy)
+    const roles = desiredEventRoles(params.eventDraft.event_roles || [])
         .map(r => ({
             item_id: r.item_id,
             item_type: r.item_type,
