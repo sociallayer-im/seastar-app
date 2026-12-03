@@ -29,14 +29,25 @@ export const PAYMENT_STEP_LABEL: Record<PaymentStep, string> = {
     error: '',
 }
 
-// TSIDs are 13-char Crockford base32 strings encoding a 64-bit integer —
-// decode so on-chain productId/itemId stay stable, reversible references.
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-export function tsidToBigInt(tsid: string): bigint {
+// soon's ids are 13-char TSIDs in soon's own base32 alphabet (lib/tsid.rb:
+// "234567abcdefghijklmnopqrstuvwxyz"), encoding a 64-bit integer. PayHub's
+// productId/itemId must be that integer, because that is what soon's
+// EvmPaymentVerifier decodes the order's ids to and compares against.
+//
+// This used to decode with the Crockford alphabet and skip characters it did
+// not know (i, l, o, u), which produced a different number than the backend
+// expected; the backend still accepts that legacy value during the rollout.
+// Ids migrated from the old numeric scheme are plain decimal strings.
+const SOON_TSID_ALPHABET = '234567abcdefghijklmnopqrstuvwxyz'
+const TSID_LENGTH = 13
+export function tsidToBigInt(id: string): bigint {
+    const value = id.trim().toLowerCase()
+    if (value.length !== TSID_LENGTH && /^\d+$/.test(value)) return BigInt(value)
+
     let acc = BigInt(0)
-    for (const raw of tsid.toUpperCase()) {
-        const idx = CROCKFORD.indexOf(raw)
-        if (idx === -1) continue // skip separators/invalid chars
+    for (const ch of value) {
+        const idx = SOON_TSID_ALPHABET.indexOf(ch)
+        if (idx === -1) throw new Error(`Invalid id for on-chain payment: ${id}`)
         acc = acc * BigInt(32) + BigInt(idx)
     }
     return acc

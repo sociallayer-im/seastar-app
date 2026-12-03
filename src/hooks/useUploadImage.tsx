@@ -11,7 +11,7 @@ export default function useUploadImage() {
 
     const uploadImage = async () => {
         const files = await chooseFile({
-            accepts: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml']
+            accepts: ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
         })
         const file = files[0]
         const reader = new FileReader()

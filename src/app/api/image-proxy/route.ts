@@ -12,6 +12,12 @@
 // would let this server fetch arbitrary attacker-supplied URLs (SSRF).
 const ALLOWED_HOSTS = new Set(['datastore.sola.day', 'assets.juluo.xyz'])
 
+// Only raster images are relayed. This response is served from our own origin,
+// so an SVG (or HTML) passed through with its upstream type would run its
+// script as sola.day and could read the session cookie. nosniff + a sandboxing
+// CSP keep the browser from treating whatever comes back as a document.
+const ALLOWED_CONTENT_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
@@ -33,11 +39,20 @@ export async function GET(request: Request) {
         return new Response('upstream fetch failed', {status: 502})
     }
 
+    const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    if (!ALLOWED_CONTENT_TYPES.has(contentType)) {
+        await upstream.body.cancel()
+        return new Response('unsupported content type', {status: 415})
+    }
+
     return new Response(upstream.body, {
         status: 200,
         headers: {
-            'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
+            'Content-Type': contentType,
             'Cache-Control': 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; sandbox",
+            'Content-Disposition': 'inline; filename="image"',
         },
     })
 }

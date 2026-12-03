@@ -30,7 +30,8 @@ export default async function IframeLayout({
 
     return (
         <html lang={langType} className={`${poppins.className} ${icon.variable} ${media_icons.variable} ${editor_icons.variable}`}>
-            <Script data-domain="portal.sola.day" src="https://analytics.wamo.club/js/script.js" />
+            {/* Analytics only in production builds; dev traffic stays out of Plausible. */}
+            {process.env.NODE_ENV === 'production' && <Script data-domain="portal.sola.day" src="https://analytics.wamo.club/js/script.js" />}
             <body className={`antialiased`}>
                 <div className="min-h-svh">
                     {children}

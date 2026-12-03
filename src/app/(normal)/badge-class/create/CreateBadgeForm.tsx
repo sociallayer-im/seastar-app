@@ -3,7 +3,7 @@
 import {Dictionary} from "@/lang"
 import {Input} from "@/components/shadcn/Input"
 import DropdownMenu from "@/components/client/DropdownMenu"
-import {displayProfileName, getAuth} from "@/utils"
+import {displayProfileName, getAuth, sanitizeReturnTarget} from "@/utils"
 import {Button, buttonVariants} from "@/components/shadcn/Button"
 import {Textarea} from "@/components/shadcn/Textarea"
 import CreateBadgePageData from '@/app/(normal)/badge-class/create/data'
@@ -122,8 +122,11 @@ export default function CreateBadgeForm({
             toast({description: 'Badge created successfully', variant: 'success'})
 
             window.setTimeout(() => {
-                if (returnPage) {
-                    const url = new URL(returnPage)
+                // returnPage comes from the ?return= query string, so it is
+                // attacker-controlled: only follow it if it is a same-site
+                // http(s) URL or local path (never javascript:, never off-site).
+                if (returnPage && sanitizeReturnTarget(returnPage) === returnPage) {
+                    const url = new URL(returnPage, window.location.origin)
                     url.searchParams.set('event_badge', badgeClass.id.toString())
                     window.location.href = url.toString()
                 } else {

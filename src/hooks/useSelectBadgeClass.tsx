@@ -131,7 +131,7 @@ function SelectedBadgeType({lang, returnPage, toProfileHandle, close, group}: {
     group?: Group,
     close?: () => void
 }) {
-    let searchParams = returnPage ? `&return=${returnPage}` : ''
+    let searchParams = returnPage ? `&return=${encodeURIComponent(returnPage)}` : ''
     if (toProfileHandle) {
         searchParams += `&to=${toProfileHandle}`
     }

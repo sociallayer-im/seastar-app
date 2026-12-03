@@ -48,9 +48,12 @@ export default async function RootLayout({
                 the move to sola.day: renaming it splits the history in two, and
                 the rename has to happen in Plausible first either way. Override
                 with NEXT_PUBLIC_PLAUSIBLE_DOMAIN once that site is renamed. */}
-            <script src="https://analytics.wamo.club/js/script.js" async
-                    data-domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN || 'app.sola.day'}
-                    type="text/javascript" />
+            {/* Analytics only in production builds; dev traffic stays out of Plausible. */}
+            {process.env.NODE_ENV === 'production' && (
+                <script src="https://analytics.wamo.club/js/script.js" async
+                        data-domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN || 'app.sola.day'}
+                        type="text/javascript" />
+            )}
         </head>
         <body className={`antialiased`}>
         <div className="min-h-svh">

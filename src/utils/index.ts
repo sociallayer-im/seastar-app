@@ -117,7 +117,14 @@ export const setAuth = (token: string) => {
     // That deadlock is what this line breaks. signOut has always removed both
     // for the same reason; the write path has to be symmetric with it.
     Cookies.remove(AUTH_FIELD)
-    Cookies.set(AUTH_FIELD, token, {expires: 365, domain: authCookieDomain()})
+    // Secure on https so the bearer token is never sent over plain http to any
+    // *.sola.day host; SameSite=Lax keeps it off cross-site subrequests.
+    Cookies.set(AUTH_FIELD, token, {
+        expires: 365,
+        domain: authCookieDomain(),
+        secure: typeof location !== 'undefined' && location.protocol === 'https:',
+        sameSite: 'lax',
+    })
 }
 
 export const getAuth = () => {
@@ -176,13 +183,27 @@ export const pickSearchParam = (param?: string | string[]): string | undefined =
  * the same parent domain as the page doing the redirect is allowed, and a bare
  * path always is.
  */
+const LOCAL_RETURN_BASE = 'https://return.invalid'
+
 export const sanitizeReturnTarget = (value?: string | null, currentHost?: string | null): string => {
     const fallback = process.env.NEXT_PUBLIC_DEFAULT_RETURN || '/'
     if (!value) return fallback
+    // Browsers read "\" as "/" and silently drop tabs/newlines from URLs, so
+    // "/\evil.com" or "/<TAB>/evil.com" turn into "//evil.com" — off-site.
+    // No legitimate return path needs a backslash, whitespace or a control char.
+    if (/[\\\s\u0000-\u001f\u007f]/.test(value)) return fallback
     // Protocol-relative ("//evil.com") is an absolute URL in disguise, so this
     // has to be checked before treating a leading "/" as a local path.
     if (value.startsWith('//')) return fallback
-    if (value.startsWith('/')) return value
+    if (value.startsWith('/')) {
+        // Belt and braces: resolve it the way the browser will and require that
+        // it stays on the page's own origin.
+        try {
+            return new URL(value, LOCAL_RETURN_BASE).origin === LOCAL_RETURN_BASE ? value : fallback
+        } catch {
+            return fallback
+        }
+    }
 
     try {
         const url = new URL(value)

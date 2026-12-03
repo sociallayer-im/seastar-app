@@ -16,7 +16,7 @@ export default function useUploadAvatar() {
     const {toast} = useToast()
 
     const uploadAvatar = async ({onUploaded}: {onUploaded?: (url: string) => void}) => {
-        const files = await chooseFile({accepts: ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']})
+        const files = await chooseFile({accepts: ['image/png', 'image/jpeg', 'image/webp']})
         const reader = new FileReader()
         reader.readAsDataURL(files[0])
         reader.onload = async () => {
