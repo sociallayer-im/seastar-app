@@ -22,7 +22,7 @@ export default async function MyEventsPage({searchParams}: {searchParams: Promis
     return (
         <div className="page-width min-h-svh pt-3! !sm:pt-6">
             <div className="container py-6">
-                <h1 className="text-2xl font-bold mb-6">{lang['My Events']}</h1>
+                <h1 className="text-2xl font-bold mb-6">{groupHandle ? lang['Event Review'] : lang['My Events']}</h1>
 
                 <div className="flex gap-2 mb-6">
                     <a

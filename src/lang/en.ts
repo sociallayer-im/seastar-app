@@ -353,6 +353,7 @@ export const en = {
     Star: "Star",
     "Pending Requests": "Pending Requests",
     "All Groups": "All groups",
+    "Event Review": "Event Review",
     "Co-hosting": "Co-hosting",
     "Transfer Owner": "Transfer Owner",
     "Select a recipient from the members": "Select a recipient from the members",
