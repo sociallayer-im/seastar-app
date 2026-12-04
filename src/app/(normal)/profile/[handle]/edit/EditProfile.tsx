@@ -12,7 +12,7 @@ import DialogEditSocialMedia from "@/components/client/DialogEditSocialMedia"
 import Cookies from "js-cookie"
 import {useToast} from "@/components/shadcn/Toast/use-toast"
 import {ProfileDetail, updateProfile} from '@sola/sdk'
-import {CLIENT_MODE, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
+import {CLIENT_MODE, MESSAGES, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
 import StripeKeysManager from './StripeKeysManager'
 import {useRouter} from 'next/navigation'
 import Link from 'next/link'
@@ -136,6 +136,17 @@ export default function EditProfile({profile, lang}: { profile: ProfileDetail, l
                 </div>
             </div>
             {STRIPE_ENABLED && <StripeKeysManager lang={lang}/>}
+
+            {MESSAGES &&
+                <Link href="/messages/settings"
+                    className="flex-row-item-center justify-between border border-gray-200 rounded-lg p-3 mt-6">
+                    <div>
+                        <div className="font-semibold text-sm">{lang['DM Settings title']}</div>
+                        <div className="text-xs text-gray-500 mt-0.5">{lang['DM Who can message me']} · {lang['DM Blocked users']}</div>
+                    </div>
+                    <i className="uil-angle-right-b text-2xl text-gray-400"/>
+                </Link>
+            }
 
             {WECHAT_PAY_ENABLED &&
                 <Link href={`/profile/${profile.name}/edit/withdrawals`}

@@ -6,6 +6,8 @@ import ProfileMenu from "@/components/client/ProfileMenu"
 import { headers } from "next/headers"
 import HeaderSearchBar from "@/components/client/HeaderSearchBar"
 import HeaderSignInBtn from "@/components/client/HeaderSignInBtn"
+import MessagesHeaderLink from "@/components/client/MessagesHeaderLink"
+import {MESSAGES} from "@/app/config"
 
 export default async function Header({sticky = true}:{sticky?: boolean}) {
     const { type, lang } = await selectLang()
@@ -45,6 +47,12 @@ export default async function Header({sticky = true}:{sticky?: boolean}) {
                     <LangSwitcher value={type} refresh={true} />
                 </div>
                 <span className="w-[0.5px] h-3 bg-gray-400 mx-2" />
+                {MESSAGES && !!profile &&
+                    <>
+                        <MessagesHeaderLink label={lang['DM Messages']} active={!!currentPath?.startsWith('/messages')}/>
+                        <span className="w-[0.5px] h-3 bg-gray-400 mx-2" />
+                    </>
+                }
                 {
                     !profile ?
                         <HeaderSignInBtn lang={lang} />

@@ -14,6 +14,8 @@ import DialogEditMember from '@/app/(normal)/group/[handle]/TabMembers/DialogEdi
 import {getLabelColor} from '@/utils/label_color'
 import LeaveGroupBtn from '@/app/(normal)/group/[handle]/TabMembers/LeaveGroupBtn'
 import dayjs from '@/libs/dayjs'
+import {useRouter} from 'next/navigation'
+import {MESSAGES} from '@/app/config'
 
 export interface TabMembersProps {
     members: Membership[]
@@ -35,6 +37,7 @@ export interface TabMembersProps {
 
 
 export default function TabMembers({members, isManager, isMember, currProfile, isOwner, isParentManager, teams: allTeams, lang, group}: TabMembersProps) {
+    const router = useRouter()
     const {openModal} = useModal()
     const [searchKeyword, setSearchKeyword] = useState('')
     const [teamId, setTeamId] = useState<string | null>(null)
@@ -239,8 +242,22 @@ export default function TabMembers({members, isManager, isMember, currProfile, i
                             ml-auto pushes it to the far right; it is the only
                             thing on the row that claims the free space now
                             that the notification switch has moved inside. */}
-                        {(isManager || isParentManager) &&
+                        {/* Message: one click to /messages/new, which says why
+                            when this person can't be messaged — probing
+                            permission for every row would be a request each. */}
+                        {MESSAGES && !!currProfile && currProfile.id !== member.user.id &&
                             <button className="ml-auto shrink-0 text-gray-400 hover:text-gray-700"
+                                aria-label={lang['DM Message']} title={lang['DM Message']}
+                                onClick={e => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    router.push(`/messages/new?to=${encodeURIComponent(member.user.name || member.user.id)}`)
+                                }}>
+                                <i className="uil-envelope text-lg"/>
+                            </button>
+                        }
+                        {(isManager || isParentManager) &&
+                            <button className={`${MESSAGES && !!currProfile && currProfile.id !== member.user.id ? 'ml-2' : 'ml-auto'} shrink-0 text-gray-400 hover:text-gray-700`}
                                 aria-label={lang['Edit']}
                                 onClick={e => {
                                     e.preventDefault()

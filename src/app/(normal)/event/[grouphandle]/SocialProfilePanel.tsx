@@ -1,6 +1,7 @@
 'use client'
 
 import {useEffect, useState} from 'react'
+import MessageButton from '@/components/client/MessageButton'
 import Link from 'next/link'
 import {ArrowLeft, ArrowUpRight} from 'lucide-react'
 import {Dictionary} from '@/lang'
@@ -308,6 +309,10 @@ function ProfileDetail({lang, profileId, onBack, editHref}: {
                     </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {!profile.can_edit &&
+                        <MessageButton user={profile.user.name || profile.user.id} label={lang['DM Message them']}
+                                       className={buttonVariants({variant: 'primary', size: 'sm'})}/>
+                    }
                     {profile.can_edit &&
                         <Link href={editHref} className={buttonVariants({variant: 'secondary', size: 'sm'})}>
                             {lang['Edit my card']}

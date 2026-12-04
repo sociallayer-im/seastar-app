@@ -93,6 +93,10 @@ export const HACKATHON = process.env.NEXT_PUBLIC_HACKATHON === 'true'
 // SOCIAL_PROFILE_ENABLED and the group's `social_profile_enabled`.
 export const SOCIAL_PROFILE = process.env.NEXT_PUBLIC_SOCIAL_PROFILE === 'true'
 
+// Direct messages: paired with soon's MESSAGES_ENABLED (site-wide, no per-group
+// switch). Hides the header icon, menu item and every "Message" button.
+export const MESSAGES = process.env.NEXT_PUBLIC_MESSAGES === 'true'
+
 // WeChat Pay is the mirror image: CN only, set in .env.cn.production and
 // absent from .env.production. The backend's WECHAT_PAY_ENABLED plus an
 // actually-installed merchant are authoritative; this only hides UI.

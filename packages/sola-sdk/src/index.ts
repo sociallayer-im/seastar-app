@@ -24,6 +24,8 @@ export * from './hackathon/hackathon'
 export * from './hackathon/types'
 export * from './social-profile/social-profile'
 export * from './social-profile/types'
+export * from './direct-message/direct-message'
+export * from './direct-message/types'
 export * from './oauth'
 
 export * from './stripe'

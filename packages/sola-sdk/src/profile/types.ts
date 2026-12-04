@@ -20,6 +20,9 @@ export interface ProfileDetail extends Profile {
      * the same footing as email. Only ever set on CN, where SMS sign-in exists.
      */
     phone?: string | null
+    /** Direct-message settings, only on /users/me. */
+    dm_policy?: 'everyone' | 'community' | 'following' | 'nobody'
+    dm_email?: boolean
     /**
      * Whether this account signed in through WeChat. Only on the :self view,
      * and deliberately a boolean rather than the openid — binding a phone is

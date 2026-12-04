@@ -7,6 +7,7 @@ import {redirect} from "next/navigation"
 import BtnShowAddress from "@/app/(normal)/profile/[handle]/BtnShowAddress"
 import {selectLang} from "@/app/actions"
 import BtnProfileQrcode from "@/app/(normal)/profile/[handle]/BtnProfileQrcode"
+import MessageButton from "@/components/client/MessageButton"
 import {buttonVariants} from "@/components/shadcn/Button"
 import TabGroups from "@/app/(normal)/profile/[handle]/TabGroups/TabGroups"
 import TabEvents from "@/app/(normal)/profile/[handle]/TabEvents/TabEvents"
@@ -128,6 +129,12 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                             <BtnProfileQrcode profile={profile}>
                                 <i className="uil-qrcode-scan h-5 px-2 bg-gray-100 rounded-lg flex-row-item-center ml-2 cursor-pointer hover:bg-gray-200"/>
                             </BtnProfileQrcode>
+                            {!isSelf && !!currProfile &&
+                                <MessageButton user={profile.name || profile.id} viewerId={currProfile.id} label={lang['DM Message']}
+                                               className="h-5 px-2 bg-gray-100 rounded-lg flex-row-item-center ml-2 text-xs hover:bg-gray-200">
+                                    <i className="uil-envelope mr-1"/>{lang['DM Message']}
+                                </MessageButton>
+                            }
                         </div>
                         {!!profile.social_links &&
                             <div tabIndex={0}
