@@ -9,7 +9,7 @@ import {
     setEventIsOwnerStatus,
 } from '@/utils'
 import {GoogleMapMarkerProps} from '@/components/client/Map'
-import {CLIENT_MODE, DISCUSSION, HACKATHON, POLL} from '@/app/config'
+import {CLIENT_MODE, DISCUSSION, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
 
 export type GroupEventHomeParams = {
     grouphandle?: string
@@ -132,6 +132,14 @@ export default async function GroupEventHomeData({
         (groupDetail.can_create_hackathon === 'member' && isMember)
     )
 
+    // Mirrors soon's SocialProfilePolicy.can_view_group?: managers always,
+    // otherwise the group's tier (default member). The list endpoint 404s for
+    // anyone left out, so the tab is only drawn for people who can use it.
+    const socialProfileViewTier = groupDetail.can_view_social_profile || 'member'
+    const canViewSocialProfile = isManager || isOwner ||
+        socialProfileViewTier === 'everyone' ||
+        (socialProfileViewTier === 'member' && isMember)
+
     // Geo now lives on each event's place.
     const mapMarkers: GoogleMapMarkerProps[] = []
     const mapEvents = filteredEvents.filter((e) => e.place?.latitude && e.place?.longitude)
@@ -170,6 +178,9 @@ export default async function GroupEventHomeData({
         canCreatePoll,
         showHackathon: HACKATHON && !!groupDetail.hackathon_enabled,
         canCreateHackathon,
+        showSocialProfile: SOCIAL_PROFILE && !!groupDetail.social_profile_enabled && canViewSocialProfile,
+        // Writing a card needs an active membership (soon SocialProfilePolicy#create?).
+        canWriteSocialProfile: !!currProfile && isMember,
         enableGoogleMap: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true' && groupDetail.map_enabled,
     }
 }

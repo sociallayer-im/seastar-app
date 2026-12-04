@@ -22,6 +22,8 @@ export * from './poll/poll'
 export * from './poll/types'
 export * from './hackathon/hackathon'
 export * from './hackathon/types'
+export * from './social-profile/social-profile'
+export * from './social-profile/types'
 export * from './oauth'
 
 export * from './stripe'

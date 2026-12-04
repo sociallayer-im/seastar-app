@@ -18,6 +18,7 @@ import DiscussionPanel from '@/app/(normal)/event/[grouphandle]/DiscussionPanel'
 import PollPanel from '@/app/(normal)/event/[grouphandle]/PollPanel'
 import CommunityProjectsPanel from './CommunityProjectsPanel'
 import HackathonPanel from '@/app/(normal)/event/[grouphandle]/HackathonPanel'
+import SocialProfilePanel from '@/app/(normal)/event/[grouphandle]/SocialProfilePanel'
 import DialogEventHomeFilter from "@/components/client/DialogEventHomeFilter"
 import { PAGE_SIZE } from "./data"
 import Footer from "@/components/Footer"
@@ -31,9 +32,11 @@ interface GroupEventHomeProps {
      *  falls back to the events tab rather than rendering a blank panel. */
     initialTab?: string
     initialProjectId?: string
+    /** From ?tab=people&profile=<id>: open that card's detail. */
+    initialProfileId?: string
 }
 
-export default function GroupEventHome({ data, lang, langType, initialTab, initialProjectId }: GroupEventHomeProps) {
+export default function GroupEventHome({ data, lang, langType, initialTab, initialProjectId, initialProfileId }: GroupEventHomeProps) {
     const {
         groupDetail,
         events,
@@ -55,6 +58,8 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         canCreatePoll,
         showHackathon,
         canCreateHackathon,
+        showSocialProfile,
+        canWriteSocialProfile,
     } = data
 
     const { showLoading, closeModal } = useModal()
@@ -64,20 +69,23 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
     // tab — a tab bar with one tab is noise, and this page has never had one.
     const showDiscussion = DISCUSSION && groupDetail.discussion_enabled && !!categories
     const showProjects = !!groupDetail.community_projects_enabled || isManager
-    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon' | 'projects'
+    type Tab = 'event' | 'discussion' | 'poll' | 'hackathon' | 'projects' | 'people'
     const [tab, setTab] = useState<Tab>(
         showDiscussion && initialTab === 'discussion' ? 'discussion'
             : showPoll && initialTab === 'poll' ? 'poll'
             : showHackathon && initialTab === 'hackathon' ? 'hackathon'
             : showProjects && initialTab === 'projects' ? 'projects'
+            : showSocialProfile && initialTab === 'people' ? 'people'
             : 'event'
     )
 
     const [projectId, setProjectId] = useState(initialProjectId)
     const isProjectDetail = tab === 'projects' && !!projectId
+    const [profileId, setProfileId] = useState(initialProfileId)
 
     const switchTab = (next: Tab) => {
         setProjectId(undefined)
+        setProfileId(undefined)
         setTab(next)
         // replaceState, not push: switching tabs is not a navigation people
         // expect the back button to undo one step at a time.
@@ -170,7 +178,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         }
         <div className={`page-width min-h-svh pt-3 flex-col flex md:flex-row ${homeBanner ? '' : 'sm:pt-8'}`}>
             <div className={`min-w-0 flex-1 order-2 md:order-1 ${isProjectDetail ? '' : 'md:max-w-[648px]'}`}>
-                {(showDiscussion || showPoll || showHackathon || showProjects) &&
+                {(showDiscussion || showPoll || showHackathon || showProjects || showSocialProfile) &&
                     <div className="flex-row-item-center gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 mb-3">
                         <TabButton active={tab === 'event'} onClick={() => switchTab('event')}>
                             {lang['Events']}
@@ -188,6 +196,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                         {showProjects &&
                             <TabButton active={tab === 'projects'} onClick={() => switchTab('projects')}>
                                 {langType.startsWith('zh') ? '项目' : 'Projects'}
+                            </TabButton>
+                        }
+                        {showSocialProfile &&
+                            <TabButton active={tab === 'people'} onClick={() => switchTab('people')}>
+                                {lang['People']}
                             </TabButton>
                         }
                         {showHackathon &&
@@ -217,6 +230,18 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                 {tab === 'projects' && showProjects &&
                     <CommunityProjectsPanel key={projectId || 'list'} group={groupDetail} projectId={projectId} viewerId={currProfile?.id}
                         canSubmit={!!currProfile && isMember} canManage={isManager} zh={langType.startsWith('zh')} />
+                }
+
+                {tab === 'people' && showSocialProfile &&
+                    <SocialProfilePanel lang={lang} group={groupDetail}
+                        profileId={profileId}
+                        onOpenProfile={id => {
+                            setProfileId(id)
+                            window.history.replaceState({}, '', id ? `?tab=people&profile=${encodeURIComponent(id)}` : '?tab=people')
+                            window.scrollTo({top: 0})
+                        }}
+                        signedIn={!!currProfile}
+                        canWrite={canWriteSocialProfile}/>
                 }
 
                 {tab === 'event' && <>

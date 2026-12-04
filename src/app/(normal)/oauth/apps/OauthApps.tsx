@@ -26,13 +26,18 @@ import {getAuth} from '@/utils'
 // simply unofferable in the UI; one that does not exist server-side is a 422.
 const SCOPES = [
     'openid', 'profile', 'email', 'phone', 'wallet',
-    'groups:read', 'events:read', 'badges:read', 'tickets:read'
+    'groups:read', 'events:read', 'events:write', 'badges:read', 'tickets:read',
+    'social_profile:read', 'social_profile:write'
 ]
 const SENSITIVE_SCOPES = ['tickets:read']
 
+// A new application may request every scope by default (soon
+// design/SOCIAL_PROFILE.md §8.5); the owner unticks what it does not need.
+// This is only what the app may ask for — each user still consents per scope.
+// Editing an existing app shows what it actually has.
 const emptyDraft = (): OauthApplicationDraft => ({
     name: '', description: '', homepage_url: '', logo_url: '',
-    redirect_uris: [], allowed_scopes: ['openid', 'profile'], confidential: true
+    redirect_uris: [], allowed_scopes: [...SCOPES], confidential: true
 })
 
 export default function OauthApps({lang, applications}: {lang: Dictionary, applications: OauthApplication[]}) {

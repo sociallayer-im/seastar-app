@@ -15,7 +15,7 @@ import {Switch} from "@/components/shadcn/Switch"
 import {Group, GroupDetail, updateGroup, Membership, freezeGroup, getGroupDetailByName} from '@sola/sdk'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {getAuth} from '@/utils'
-import {CLIENT_MODE, HACKATHON, POLL} from '@/app/config'
+import {CLIENT_MODE, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
 import Avatar from '@/components/Avatar'
 import {useRouter} from 'next/navigation'
 
@@ -273,6 +273,39 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
                                 onCheckedChange={checked => setNewGroup({...newGroup, hackathon_enabled: checked})}/>
                         </div>
                     }
+
+                    {SOCIAL_PROFILE && <>
+                        <div className="mt-6 flex-row-item-center justify-between rounded-lg px-3 h-12 bg-secondary">
+                            <div className="font-semibold">{lang['Enable community profiles']}</div>
+                            <Switch
+                                checked={!!newGroup.social_profile_enabled}
+                                aria-label={lang['Enable community profiles']}
+                                onCheckedChange={checked => setNewGroup({...newGroup, social_profile_enabled: checked})}/>
+                        </div>
+                        {!!newGroup.social_profile_enabled && <>
+                            <div className="mt-3">
+                                <label className="font-semibold text-sm block mb-1" htmlFor="can-view-social-profile">
+                                    {lang['Who can view community profiles']}
+                                </label>
+                                <select id="can-view-social-profile"
+                                    className="w-full rounded-lg px-3 h-12 bg-secondary"
+                                    value={newGroup.can_view_social_profile || 'member'}
+                                    onChange={e => setNewGroup({...newGroup, can_view_social_profile: e.target.value})}>
+                                    <option value="everyone">{lang['Everyone']}</option>
+                                    <option value="member">{lang['Member, Manager, Owner']}</option>
+                                    <option value="manager">{lang['Manager, Owner']}</option>
+                                </select>
+                            </div>
+                            <div className="mt-3">
+                                <label className="font-semibold text-sm block mb-1" htmlFor="social-profile-intro">
+                                    {lang['Community profiles intro']}
+                                </label>
+                                <Textarea id="social-profile-intro"
+                                    value={newGroup.social_profile_intro || ''}
+                                    onChange={e => setNewGroup({...newGroup, social_profile_intro: e.target.value})}/>
+                            </div>
+                        </>}
+                    </>}
 
                 </div>
 

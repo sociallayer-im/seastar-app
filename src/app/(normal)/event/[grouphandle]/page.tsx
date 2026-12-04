@@ -40,7 +40,7 @@ export default async function EventHome(props: {params: Promise<GroupEventHomePa
     const {grouphandle} = await props.params
     const groupDetail = await cachedGetGroupDetailByHandle(grouphandle!)
     const searchParams = await props.searchParams
-    const {tab, project} = searchParams as {tab?: string, project?: string}
+    const {tab, project, profile} = searchParams as {tab?: string, project?: string, profile?: string}
     const data = await GroupEventHomeData({searchParams, groupDetail})
     const {lang, type} = await selectLang()
     if (!groupDetail) {
@@ -49,6 +49,7 @@ export default async function EventHome(props: {params: Promise<GroupEventHomePa
 
     return (
         <GroupEventHome data={data} lang={lang} langType={type}
-            initialTab={tab} initialProjectId={typeof project === 'string' ? project : undefined} />
+            initialTab={tab} initialProjectId={typeof project === 'string' ? project : undefined}
+            initialProfileId={typeof profile === 'string' ? profile : undefined} />
     )
 }

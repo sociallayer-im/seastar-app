@@ -62,6 +62,13 @@ export interface GroupDetail extends Group {
     hackathon_enabled: boolean
     /** manager | member | everyone — who may create a hackathon. Defaults to manager. */
     can_create_hackathon: string
+    /** Community profiles ("People" tab), gated the same way: this AND
+     *  SOCIAL_PROFILE_ENABLED / NEXT_PUBLIC_SOCIAL_PROFILE. */
+    social_profile_enabled?: boolean
+    /** manager | member | everyone — who may read published cards. Defaults to member. */
+    can_view_social_profile?: string
+    /** Managers' note shown at the top of the People tab. */
+    social_profile_intro?: string | null
     /** The one event whose tickets grant membership in this group; null until a
      *  manager designates one. At most one per group. */
     group_ticket_event_id: string | null
