@@ -23,7 +23,7 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
 
     const groupHandle = params.grouphandle
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: groupHandle},
+        params: {groupName: groupHandle, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
     if (!groupDetail) {
@@ -78,7 +78,7 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
         groupDetail,
         currProfile,
         events: eventWithStatus,
-        members: [owner, ...managers, ...issuers, ...members],
+        members: [owner, ...managers, ...issuers, ...members].filter(m => !!m),
         isManager,
         isOwner,
         isMember,

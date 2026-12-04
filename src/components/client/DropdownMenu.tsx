@@ -53,12 +53,24 @@ export default function DropdownMenu<T>(props: {
         }
     }, [props.align, props.fixWidth])
 
+    // Reposition when it opens, when its content changes size, and on any
+    // scroll — instead of a 1 ms timer that re-rendered ~250 times a second
+    // for as long as a menu was open.
     useEffect(() => {
-        let interval:number
-        if (show) {
-            interval = window.setInterval(calculatePosition, 1)
+        if (!show) return
+        calculatePosition()
+        const frame = requestAnimationFrame(calculatePosition)
+        window.addEventListener('scroll', calculatePosition, true)
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => calculatePosition()) : null
+        if (observer) {
+            if (contentRef.current) observer.observe(contentRef.current)
+            if (triggerRef.current) observer.observe(triggerRef.current)
         }
-        return () => clearInterval(interval)
+        return () => {
+            cancelAnimationFrame(frame)
+            window.removeEventListener('scroll', calculatePosition, true)
+            observer?.disconnect()
+        }
     }, [calculatePosition, show])
 
     useEffect(() => {

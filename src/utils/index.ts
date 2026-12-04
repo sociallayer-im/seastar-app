@@ -8,6 +8,7 @@ import {
     EventDetail,
     EventDraftType,
     GroupDetail,
+    Membership,
     PaymentMethod,
     Profile,
     ProfileDetail,
@@ -715,21 +716,31 @@ export const normalizeGroupPermission = (value?: string | null): GroupPermission
 }
 
 export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: GroupDetail, profile?: Profile | null) => {
-    const owner = groupDetail.memberships.find(m => m.role === 'owner')!
+    // Newer servers leave the roster out of the group (fetch it with
+    // getMembershipByGroupId where members are listed) and send the viewer's own
+    // row as current_membership — present only when the group was fetched WITH
+    // the viewer's authToken. Older servers, and ?include=memberships, still
+    // embed the whole roster; both shapes work here.
+    const roster = groupDetail.memberships
     // soon roles: owner | manager | member ("issuer" is gone)
-    const managers = groupDetail.memberships.filter(m => m.role === 'manager')
-    const issuers: typeof groupDetail.memberships = []
-    const members = groupDetail.memberships.filter(m => m.role === 'member')
+    const owner = roster?.find(m => m.role === 'owner')
+    const managers = roster?.filter(m => m.role === 'manager') ?? []
+    const issuers: Membership[] = []
+    const members = roster?.filter(m => m.role === 'member') ?? []
 
-    const isManager = groupDetail.memberships.some(m => !!profile && m.user.id === profile.id && (m.role === 'manager' || m.role === 'owner'))
+    const currMembership = !profile
+        ? undefined
+        : groupDetail.current_membership !== undefined
+            ? groupDetail.current_membership ?? undefined
+            : roster?.find(m => m.user.id === profile.id)
+    const isManager = !!currMembership && (currMembership.role === 'manager' || currMembership.role === 'owner')
     // A membership_card grant carries expires_at; everything else (manager/owner
     // rows, permanent group-ticket grants) has it null, so this mirrors the
     // backend's Membership#active? — a lapsed card holder is no longer a member
     // client-side either, matching what the backend will actually authorize.
-    const currMembership = groupDetail.memberships.find(m => !!profile && m.user.id === profile.id)
     const isMember = !!currMembership && (!currMembership.expires_at || new Date(currMembership.expires_at) > new Date())
     const isIssuer = false
-    const isOwner = owner?.user?.name === profile?.name
+    const isOwner = currMembership?.role === 'owner'
 
     const publishScope = groupDetail.can_publish_event === 'ticket' ? 'ticket' : normalizeGroupPermission(groupDetail.can_publish_event)
     // The event dates are selected in the editor. The API checks the pass on submission.

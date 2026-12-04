@@ -1,4 +1,4 @@
-import {awaitProps} from '@/utils'
+import {awaitProps, analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 import GroupEventSettingData, { GroupEventSettingDataProps } from "@/app/(normal)/event/[grouphandle]/setting/data"
 import { selectLang } from "@/app/actions"
 import ExportEventParticipantBtn from "@/components/client/ExportEventParticipantBtn"
@@ -11,10 +11,7 @@ export default async function GroupEventSettingPage(props: GroupEventSettingData
     const { groupDetail, currProfile, venues, tracks } = await GroupEventSettingData(await awaitProps(props))
     const { lang } = await selectLang()
 
-    const currMembership = currProfile
-        ? groupDetail.memberships.find(m => m.user.id === currProfile.id)
-        : undefined
-    const isManagerOrOwner = currMembership?.role === 'manager' || currMembership?.role === 'owner'
+    const isManagerOrOwner = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile).isManager
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
         <div className="page-width-md min-h-[calc(100svh-48px)] px-3 pb-12! pt-0">
@@ -136,7 +133,7 @@ export default async function GroupEventSettingPage(props: GroupEventSettingData
                     <div className="flex-row-item-center w-full justify-between">
                         <div>Email Members</div>
                         <div className="font-normal flex-row-item-center">
-                            <div>{groupDetail.memberships?.length ?? 0} members</div>
+                            <div>{groupDetail.memberships_count ?? 0} members</div>
                             <i className="uil-arrow-right text-2xl" />
                         </div>
                     </div>

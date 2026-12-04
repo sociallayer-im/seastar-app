@@ -9,6 +9,7 @@ import {
     Membership,
     getGroupDetailByName,
     getGroupDetailById,
+    getMembershipByGroupId,
     ProfileDetail, getProfileDetailByAuth, getTeams, Team
 } from "@sola/sdk"
 import {CLIENT_MODE} from '@/app/config'
@@ -48,7 +49,10 @@ export interface GroupData {
     canSubmitEvent: boolean
 }
 
-export default async function GroupPageData(handle: string, tab='events'): Promise<GroupData> {
+// withMembers: load the member roster (GET /groups/:id/memberships). Only the
+// Members tab and the owner-transfer page list members; everything else uses
+// the group's counts and the viewer's own current_membership.
+export default async function GroupPageData(handle: string, tab='events', withMembers = tab === 'members'): Promise<GroupData> {
 
     const authToken = (await cookies()).get(AUTH_FIELD)?.value
 
@@ -93,7 +97,7 @@ export default async function GroupPageData(handle: string, tab='events'): Promi
         // user's role there.
         (async () => {
             if (!isManager && group.parent_id && currProfile) {
-                const parentGroup = await getGroupDetailById({params: {groupId: group.parent_id}, clientMode: CLIENT_MODE})
+                const parentGroup = await getGroupDetailById({params: {groupId: group.parent_id, authToken: authToken || undefined}, clientMode: CLIENT_MODE})
                 if (parentGroup) {
                     return analyzeGroupMembershipAndCheckProfilePermissions(parentGroup, currProfile).isManager
                 }
@@ -118,7 +122,11 @@ export default async function GroupPageData(handle: string, tab='events'): Promi
         canPublishEvent,
         canSubmitEvent,
         tab: tab || 'events',
-        members: [owner, ...managers, ...issuers, ...members],
+        members: !withMembers
+            ? []
+            : groupsDetail.memberships
+                ? [owner, ...managers, ...issuers, ...members].filter(m => !!m)
+                : await getMembershipByGroupId({params: {groupId: group.id, authToken}, clientMode: CLIENT_MODE}).catch(() => []),
         teams
     } as GroupData
 }

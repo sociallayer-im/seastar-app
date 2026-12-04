@@ -2,7 +2,7 @@ import {getGroupDetailByName, VenueAvailability} from '@sola/sdk'
 import {VenueDraft} from '@/app/(normal)/event/[grouphandle]/venues/edit/[venueid]/VenueForm'
 import {CLIENT_MODE} from '@/app/config'
 import {redirect} from 'next/navigation'
-import {getCurrProfile} from '@/app/actions'
+import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 
 export interface CreateVenueParams {
@@ -15,7 +15,7 @@ export interface CreateVenueDataProps {
 
 export default async function CreateVenueData({params: {grouphandle}}: CreateVenueDataProps) {
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: grouphandle},
+        params: {groupName: grouphandle, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
 

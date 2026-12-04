@@ -134,8 +134,10 @@ export const freezeGroup = async ({params, clientMode}: SolaSdkFunctionParams<{g
 /**
  * Get the full member roster of a group (public)
  */
-export const getMembershipByGroupId = async ({params, clientMode}: SolaSdkFunctionParams<{groupId: string}>) => {
-    return await requestAllPages<Membership>(`/groups/${encodeURIComponent(params.groupId)}/memberships`, {clientMode})
+export const getMembershipByGroupId = async ({params, clientMode}: SolaSdkFunctionParams<{groupId: string, authToken?: string}>) => {
+    // Ordered owner, managers, members. With the viewer's token, members of the
+    // group also see private team badges.
+    return await requestAllPages<Membership>(`/groups/${encodeURIComponent(params.groupId)}/memberships`, {clientMode, authToken: params.authToken})
 }
 
 /**

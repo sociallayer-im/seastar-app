@@ -1,7 +1,7 @@
 import {getGroupDetailByName, TrackDetail} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {redirect} from 'next/navigation'
-import {getCurrProfile} from '@/app/actions'
+import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 
 export interface TrackCreateDataProps {
@@ -10,7 +10,7 @@ export interface TrackCreateDataProps {
 
 export default async function TrackCreateData(props: TrackCreateDataProps) {
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: props.params.grouphandle},
+        params: {groupName: props.params.grouphandle, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
 

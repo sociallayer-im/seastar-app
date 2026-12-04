@@ -21,7 +21,7 @@ export default async function EditVenueData({params, checkPermissions=true} : Ed
     const {grouphandle, venueid} = params
 
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: grouphandle},
+        params: {groupName: grouphandle, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
 

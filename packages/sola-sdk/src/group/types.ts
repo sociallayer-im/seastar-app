@@ -79,7 +79,15 @@ export interface GroupDetail extends Group {
     children: Group[]
     tracks: Track[]
     venues: Venue[]
-    memberships: Membership[]
+    /** Only from servers before the roster split, or with ?include=memberships.
+     *  Pages that list members fetch getMembershipByGroupId instead. */
+    memberships?: Membership[]
+    /** The group owner (newer servers). */
+    owner?: Profile | null
+    managers_count?: number
+    /** The signed-in viewer's own membership: null for a non-member, absent for
+     *  an anonymous request or an older server. */
+    current_membership?: Membership | null
 }
 
 /**

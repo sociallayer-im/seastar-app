@@ -8,7 +8,9 @@ import SignInPanel from '@/components/SignInPanel'
 import Img from '@/components/Img'
 import EventHomeFilter from '@/components/client/EventHomeFilter'
 import EventListGroupedByDate from '@/components/EventListGroupedByDate'
-import EventHomeMap from '@/app/(normal)/event/[grouphandle]/EventHomeMap'
+import dynamic from 'next/dynamic'
+// Map code (~68 KB) only loads for a group that actually shows a map.
+const EventHomeMap = dynamic(() => import('@/app/(normal)/event/[grouphandle]/EventHomeMap'), {ssr: false})
 import { useState } from "react"
 import { EventListFilterProps, EventWithJoinStatus, getEvents } from "@sola/sdk"
 import { Dictionary } from "@/lang"
@@ -41,7 +43,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         groupDetail,
         events,
         currProfile,
-        members,
+        memberCount,
         isManager,
         isOwner,
         isMember,
@@ -289,7 +291,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                             {displayProfileName(groupDetail)}
                         </span>
                     </div>
-                    <div className='text-xs'>{members.length} {lang['Members']} <i className="uil-arrow-right" /></div>
+                    <div className='text-xs'>{memberCount} {lang['Members']} <i className="uil-arrow-right" /></div>
                 </a>
 
                 {/* Only ever set for a still-valid membership_card grant —

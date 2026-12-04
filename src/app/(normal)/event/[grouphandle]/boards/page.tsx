@@ -1,3 +1,4 @@
+import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 import {redirect} from 'next/navigation'
 import {getGroupDetailByName, getCategories, getTeams} from '@sola/sdk'
 import {getCurrProfile, getServerSideAuth, selectLang} from '@/app/actions'
@@ -16,8 +17,7 @@ export default async function BoardsPage(props: {params: Promise<{grouphandle: s
     })
     if (!groupDetail || !DISCUSSION || !groupDetail.discussion_enabled) redirect('/404')
 
-    const membership = groupDetail.memberships.find(m => m.user.id === currProfile.id)
-    const isManager = membership?.role === 'manager' || membership?.role === 'owner'
+    const {isManager} = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
     if (!isManager) redirect(`/event/${groupDetail.name}?tab=discussion`)
 
     const [categories, teams] = await Promise.all([

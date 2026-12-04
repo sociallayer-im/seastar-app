@@ -2,7 +2,8 @@
 
 import { Input } from '@/components/shadcn/Input'
 import { Button, buttonVariants } from '@/components/shadcn/Button'
-import { GroupDetail, Membership, Profile, TrackDetail, Track } from '@sola/sdk'
+import { GroupDetail, Membership, Profile, TrackDetail, Track, getMembershipByGroupId } from '@sola/sdk'
+import { CLIENT_MODE } from '@/app/config'
 import { Dictionary } from '@/lang'
 import { useEffect, useState } from 'react'
 import useUploadImage from '@/hooks/useUploadImage'
@@ -41,7 +42,8 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
                 <DialogSelectorMember
                     close={close!}
                     lang={lang}
-                    memberships={groupDetail.memberships}
+                    groupId={groupDetail.id}
+                    preloaded={groupDetail.memberships}
                     onChange={(profile) => {
                         if (!profile) return
                         if (members.find(m => m.profile.id === profile.id)) {
@@ -256,14 +258,24 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
 }
 
 interface DialogSelectorMemberProps {
-    memberships: Membership[]
+    groupId: string
+    /** Only from servers that still embed the roster in the group. */
+    preloaded?: Membership[]
     onChange: (profile: Profile | null) => void
     close: () => void
     lang: Dictionary
 }
 
-function DialogSelectorMember({ lang, onChange, close, memberships }: DialogSelectorMemberProps) {
+function DialogSelectorMember({ lang, onChange, close, groupId, preloaded }: DialogSelectorMemberProps) {
     const [selected, setSelected] = useState<Profile | null>(null)
+    // The roster is loaded when the picker opens, not with the group.
+    const [memberships, setMemberships] = useState<Membership[]>(preloaded ?? [])
+    useEffect(() => {
+        if (preloaded) return
+        getMembershipByGroupId({params: {groupId}, clientMode: CLIENT_MODE})
+            .then(setMemberships)
+            .catch(e => console.error(e))
+    }, [groupId, preloaded])
     return <div className="w-screen h-svh bg-white p-3 overflow-auto relative">
         <div className="page-width-md">
             <div className="font-semibold text-lg text-center py-3">

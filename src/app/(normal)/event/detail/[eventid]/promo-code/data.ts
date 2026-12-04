@@ -25,7 +25,7 @@ export default async function PromoCodePageData({params}: PromoCodePageProps) {
     }
 
     const groupDetail = await getGroupDetailById({
-        params: {groupId: eventDetail.group!.id},
+        params: {groupId: eventDetail.group!.id, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
 

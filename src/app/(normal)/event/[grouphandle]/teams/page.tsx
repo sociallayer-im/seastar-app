@@ -1,5 +1,6 @@
+import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 import {redirect} from 'next/navigation'
-import {getGroupDetailByName, getTeams} from '@sola/sdk'
+import {getGroupDetailByName, getTeams, getMembershipByGroupId} from '@sola/sdk'
 import {getCurrProfile, getServerSideAuth, selectLang} from '@/app/actions'
 import {CLIENT_MODE} from '@/app/config'
 import TeamManagement from './TeamManagement'
@@ -21,18 +22,20 @@ export default async function TeamsPage(props: {params: Promise<{grouphandle: st
     })
     if (!groupDetail) redirect('/404')
 
-    const membership = groupDetail.memberships.find(m => m.user.id === currProfile.id)
-    const isManager = membership?.role === 'manager' || membership?.role === 'owner'
+    const {isManager} = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
     // The API refuses anyway; this keeps a non-manager off a page whose every
     // control would 403.
     if (!isManager) redirect(`/group/${groupDetail.name}?tab=members`)
 
-    const teams = await getTeams({
-        params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE
-    }).catch(() => [])
+    const [teams, roster] = await Promise.all([
+        getTeams({params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE}).catch(() => []),
+        groupDetail.memberships
+            ? Promise.resolve(groupDetail.memberships)
+            : getMembershipByGroupId({params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE})
+    ])
 
     return <div className="page-width-md min-h-[calc(100svh-48px)] px-3 py-6">
         <TeamManagement lang={lang} group={groupDetail} teams={teams}
-            members={groupDetail.memberships}/>
+            members={roster}/>
     </div>
 }

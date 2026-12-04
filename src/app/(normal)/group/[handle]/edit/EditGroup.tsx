@@ -39,8 +39,13 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
     const {showConfirmDialog} = useConfirmDialog()
     const {toast} = useToast()
 
-    const memberCount = members.filter(m => m.role !== 'owner').length
-    const managerCount = members.filter(m => m.role === 'manager').length
+    // Counts come with the group; the roster is only loaded where members are listed.
+    const memberCount = members.length
+        ? members.filter(m => m.role !== 'owner').length
+        : Math.max((group.memberships_count ?? 1) - 1, 0)
+    const managerCount = members.length
+        ? members.filter(m => m.role === 'manager').length
+        : group.managers_count ?? 0
 
     const enableGoogleMap = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_MAP === 'true'
 

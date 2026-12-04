@@ -12,6 +12,7 @@ const DynamicScheduleEventPopup = dynamic(
     {ssr: false}
 )
 
+let cachedGroupToken: string | undefined
 let cachedGroupDetail: GroupDetail | undefined = undefined
 let cachedProfile: {token: string, profile: Profile} | undefined = undefined
 
@@ -19,15 +20,19 @@ export default function useScheduleEventPopup() {
     const {openModal, showLoading, closeModal} = useModal()
     const {toast} = useToast()
 
+    // Fetched with the viewer's token: the group carries the viewer's own
+    // membership (current_membership), which the permission checks read.
     const getCachedGroupDetail = async (groupId: string) => {
-        if (cachedGroupDetail && cachedGroupDetail.id === groupId) {
+        const authToken = getAuth() || undefined
+        if (cachedGroupDetail && cachedGroupDetail.id === groupId && cachedGroupToken === authToken) {
             return cachedGroupDetail
         }
         const detail = await getGroupDetailById({
-            params: {groupId},
+            params: {groupId, authToken},
             clientMode: CLIENT_MODE
         })
         cachedGroupDetail = detail || undefined
+        cachedGroupToken = authToken
         return detail
     }
     

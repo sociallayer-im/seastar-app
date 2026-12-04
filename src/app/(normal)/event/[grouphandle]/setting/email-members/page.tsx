@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation'
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
-import {getCurrProfile} from '@/app/actions'
+import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {selectLang} from '@/app/actions'
 import EmailMembersForm from './EmailMembersForm'
 
@@ -13,7 +13,7 @@ interface Props {
 export default async function EmailMembersPage(props: Props) {
     const params = await props.params
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: params.grouphandle},
+        params: {groupName: params.grouphandle, authToken: (await getServerSideAuth()) || undefined},
         clientMode: CLIENT_MODE
     })
     if (!groupDetail) redirect('/404')
@@ -23,7 +23,7 @@ export default async function EmailMembersPage(props: Props) {
     if (!isManager) redirect(`/event/${params.grouphandle}/setting`)
 
     const {lang} = await selectLang()
-    const memberCount = groupDetail.memberships?.length ?? 0
+    const memberCount = groupDetail.memberships_count ?? 0
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
         <div className="page-width-md min-h-[calc(100svh-48px)] px-3 pb-12! pt-0">

@@ -35,10 +35,6 @@ export default async function GroupEventHomeData({
     const currProfile = await getCurrProfile()
 
     const {
-        owner,
-        managers,
-        issuers,
-        members,
         isManager,
         isOwner,
         isMember,
@@ -160,11 +156,13 @@ export default async function GroupEventHomeData({
     return {
         mapMarkers,
         filterOpts,
-        groupDetail,
+        // Without the roster even if an older server sent one: the page only
+        // shows a member count, and the roster was ~30% of this page's HTML.
+        groupDetail: {...groupDetail, memberships: undefined},
         currProfile,
         highlightedEvents: setEventIsOwnerStatus({events: highlightedEventsWithTrack, currProfile}),
         events: setEventIsOwnerStatus({events: eventsWithTrack, currProfile}),
-        members: [owner, ...managers, ...issuers, ...members],
+        memberCount: groupDetail.memberships_count ?? groupDetail.memberships?.length ?? 0,
         isManager,
         isOwner,
         isMember,
