@@ -1278,6 +1278,20 @@ export const en = {
     "Profile tag: consumer": "Consumer",
     "Profile tag: enterprise": "Enterprise",
     "Profile tag: art": "Art",
+    "Notifications: All": "All",
+    "Notifications: Events": "Events",
+    "Notice group_invite/send": "added you to {group}",
+    "Notice group_invite/update_role": "changed your role in {group}",
+    "Notice voucher/send_badge": "sent you a badge",
+    "Notice badge/transfer": "transferred a badge to you",
+    "Notice registration/requested": "registered for {title} and is waiting for approval",
+    "Notice registration/confirmed": "confirmed your registration for {title}",
+    "Notice comment/created": "commented on {title}",
+    "Notice recommendation/created": "recommended {title}",
+    "Notice event/cancelled": "cancelled {title}",
+    "Notice campaign/published": "published a campaign that includes your event",
+    "Notice event/late_payment_requires_refund": "A payment arrived after your event was cancelled and needs a refund",
+    "Notice other": "sent you a notification",
 }
 
 export type Dictionary = typeof en;

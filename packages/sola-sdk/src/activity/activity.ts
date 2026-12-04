@@ -27,3 +27,17 @@ export const setActivityRead = async ({params, clientMode}: SolaSdkFunctionParam
         body: {ids: [params.activityId]}
     })
 }
+
+/** Marks several of the current user's activities read in one call. */
+export const setActivitiesRead = async ({params, clientMode}: SolaSdkFunctionParams<{
+    activityIds: string[],
+    authToken: string
+}>) => {
+    if (!params.activityIds.length) return
+    await request('/activities/mark_read', {
+        clientMode,
+        method: 'POST',
+        authToken: params.authToken,
+        body: {ids: params.activityIds}
+    })
+}
