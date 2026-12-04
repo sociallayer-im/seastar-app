@@ -11,6 +11,8 @@ export interface ProfilePageParams {
 
 export interface ProfilePageSearchParams {
     tab?: 'groups' | 'events' | 'badges' | 'sending' | string[]
+    /** Which event list the Events tab shows (attended | created | cohosting | star). */
+    list?: string | string[]
 }
 
 export interface ProfileDataProps {

@@ -1,7 +1,6 @@
 import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {redirect} from 'next/navigation'
-import {getMyRestrictedEventOrders, getProfileEventByName, SolaApiError} from '@sola/sdk'
-import {setEventAttendedStatus} from '@/utils'
+import {getMyRestrictedEventOrders, getProfileEventList, SolaApiError} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 
 export default async function MyEventsAttendedPageData() {
@@ -12,8 +11,8 @@ export default async function MyEventsAttendedPageData() {
     }
 
     const authToken = await getServerSideAuth()
-    const [profileEvents, restrictedOrders] = await Promise.all([
-        getProfileEventByName({params: {name: currProfile.id, authToken}, clientMode: CLIENT_MODE}),
+    const [attends, restrictedOrders] = await Promise.all([
+        getProfileEventList({params: {name: currProfile.id, list: 'attended', authToken}, clientMode: CLIENT_MODE}),
         authToken
             ? getMyRestrictedEventOrders({params: {authToken}, clientMode: CLIENT_MODE}).catch(error => {
                 if (error instanceof SolaApiError && error.status === 404) return []
@@ -21,13 +20,6 @@ export default async function MyEventsAttendedPageData() {
             })
             : Promise.resolve([])
     ])
-
-    const attends = setEventAttendedStatus({
-        events: profileEvents.attends,
-        currProfileAttends: profileEvents.attends,
-        currProfileStarred: profileEvents.starred,
-        currProfile
-    })
 
     return {
         currProfile,

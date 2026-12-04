@@ -142,7 +142,6 @@ export default async function EditEventData({
     },
     recurring,
     groupDetail,
-    memberships: groupDetail.memberships || [],
     isGroupOwner: isOwner,
     isGroupManager: isManager,
     isGroupMember: isMember,

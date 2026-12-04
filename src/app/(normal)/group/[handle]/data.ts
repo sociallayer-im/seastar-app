@@ -77,10 +77,6 @@ export default async function GroupPageData(handle: string, tab='events', withMe
     const group = groupsDetail
 
     const {
-        owner,
-        managers,
-        issuers,
-        members,
         isManager,
         isOwner,
         isMember,
@@ -122,11 +118,10 @@ export default async function GroupPageData(handle: string, tab='events', withMe
         canPublishEvent,
         canSubmitEvent,
         tab: tab || 'events',
-        members: !withMembers
-            ? []
-            : groupsDetail.memberships
-                ? [owner, ...managers, ...issuers, ...members].filter(m => !!m)
-                : await getMembershipByGroupId({params: {groupId: group.id, authToken}, clientMode: CLIENT_MODE}).catch(() => []),
+        // The roster is its own endpoint; only the pages that list members ask.
+        members: withMembers
+            ? await getMembershipByGroupId({params: {groupId: group.id, authToken}, clientMode: CLIENT_MODE}).catch(() => [])
+            : [],
         teams
     } as GroupData
 }

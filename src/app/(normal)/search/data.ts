@@ -1,7 +1,7 @@
-import {BadgeClass, EventWithJoinStatus, getProfileEventByName, Group, Profile, search} from '@sola/sdk'
-import {pickSearchParam, setEventAttendedStatus} from '@/utils'
+import {BadgeClass, EventWithJoinStatus, Group, Profile, search} from '@sola/sdk'
+import {pickSearchParam} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'
-import {getCurrProfile} from '@/app/actions'
+import {getServerSideAuth} from '@/app/actions'
 
 export interface SearchPageSearchParams {
     keyword: string,
@@ -33,27 +33,11 @@ export default async function SearchPageData({searchParams}: SearchPageProps) {
         }
     }
 
-    const data = await search({params: {keyword}, clientMode: CLIENT_MODE})
-
-    const currProfile = await getCurrProfile()
-
-    const profileEvents = currProfile ? await getProfileEventByName({
-        params: {name: currProfile.id},
-        clientMode: CLIENT_MODE
-    }) : {
-        attends: [],
-        starred: []
-    }
-
-    const eventWithJoinStatus = setEventAttendedStatus({
-        events: data.events,
-        currProfileAttends: profileEvents.attends,
-        currProfileStarred: profileEvents.starred,
-        currProfile
-    })
+    // Signed in, each event carries the viewer's is_attending / is_starred / is_owner.
+    const data = await search({params: {keyword, authToken: await getServerSideAuth()}, clientMode: CLIENT_MODE})
 
     return {
-        result: {...data, events: eventWithJoinStatus},
+        result: data,
         tab,
         keyword
     }

@@ -1,10 +1,10 @@
 import {getCurrProfile, getServerSideAuth} from '@/app/actions'
 import {redirect} from 'next/navigation'
-import {ProfileEventListData} from '@/app/(normal)/profile/[handle]/TabEvents/data'
-import {getProfileEventByName} from '@sola/sdk'
-import {setEventAttendedStatus} from '@/utils'
+import {getProfileEventList} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 
+// One list; with the token the API marks each event with the viewer's own
+// going / starred / hosting state.
 export default async function MyEventsHostingPageData() {
     const currProfile = await getCurrProfile()
 
@@ -12,16 +12,9 @@ export default async function MyEventsHostingPageData() {
         redirect('/404')
     }
 
-    const profileEvents = await getProfileEventByName({
-        params: {name: currProfile.id, authToken: await getServerSideAuth()},
+    const hosting = await getProfileEventList({
+        params: {name: currProfile.id, list: 'created', authToken: await getServerSideAuth()},
         clientMode: CLIENT_MODE
-    })
-
-    const hosting = setEventAttendedStatus({
-        events: profileEvents.hosting,
-        currProfileAttends: profileEvents.attends,
-        currProfileStarred: profileEvents.starred,
-        currProfile
     })
 
     return {

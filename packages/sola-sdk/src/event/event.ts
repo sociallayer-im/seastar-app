@@ -141,7 +141,7 @@ export const getMyPendingApprovalEvent = async ({params: {authToken, groupId}, c
         throw new Error('authToken is required')
     }
     try {
-        const res = await request<Paginated<Event>>('/events/pending_approval', {
+        const res = await request<Paginated<EventWithJoinStatus>>('/events/pending_approval', {
             authToken, clientMode, noCache: true,
             params: groupId ? {group_id: groupId} : undefined
         })
@@ -173,46 +173,69 @@ export const getStaredEvent = async ({params: {name, authToken}, clientMode}: So
 }
 
 /** Profile event tabs accept a user ID or username; each request must retain its user filter. */
+/** The event lists on a profile, keyed the way the profile's `list` param is. */
+export type ProfileEventList = 'attended' | 'created' | 'cohosting' | 'star'
+
+const PROFILE_EVENT_LIST_FILTER: Record<ProfileEventList, 'attendee_id' | 'owner_id' | 'co_host_id' | 'starred_id'> = {
+    attended: 'attendee_id',
+    created: 'owner_id',
+    cohosting: 'co_host_id',
+    star: 'starred_id',
+}
+
+/**
+ * One of a user's event lists, sorted by time. With authToken each event
+ * carries the VIEWER's is_attending / is_starred / is_owner, so no separate
+ * fetch of the viewer's own lists is needed to mark them.
+ */
+export const getProfileEventList = async ({params: {name, list, authToken, limit}, clientMode}: SolaSdkFunctionParams<{
+    name: string,
+    list: ProfileEventList,
+    authToken?: string,
+    limit?: number
+}>): Promise<EventWithJoinStatus[]> => {
+    if (!name?.trim()) throw new Error('A profile ID or username is required')
+    try {
+        const events = await getEvents({params: {filters: {[PROFILE_EVENT_LIST_FILTER[list]]: name}, authToken, limit}, clientMode})
+        return events.sort(sortEventsByTime)
+    } catch {
+        return []
+    }
+}
+
+/** All four lists at once — four requests. Pages showing one list should use getProfileEventList. */
 export const getProfileEventByName = async ({params: {name, authToken}, clientMode}: SolaSdkFunctionParams<{
     name: string,
     authToken?: string
 }>) => {
-    if (!name?.trim()) throw new Error('A profile ID or username is required')
-    const fetchWith = async (filters: EventListFilterProps): Promise<Event[]> => {
-        try {
-            return await getEvents({params: {filters, authToken}, clientMode})
-        } catch {
-            return []
-        }
-    }
-
-    const [attends, hosting, coHosting, starred] = await Promise.all([
-        fetchWith({attendee_id: name}),
-        fetchWith({owner_id: name}),
-        fetchWith({co_host_id: name}),
-        fetchWith({starred_id: name}),
-    ])
+    const [attends, hosting, coHosting, starred] = await Promise.all(
+        (['attended', 'created', 'cohosting', 'star'] as const).map(list =>
+            getProfileEventList({params: {name, list, authToken}, clientMode}))
+    )
 
     return {
-        attends: attends.sort(sortEventsByTime),
-        hosting: hosting.sort(sortEventsByTime),
-        coHosting: coHosting.sort(sortEventsByTime),
-        starred: starred.sort(sortEventsByTime),
+        attends,
+        hosting,
+        coHosting,
+        starred,
     }
 }
 
-export const getGroupEventByName = async ({params: {name, collection}, clientMode}: SolaSdkFunctionParams<{
+export const getGroupEventByName = async ({params: {name, collection, authToken}, clientMode}: SolaSdkFunctionParams<{
     name: string,
     collection?: EventCollectionType
+    /** Marks each event with the viewer's is_attending / is_starred / is_owner. */
+    authToken?: string
 }>) => {
     try {
-        const res = await request<Paginated<Event>>('/events', {
+        const res = await request<Paginated<EventWithJoinStatus>>('/events', {
             params: {group_id: name, collection: collection || 'past', limit: 100},
+            authToken,
             clientMode
         })
         return res.data
     } catch {
-        return [] as Event[]
+        return [] as EventWithJoinStatus[]
     }
 }
 

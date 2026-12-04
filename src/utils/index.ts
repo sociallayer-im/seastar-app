@@ -646,32 +646,6 @@ export function getGroupSubdomain(url?: string | null) {
     }
 }
 
-export type SetEventAttendedStatusParams = {
-    events: Event[]
-    currProfileAttends: Event[]
-    currProfileStarred: Event[]
-    currProfile?: Profile | null
-}
-
-export const setEventAttendedStatus = ({
-    events,
-    currProfileAttends,
-    currProfileStarred,
-    currProfile
-}: SetEventAttendedStatusParams) => {
-    return events.map(e => {
-        const isCreator = !!currProfile && e.owner?.id === currProfile.id
-        const isJoined = !!currProfileAttends.find(h => h.id === e.id)
-        const isStarred = !!currProfileStarred.find(h => h.id === e.id)
-        return {
-            ...e,
-            is_owner: isCreator,
-            is_attending: isJoined,
-            is_starred: isStarred,
-        } as EventWithJoinStatus
-    })
-}
-
 export type SetEventIsOwnerStatusParams = {
     events: Event[]
     currProfile?: Profile | null
@@ -716,23 +690,10 @@ export const normalizeGroupPermission = (value?: string | null): GroupPermission
 }
 
 export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: GroupDetail, profile?: Profile | null) => {
-    // Newer servers leave the roster out of the group (fetch it with
-    // getMembershipByGroupId where members are listed) and send the viewer's own
-    // row as current_membership — present only when the group was fetched WITH
-    // the viewer's authToken. Older servers, and ?include=memberships, still
-    // embed the whole roster; both shapes work here.
-    const roster = groupDetail.memberships
-    // soon roles: owner | manager | member ("issuer" is gone)
-    const owner = roster?.find(m => m.role === 'owner')
-    const managers = roster?.filter(m => m.role === 'manager') ?? []
-    const issuers: Membership[] = []
-    const members = roster?.filter(m => m.role === 'member') ?? []
-
-    const currMembership = !profile
-        ? undefined
-        : groupDetail.current_membership !== undefined
-            ? groupDetail.current_membership ?? undefined
-            : roster?.find(m => m.user.id === profile.id)
+    // The group detail never carries the roster (pages that list members call
+    // getMembershipByGroupId). The viewer's own row comes as current_membership,
+    // present only when the group was fetched WITH the viewer's authToken.
+    const currMembership = profile ? groupDetail.current_membership ?? undefined : undefined
     const isManager = !!currMembership && (currMembership.role === 'manager' || currMembership.role === 'owner')
     // A membership_card grant carries expires_at; everything else (manager/owner
     // rows, permanent group-ticket grants) has it null, so this mirrors the
@@ -768,10 +729,6 @@ export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: Gr
         || (viewScope === 'member' && isMember)
 
     return {
-        owner,
-        managers,
-        issuers,
-        members,
         isManager,
         isMember,
         isIssuer,

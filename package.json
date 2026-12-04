@@ -9,7 +9,7 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "lint": "eslint src packages/sola-sdk/src",
+    "lint": "eslint src packages/sola-sdk/src && node scripts/verify-icon-font.mjs",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {

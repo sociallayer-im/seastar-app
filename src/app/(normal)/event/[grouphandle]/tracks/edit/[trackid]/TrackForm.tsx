@@ -43,7 +43,6 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
                     close={close!}
                     lang={lang}
                     groupId={groupDetail.id}
-                    preloaded={groupDetail.memberships}
                     onChange={(profile) => {
                         if (!profile) return
                         if (members.find(m => m.profile.id === profile.id)) {
@@ -259,23 +258,20 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
 
 interface DialogSelectorMemberProps {
     groupId: string
-    /** Only from servers that still embed the roster in the group. */
-    preloaded?: Membership[]
     onChange: (profile: Profile | null) => void
     close: () => void
     lang: Dictionary
 }
 
-function DialogSelectorMember({ lang, onChange, close, groupId, preloaded }: DialogSelectorMemberProps) {
+function DialogSelectorMember({ lang, onChange, close, groupId }: DialogSelectorMemberProps) {
     const [selected, setSelected] = useState<Profile | null>(null)
     // The roster is loaded when the picker opens, not with the group.
-    const [memberships, setMemberships] = useState<Membership[]>(preloaded ?? [])
+    const [memberships, setMemberships] = useState<Membership[]>([])
     useEffect(() => {
-        if (preloaded) return
         getMembershipByGroupId({params: {groupId}, clientMode: CLIENT_MODE})
             .then(setMemberships)
             .catch(e => console.error(e))
-    }, [groupId, preloaded])
+    }, [groupId])
     return <div className="w-screen h-svh bg-white p-3 overflow-auto relative">
         <div className="page-width-md">
             <div className="font-semibold text-lg text-center py-3">

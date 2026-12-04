@@ -6,12 +6,12 @@ import {buttonVariants} from "@/components/shadcn/Button"
 import {Profile} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 
-export default async function GroupEvents({handle, currProfile, canPublishEvent}: {
+export default async function GroupEvents({handle, canPublishEvent}: {
     handle: string,
     currProfile?: Profile | null,
     canPublishEvent?: boolean
 }) {
-    const events = await GroupEventListData(handle, currProfile)
+    const events = await GroupEventListData(handle)
     const {lang} = await selectLang()
 
     return <div className="py-4">

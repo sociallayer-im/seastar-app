@@ -29,9 +29,7 @@ export default async function TeamsPage(props: {params: Promise<{grouphandle: st
 
     const [teams, roster] = await Promise.all([
         getTeams({params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE}).catch(() => []),
-        groupDetail.memberships
-            ? Promise.resolve(groupDetail.memberships)
-            : getMembershipByGroupId({params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE})
+        getMembershipByGroupId({params: {groupId: groupDetail.id, authToken}, clientMode: CLIENT_MODE})
     ])
 
     return <div className="page-width-md min-h-[calc(100svh-48px)] px-3 py-6">

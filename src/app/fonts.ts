@@ -19,30 +19,10 @@ export const editor_icons = localFont({
     variable: '--editor-icon'
 })
 
+// Only the Unicons glyphs the app uses (scripts/build-icon-font.py); the full
+// set is 21 files, all of which the browser fetched on every page.
 export const icon = localFont({
-    src: [
-        {path:'./fonts/unicon-line/unicons-0.woff'},
-        {path:'./fonts/unicon-line/unicons-1.woff'},
-        {path:'./fonts/unicon-line/unicons-2.woff'},
-        {path:'./fonts/unicon-line/unicons-3.woff'},
-        {path:'./fonts/unicon-line/unicons-4.woff'},
-        {path:'./fonts/unicon-line/unicons-5.woff'},
-        {path:'./fonts/unicon-line/unicons-6.woff'},
-        {path:'./fonts/unicon-line/unicons-7.woff'},
-        {path:'./fonts/unicon-line/unicons-8.woff'},
-        {path:'./fonts/unicon-line/unicons-9.woff'},
-        {path:'./fonts/unicon-line/unicons-10.woff'},
-        {path:'./fonts/unicon-line/unicons-11.woff'},
-        {path:'./fonts/unicon-line/unicons-12.woff'},
-        {path:'./fonts/unicon-line/unicons-13.woff'},
-        {path:'./fonts/unicon-line/unicons-14.woff'},
-        {path:'./fonts/unicon-line/unicons-15.woff'},
-        {path:'./fonts/unicon-line/unicons-16.woff'},
-        {path:'./fonts/unicon-line/unicons-17.woff'},
-        {path:'./fonts/unicon-line/unicons-18.woff'},
-        {path:'./fonts/unicon-line/unicons-19.woff'},
-        {path:'./fonts/unicon-line/unicons-20.woff'},
-    ],
+    src: [{path: './fonts/unicons-used.woff2'}],
     display: 'block',
     variable: '--font-icon'
 })

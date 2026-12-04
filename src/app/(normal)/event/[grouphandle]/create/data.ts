@@ -37,7 +37,6 @@ export interface CreateEventPageDataType {
   currProfile: ProfileDetail
   eventDraft: EventDraftType
   groupDetail: GroupDetail
-  memberships: Membership[]
   isGroupOwner: boolean
   isGroupManager: boolean
   isGroupMember: boolean
@@ -183,7 +182,6 @@ export default async function CreateEventPageData({
       timezone: canonicalTimezone(groupDetail.timezone),
     },
     groupDetail,
-    memberships: groupDetail.memberships || [],
     isGroupOwner: isOwner,
     isGroupManager: isManager,
     isGroupMember: isMember,

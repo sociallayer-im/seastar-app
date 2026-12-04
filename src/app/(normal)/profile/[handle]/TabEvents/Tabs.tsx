@@ -1,54 +1,65 @@
 'use client'
 
+import {useRouter} from 'next/navigation'
+import {useState, useTransition} from 'react'
 import {Button} from "@/components/shadcn/Button"
 import CardEvent from "@/components/CardEvent"
 import NoData from "@/components/NoData"
-import {EventWithJoinStatus} from '@sola/sdk'
+import {EventWithJoinStatus, ProfileEventList} from '@sola/sdk'
 import {Dictionary} from '@/lang'
-import useTabParam from '@/hooks/useTabParam'
 
 export interface EventTabProps {
     lang: Dictionary,
-    attends: EventWithJoinStatus[]
-    hosting: EventWithJoinStatus[]
-    stared: EventWithJoinStatus[]
-    coHosting: EventWithJoinStatus[]
+    name: string,
+    current: ProfileEventList,
+    /** Only the list being shown — each list is its own URL (?list=). */
+    events: EventWithJoinStatus[],
+    hasStarred: boolean,
 }
 
-export default function Tabs({attends, hosting, stared, coHosting, lang}: EventTabProps) {
-    // All four lists arrive together from the server, so switching is free —
-    // it just needs to be linkable. `list` rather than `tab`, which the page's
-    // own tabs own.
-    const lists = [
-        {key: 'attended', label: lang['Attended'], events: attends},
-        {key: 'created', label: lang['Hosting'], events: hosting},
-        {key: 'cohosting', label: lang['Co-hosting'], events: coHosting},
-        ...(stared.length ? [{key: 'star', label: lang['Starred'], events: stared}] : [])
+export default function Tabs({lang, name, current, events, hasStarred}: EventTabProps) {
+    const router = useRouter()
+    const [pending, startTransition] = useTransition()
+    const [optimistic, setOptimistic] = useState<ProfileEventList | null>(null)
+    const active = pending && optimistic ? optimistic : current
+
+    const lists: {key: ProfileEventList, label: string}[] = [
+        {key: 'attended', label: lang['Attended']},
+        {key: 'created', label: lang['Hosting']},
+        {key: 'cohosting', label: lang['Co-hosting']},
+        ...(hasStarred ? [{key: 'star' as const, label: lang['Starred']}] : [])
     ]
 
-    const [tab, setTab] = useTabParam('list', lists.map(l => l.key))
-    const current = lists.find(l => l.key === tab) || lists[0]
+    // A soft navigation: the server renders just the chosen list. The panel
+    // dims while it is on its way, and the scroll position is kept.
+    const select = (key: ProfileEventList) => {
+        if (key === current) return
+        setOptimistic(key)
+        startTransition(() => {
+            router.push(`/profile/${encodeURIComponent(name)}?tab=events&list=${key}`, {scroll: false})
+        })
+    }
 
     return <div className="py-4">
-        <div className="flex flex-row-item-center">
+        <div className="flex flex-row-item-center" role="tablist">
             {lists.map(l =>
                 <Button key={l.key}
-                    variant={current.key === l.key ? 'outline' : 'ghost'}
+                    role="tab"
+                    aria-selected={active === l.key}
+                    variant={active === l.key ? 'outline' : 'ghost'}
                     className={'font-normal'}
                     size={'sm'}
-                    onClick={() => setTab(l.key)}>
+                    onClick={() => select(l.key)}>
                     <span className="font-normal text-sm">{l.label}</span>
                 </Button>
             )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 py-4">
-            {current.events.map((event, i) => <CardEvent key={i} event={event} lang={lang}/>)}
+        <div className={pending ? 'opacity-50 transition-opacity duration-200' : ''} aria-busy={pending}>
+            <div className="grid grid-cols-1 gap-3 py-4">
+                {events.map(event => <CardEvent key={event.id} event={event} lang={lang}/>)}
+            </div>
+            {!events.length && <NoData/>}
         </div>
-
-        {/* Checked against the list being shown. The old version tested
-            `hosting` for the co-hosting tab, so an empty co-hosting list said
-            nothing at all whenever the user happened to host something. */}
-        {!current.events.length && <NoData/>}
     </div>
 }

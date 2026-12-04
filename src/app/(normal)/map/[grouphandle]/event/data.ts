@@ -1,7 +1,7 @@
-import {Event, getEvents, getGroupDetailByName, getProfileEventByName} from '@sola/sdk'
+import {getEvents, getGroupDetailByName} from '@sola/sdk'
 import {redirect} from 'next/navigation'
 import {getCurrProfile, getServerSideAuth} from '@/app/actions'
-import {analyzeGroupMembershipAndCheckProfilePermissions, pickSearchParam, setEventAttendedStatus} from '@/utils'
+import {analyzeGroupMembershipAndCheckProfilePermissions, pickSearchParam} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'
 
 export type GroupEventMapParams = {
@@ -34,17 +34,14 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
 
     const currProfile = await getCurrProfile()
     const {
-        owner,
-        managers,
-        issuers,
-        members,
         isManager,
         isOwner,
         isMember,
         isIssuer
     } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
-    const filteredEvents = await getEvents({
+    // Signed in, each event carries is_attending / is_starred / is_owner.
+    const events = await getEvents({
         params: {
             filters: {
                 group_id: groupDetail.id.toString(),
@@ -54,31 +51,12 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
         }, clientMode: CLIENT_MODE
     })
 
-    let currProfileAttends: Event[] = []
-    let currProfileStarred: Event[] = []
-    if (!!currProfile) {
-        const {attends, starred} = await getProfileEventByName({
-            params: {name: currProfile.id},
-            clientMode: CLIENT_MODE
-        })
-        currProfileAttends = attends
-        currProfileStarred = starred
-    }
-
-    const eventWithStatus = setEventAttendedStatus({
-        events: filteredEvents,
-        currProfileAttends,
-        currProfileStarred,
-        currProfile
-    })
-
     const targetEventId = pickSearchParam(searchParams.event) || undefined
 
     return {
         groupDetail,
         currProfile,
-        events: eventWithStatus,
-        members: [owner, ...managers, ...issuers, ...members].filter(m => !!m),
+        events,
         isManager,
         isOwner,
         isMember,

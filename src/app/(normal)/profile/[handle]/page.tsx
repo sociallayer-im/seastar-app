@@ -62,7 +62,8 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
     const searchParams = await props.searchParams
 
     const {
-        tab: _tab
+        tab: _tab,
+        list
     } = searchParams
 
     const params = await props.params
@@ -205,7 +206,7 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                         <div className="tab-contents">
                             {tab === 'groups' && <TabGroups profile={profile}/>}
 
-                            {tab === 'events' && <TabEvents name={profile.name} currProfile={currProfile}/>}
+                            {tab === 'events' && <TabEvents name={profile.name} list={pickSearchParam(list)}/>}
 
                             {tab === 'badges' && <TabBadges name={profile.name}
                                                             isSelf={isSelf}/>

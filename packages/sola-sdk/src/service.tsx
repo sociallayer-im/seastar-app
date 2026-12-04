@@ -4,7 +4,7 @@ import {request} from './request'
 import {Profile} from './profile'
 import {Group} from './group'
 import {BadgeClass} from './badge'
-import {Event} from './event'
+import {EventWithJoinStatus} from './event'
 
 /**
  * Upload an image to Cloudflare Images via the backend.
@@ -66,14 +66,15 @@ export const uploadDocument = async ({params, clientMode}: SolaSdkFunctionParams
 /**
  * Global search (public)
  */
-export const search = async ({params, clientMode}: SolaSdkFunctionParams<{ keyword: string }>) => {
+export const search = async ({params, clientMode}: SolaSdkFunctionParams<{ keyword: string, authToken?: string }>) => {
     try {
         const data = await request<{
-            events: Event[],
+            // With authToken, each event carries the viewer's is_attending / is_starred / is_owner.
+            events: EventWithJoinStatus[],
             groups: Group[],
             users: Profile[],
             badge_classes: BadgeClass[]
-        }>('/search', {clientMode, params: {keyword: params.keyword}})
+        }>('/search', {clientMode, params: {keyword: params.keyword}, authToken: params.authToken})
 
         return {
             events: data.events || [],
