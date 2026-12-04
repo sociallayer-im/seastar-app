@@ -24,8 +24,9 @@ const PAGE_SIZE = 24
  * discussion and poll panels: most visitors come for the events, and this tab
  * should not cost them a request.
  *
- * The list only ever holds published, unhidden cards of current members
- * (soon's SocialProfile.listed). The viewer's own card — draft, hidden or
+ * The list holds published cards of current members (soon's
+ * SocialProfile.listed); for managers it also holds the cards they hid,
+ * flagged `hidden`, so they can find them again. The viewer's own card — draft, hidden or
  * not — comes from /mine and drives the status bar at the top.
  */
 export default function SocialProfilePanel({lang, group, profileId, onOpenProfile, signedIn, canWrite}: {
@@ -220,6 +221,9 @@ function ProfileCard({profile, lang, onOpen}: {profile: SocialProfile, lang: Dic
                 {profile.headline && <div className="text-xs text-gray-600 webkit-box-clamp-2">{profile.headline}</div>}
             </div>
         </div>
+        {profile.hidden &&
+            <div className="mt-2"><Badge variant="private">{lang['Hidden by a manager']}</Badge></div>
+        }
         {!!tags.length &&
             <div className="flex flex-row flex-wrap gap-1 mt-2">
                 {tags.map(tag => <Badge key={tag} variant="secondary" className="font-normal">{tagLabel(lang, tag)}</Badge>)}
