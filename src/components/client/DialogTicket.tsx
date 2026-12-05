@@ -544,7 +544,15 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
      */
     const payWithWechat = async (ticketItem: TicketItem) => {
         if (WECHAT_CASHIER) {
-            const started = await startWechatCashier(ticketItem.id)
+            let started
+            try {
+                started = await startWechatCashier(ticketItem.id)
+            } catch (e) {
+                // No link means no sheet was ever opened, so no money can have
+                // moved: hand the seat back now rather than in 35 minutes.
+                await releaseUnpaidOrder(ticketItem)
+                throw e
+            }
             if ('url' in started) setCashierQr({...started, ticketItemId: ticketItem.id})
             return
         }
@@ -980,7 +988,9 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                     className="text-sm w-full">{lang[needsApproval ? 'Submit Application' : 'Pay']}</Button>
         }
 
-        {!!pendingTicketItem && paymentStep !== 'done' && (
+        {/* Wallet (crypto) orders only. A card or WeChat order is resumed from
+            the event page's "Continue payment", never by a wallet. */}
+        {!!pendingTicketItem && !isFiatChain(pendingTicketItem.chain) && paymentStep !== 'done' && (
             <div className="my-3 border-t pt-3">
                 {paymentStep !== 'idle' && paymentStep !== 'error' && (
                     <div className="flex items-center gap-2 text-sm text-gray-600 mb-3">

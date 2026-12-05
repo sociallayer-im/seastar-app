@@ -817,6 +817,8 @@ export const zh: Dictionary = {
   'Open in WeChat to pay': '微信支付需要在手机微信中完成，请用手机微信打开此页面后再支付。',
   'Scan with WeChat to pay': '请用微信扫码支付',
   'Waiting for payment': '等待支付…',
+  'Copy this link and open it in WeChat': '在本机支付？复制链接，在微信中打开',
+  'Link copied, open it in WeChat': '链接已复制，粘贴到微信聊天中打开即可支付',
   'WeChat Pay QR expired': '二维码已过期。如果已经付款，你的票会稍后出现；否则请在活动页点击“继续支付”。',
   'Payment failed, please try again': '支付未完成。如果已经扣款，你的票会稍后出现，请不要重复支付。',
   'Payment confirming slowly': '已收到支付，确认比平时慢一些。你的票稍后会出现在本页，请不要重复支付。',

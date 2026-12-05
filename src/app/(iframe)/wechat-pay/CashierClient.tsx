@@ -92,7 +92,9 @@ export default function CashierClient({text, apiBase, stage, token, code}: {
                 <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full"/>}
             {body}
         </div>
-        {(view === 'cancelled' || view === 'failed') && token &&
+        {/* 'error' too: a dropped request or a spent code (a reload) is
+            cured by a fresh authorize, and the token cookie is still valid. */}
+        {(view === 'cancelled' || view === 'failed' || view === 'error') && token &&
             <button className="mt-6 w-full rounded-lg bg-[#07c160] text-white py-2" onClick={restart}>{text.retry}</button>}
         {returnUrl && view !== 'working' &&
             <a className="mt-4 block text-sm text-blue-600 underline" href={returnUrl}>{text.back}</a>}

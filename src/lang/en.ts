@@ -867,6 +867,8 @@ export const en = {
     'Open in WeChat to pay': 'WeChat Pay only works in the WeChat app on your phone. Open this page there to pay.',
     'Scan with WeChat to pay': 'Scan with WeChat to pay',
     'Waiting for payment': 'Waiting for payment…',
+    'Copy this link and open it in WeChat': 'On this phone? Copy the link and open it in WeChat',
+    'Link copied, open it in WeChat': 'Link copied — paste it into a WeChat chat and open it',
     'WeChat Pay QR expired': 'The QR code has expired. If you already paid, your ticket will appear shortly; otherwise use Continue payment on the event page.',
     'Payment failed, please try again': 'Payment did not complete. If money was deducted, your ticket will appear shortly — do not pay twice.',
     'Payment confirming slowly': 'Payment received — confirmation is taking longer than usual. Your ticket will appear on this page shortly; please do not pay again.',

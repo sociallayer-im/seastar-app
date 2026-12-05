@@ -43,6 +43,18 @@ export default function WechatCashierQr({lang, url, expiresIn, eventId, profileN
     onExpired: () => void
 }) {
     const [paid, setPaid] = useState(false)
+    const [copied, setCopied] = useState(false)
+
+    // A phone browser cannot scan its own screen: the link can be pasted into
+    // a WeChat chat (e.g. File Transfer) and opened from there instead.
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(url)
+            setCopied(true)
+        } catch {
+            window.prompt(lang['Copy this link and open it in WeChat'], url)
+        }
+    }
 
     useEffect(() => {
         let stopped = false
@@ -76,6 +88,9 @@ export default function WechatCashierQr({lang, url, expiresIn, eventId, profileN
         <div className="bg-white p-2 rounded-lg border">
             <QRcode text={url} size={[240, 240]}/>
         </div>
+        <button type="button" className="mt-2 text-xs text-blue-600 underline" onClick={() => void copyLink()}>
+            {copied ? lang['Link copied, open it in WeChat'] : lang['Copy this link and open it in WeChat']}
+        </button>
         <div role="status" className="mt-2 text-xs text-gray-500 flex items-center gap-2">
             {!paid && <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full"/>}
             {paid ? lang['Payment confirmed'] : lang['Waiting for payment']}
