@@ -33,6 +33,12 @@ import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, PAYMENTS_ENABLED, STRIPE_ENABLED, W
 import {StripeSetting, WithdrawalGroup, getStripeSettings, getEventStripeSettings, getWithdrawalGroups} from '@sola/sdk'
 import {refundFeeRuleText} from '@/utils/refund_fee'
 
+// Hidden from the ticket form for now. A ticket that already has a track or
+// a members-only rule keeps it (the draft is saved untouched) and the API
+// still enforces it — only the controls to set them are gone.
+const SHOW_TICKET_TRACKS = false
+const SHOW_TICKET_MEMBERS_ONLY = false
+
 export interface TicketFormProps {
     state: { event: EventDraftType, setEvent: (event: EventDraftType) => void }
     tracks: Track[]
@@ -359,7 +365,7 @@ function TicketItem({
                    onChange={e => setTicketDraft({...ticketDraft, content: e.target.value})}
             />
         </div>
-        {!!tracks.length &&
+        {SHOW_TICKET_TRACKS && !!tracks.length &&
             <div className="my-3">
                 <div className="text-sm mb-1">{lang['Event Track']}</div>
                 <div className="flex-row flex flex-wrap items-center mb-4">
@@ -654,7 +660,7 @@ function TicketItem({
             </div>
             <div className="text-xs text-gray-500">{lang['Ticket approval hint']}</div>
         </div>
-        <div className="my-3">
+        {SHOW_TICKET_MEMBERS_ONLY && <div className="my-3">
             <div className="text-sm mb-1">{lang['Members Only (Optional)']}</div>
             <div className="text-xs text-gray-500 mb-3">{lang['Members only ticket hint']}</div>
             <div className="flex-row flex flex-wrap items-center">
@@ -677,7 +683,7 @@ function TicketItem({
                     </Button>
                 })}
             </div>
-        </div>
+        </div>}
         <div className="my-3">
             <div className="text-sm mr-6">{lang['Qualification']}</div>
             <div className="text-xs text-gray-500 mb-3">
