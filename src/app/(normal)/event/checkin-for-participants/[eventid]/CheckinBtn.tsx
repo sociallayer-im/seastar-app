@@ -7,7 +7,6 @@ import useScanQrcode from '@/hooks/useScanQrcode'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useModal from '@/components/client/Modal/useModal'
 import {getAuth} from '@/utils'
-import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {CLIENT_MODE} from '@/app/config'
 
 export interface CheckinBtnProps {
@@ -18,7 +17,6 @@ export interface CheckinBtnProps {
 export default function CheckinBtn({eventDetail, lang}: CheckinBtnProps) {
     const {scanQrcode} = useScanQrcode()
     const {showLoading, closeModal} = useModal()
-    const {showConfirmDialog} = useConfirmDialog()
     const {toast} = useToast()
 
     const handleCheckin = async () => {

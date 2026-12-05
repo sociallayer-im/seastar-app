@@ -41,7 +41,6 @@ import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
 import VenueDetailBtn from '@/components/client/VenueDetailBtn'
 import { getLabelColor } from '@/utils/label_color'
 import EventKindLabel from "@/components/EventKind"
-import GoToBuyTicket from '@/components/client/GoToBuyTicket'
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 import SelfServiceTicketCancellation from '@/components/client/SelfServiceTicketCancellation'
 import MyApplicationBtn from '@/components/client/MyApplicationBtn'

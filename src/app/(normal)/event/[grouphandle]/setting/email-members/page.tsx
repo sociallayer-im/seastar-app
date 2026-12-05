@@ -3,7 +3,6 @@ import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
 import {getCurrProfile, getServerSideAuth} from '@/app/actions'
-import {selectLang} from '@/app/actions'
 import EmailMembersForm from './EmailMembersForm'
 
 interface Props {
@@ -22,7 +21,6 @@ export default async function EmailMembersPage(props: Props) {
     const {isManager} = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
     if (!isManager) redirect(`/event/${params.grouphandle}/setting`)
 
-    const {lang} = await selectLang()
     const memberCount = groupDetail.memberships_count ?? 0
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
@@ -33,7 +31,6 @@ export default async function EmailMembersPage(props: Props) {
                     groupId={groupDetail.id}
                     groupHandle={params.grouphandle}
                     memberCount={memberCount}
-                    lang={lang}
                 />
             </div>
         </div>

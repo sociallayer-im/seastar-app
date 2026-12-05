@@ -1,6 +1,6 @@
 'use client'
 
-import {createTrack, GroupDetail, Profile, Track, TrackDetail, updateTrack} from '@sola/sdk'
+import {createTrack, GroupDetail, Profile, Track, TrackDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import TrackForm from '@/app/(normal)/event/[grouphandle]/tracks/edit/[trackid]/TrackForm'
 import useModal from '@/components/client/Modal/useModal'

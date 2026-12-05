@@ -50,7 +50,6 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         currMembershipExpiresAt,
         filterOpts,
         mapMarkers,
-        canPublishEvent,
         canSubmitEvent,
         highlightedEvents,
         enableGoogleMap,

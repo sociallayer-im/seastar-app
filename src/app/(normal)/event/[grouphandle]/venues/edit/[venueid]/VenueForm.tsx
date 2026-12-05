@@ -32,7 +32,6 @@ import {
     VenueTimeslot,
     LegacyVenueLocation
 } from '@/utils'
-import DatePicker from '@/components/client/DatePicker'
 import TimePicker from '@/components/client/TimePicker'
 import DropdownMenu from '@/components/client/DropdownMenu'
 import SearchVenueLocation from '@/components/client/SearchVenueLocation'

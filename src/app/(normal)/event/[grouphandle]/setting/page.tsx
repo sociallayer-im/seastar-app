@@ -3,7 +3,6 @@ import GroupEventSettingData, { GroupEventSettingDataProps } from "@/app/(normal
 import { selectLang } from "@/app/actions"
 import ExportEventParticipantBtn from "@/components/client/ExportEventParticipantBtn"
 import ExportGroupEventBtn from "@/components/client/ExportGroupEventBtn"
-import AdminNotificationToggle from "@/components/client/AdminNotificationToggle"
 import { buttonVariants } from "@/components/shadcn/Button"
 import { DISCUSSION } from "@/app/config"
 

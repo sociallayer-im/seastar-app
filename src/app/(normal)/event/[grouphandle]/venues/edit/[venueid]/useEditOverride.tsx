@@ -1,6 +1,6 @@
 'use client'
 import {VenueOverride, VenueRole} from '@/app/(normal)/event/[grouphandle]/venues/edit/[venueid]/VenueForm'
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import {Dictionary} from '@/lang'
 import DatePicker from '@/components/client/DatePicker'

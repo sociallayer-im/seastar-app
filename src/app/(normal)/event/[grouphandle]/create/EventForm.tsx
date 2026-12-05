@@ -28,16 +28,15 @@ import RepeatForm, {
 } from "@/app/(normal)/event/[grouphandle]/create/RepeatForm"
 import TracksFilter from "@/components/client/TracksFilter"
 import TagsFilter from "@/components/client/TagsFilter"
-import { getEventBookingConflict, Event, EventDraftType, EventKind, EventFormField } from "@sola/sdk"
+import { getEventBookingConflict, Event, EventDraftType, EventKind } from "@sola/sdk"
 import FormFieldsEditor, { FormFieldDraft } from "@/components/client/FormFieldsEditor"
 import { CLIENT_MODE } from "@/app/config"
 import { scrollToErrMsg } from "@/components/client/Subscription/uilts"
 import dayjs from "@/libs/dayjs"
-import { isEdgeCityGroup, eventKinds } from "@/app/configForSpecifyGroup"
+import { eventKinds } from "@/app/configForSpecifyGroup"
 import useExternalEvent from "@/hooks/useExternalEvent"
 import useConfirmDialog from "@/hooks/useConfirmDialog"
 import { EditorRef } from "@/components/client/Editor/RichTextEditor"
-import RequirementTagsSelector from "@/components/client/RequirementTagsSelector"
 import DropdownMenu from "@/components/client/DropdownMenu"
 
 const RichTextEditorDynamic = dynamic(
@@ -122,10 +121,6 @@ export default function EventForm({
     const picUrl = await uploadImage()
     setDraft({ ...draft, image_url: picUrl })
   }
-
-  useEffect(() => {
-    // onConfirm?.(draft, repeatForm)
-  }, [draft, repeatForm])
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -224,20 +219,6 @@ export default function EventForm({
 
   const handleCancelEvent = async () => {
     onCancel?.(draft, repeatForm)
-  }
-
-  const updateRequirementTags = (tag: string) => {
-    if (draft.requirement_tags?.includes(tag)) {
-      setDraft({
-        ...draft,
-        requirement_tags: draft.requirement_tags.filter((t) => t !== tag),
-      })
-    } else {
-      setDraft({
-        ...draft,
-        requirement_tags: [...(draft.requirement_tags || []), tag],
-      })
-    }
   }
 
   const { getLumaEvent } = useExternalEvent()

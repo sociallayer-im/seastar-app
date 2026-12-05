@@ -4,7 +4,6 @@ import CheckInData from '@/app/(normal)/event/checkin-for-participants/[eventid]
 import EventParticipantList from '@/components/client/EventParticipantList'
 import {cfImage, eventCoverTimeStr, awaitProps, AsyncProps} from '@/utils'
 import CheckinBtn from '@/app/(normal)/event/checkin-for-participants/[eventid]/CheckinBtn'
-import QrCode from '@/components/client/QRcode'
 
 export default async function CheckinForParticipants(props: AsyncProps<EventDetailDataProps>) {
     const {eventDetail, isEventOperator, currProfile, participants} = await CheckInData(await awaitProps(props))
