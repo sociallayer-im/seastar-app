@@ -1,4 +1,3 @@
-import { Group } from "@sola/sdk"
 
 // some of the requirement_tags for the edge city group
 export const SeatingStyle = [

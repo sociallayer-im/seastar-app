@@ -13,7 +13,6 @@ import {
     mintRemember,
     ProfileDetail, Profile, BadgeClass, Group,
 } from '@sola/sdk'
-// import DialogBindEmail from "./DialogBindEmail"
 import {Dictionary} from '@/lang'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -33,12 +32,10 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
     const {toast} = useToast()
     const {scanQrcode} = useScanQrcode()
     const [success, setSuccess] = useState(false)
-    // 1080
     const [voucherId, setVoucherId] = useState<null | string>(null)
     const [joinedUser, setJoinedUser] = useState<Profile[]>([])
     const [isJoinedOtherVoucherId, setIsJoinedOtherVoucherId] = useState<null | string>(null)
     const [joinedTargetUser, setJoinedTargetUser] = useState<null | Profile>(null)
-    const [joinedActivityId, setJoinedActivityId] = useState<null | string>(null)
     const [joinedUserPopupcitys, setJoinedUserPopupcitys] = useState<{
         [index: string]: { name?: string, groups: Group[] }
     }>({})
@@ -92,8 +89,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
             },
             clientMode: CLIENT_MODE
         })
-        // const str64 = window.btoa('0000' + res.id.toString())
-        // console.log('res', str64, window.atob(str64))
         setVoucherId(res.id)
     }
 
@@ -103,7 +98,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
                 setJoinedTargetUser(null)
                 setJoinedUser([])
                 setIsJoinedOtherVoucherId(null)
-                setJoinedActivityId(null)
                 return
             }
 
@@ -122,7 +116,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
                 setJoinedTargetUser(null)
                 setJoinedUser([])
                 setIsJoinedOtherVoucherId(null)
-                setJoinedActivityId(null)
                 setVoucherId(null)
             }
         })()
@@ -194,7 +187,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
             })
             setJoinedTargetUser(joinInfo.voucher.sender)
             setIsJoinedOtherVoucherId(voucherId)
-            setJoinedActivityId(joinInfo.activities.find(a => a.initiator.id === user?.id)?.id || null)
         } catch (e: any) {
             console.error(e)
             toast({

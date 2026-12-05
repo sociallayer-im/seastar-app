@@ -7,7 +7,7 @@ import NoData from '@/components/NoData'
 import RichTextDisplayer from '@/components/RichTextDisplayer'
 
 export default async function MarkerDetailPage(props: AsyncProps<MarkerDetailPageDataProps>) {
-    const {markerDetail, currProfile, currProfileIsCreator} = await MarkerDetailData(await awaitProps(props))
+    const {markerDetail, currProfileIsCreator} = await MarkerDetailData(await awaitProps(props))
     const {lang} = await selectLang()
 
     return <div className="page-width pt-4! pb-12!">

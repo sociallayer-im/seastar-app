@@ -1,7 +1,6 @@
 'use client'
 
 import {buttonVariants} from '@/components/shadcn/Button'
-import {GroupDetail, PopupCity} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 
 

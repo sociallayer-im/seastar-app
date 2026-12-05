@@ -1,6 +1,5 @@
 import {getGroupDetailByName, getMarkersByGroupName} from '@sola/sdk'
 import {redirect} from 'next/navigation'
-import {getCurrProfile} from '@/app/actions'
 import {pickSearchParam} from '@/utils'
 import {MARKER_TYPES} from '@/app/(normal)/map/[grouphandle]/marker/marker_type'
 import {CLIENT_MODE} from '@/app/config'
@@ -33,8 +32,6 @@ export default async function GroupMarkerMapPageData({params, searchParams}: Gro
 
     if (!groupDetail.map_enabled) redirect('/')
 
-    const currProfile = await getCurrProfile()
-
     const category = MARKER_TYPES.find(type => type.label === pickSearchParam(searchParams.category)) || null
 
     const markers = await getMarkersByGroupName({
@@ -46,7 +43,6 @@ export default async function GroupMarkerMapPageData({params, searchParams}: Gro
 
     return {
         groupDetail,
-        currProfile,
         markers,
         category
     }

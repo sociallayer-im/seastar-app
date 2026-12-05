@@ -14,14 +14,11 @@ import TabEvents from "@/app/(normal)/profile/[handle]/TabEvents/TabEvents"
 import TabBadges from "@/app/(normal)/profile/[handle]/TabBadges/TabBadges"
 import TabVouchers from "@/app/(normal)/profile/[handle]/TabVouchers/TabVouchers"
 import NavTabs from "@/components/client/NavTabs"
-import {Media_Meta} from "@/utils/social_media_meta"
-import CopyText from "@/components/client/CopyText"
-import {SocialMedia} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
+import {HandleCorner, SocialLinks} from '@/app/(normal)/ProfileHeaderParts'
 import SelectedBadgeWannaSend from '@/components/client/SelectedBadgeWannaSend'
 import {displayProfileName, getAvatar, isPlatformAdmin, pickSearchParam, AsyncProps} from '@/utils'
 import {Badge} from '@/components/shadcn/Badge'
-import ClickToCopy from '@/components/client/ClickToCopy'
 import {cache} from 'react'
 
 export const dynamic = 'force-dynamic'
@@ -80,21 +77,7 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
             <div className="flex flex-col items-start sm:flex-row">
                 <div className="bg-white w-full sm:w-[375px] mb-3 relative">
                     <img src="/images/profile_bg.png" className="w-full h-[140px]"/>
-                    <div className="absolute right-3 top-3">
-                        {isSelf
-                            ? <a className="flex-row-item-center hover:text-blue-500 cursor-pointer"
-                                 href={`/profile/${profile.name}/edit`}>
-                                <div className='text-xs'>{profile.name}</div>
-                                <i className="cursor-pointer uil-cog text-lg ml-1"/>
-                            </a>
-                            : <ClickToCopy text={profile.name}>
-                                <div className="flex-row-item-center hover:text-blue-500 cursor-pointer">
-                                    <div className='text-xs'>{profile.name}</div>
-                                    <i className="uil-copy-alt ml-1"/>
-                                </div>
-                            </ClickToCopy>
-                        }
-                    </div>
+                    <HandleCorner name={profile.name} editHref={isSelf ? `/profile/${profile.name}/edit` : undefined}/>
 
                     <div className="px-3 mt-[-40px]">
                         <Avatar profile={profile} size={60}/>
@@ -138,31 +121,7 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                             }
                         </div>
                         {!!profile.social_links &&
-                            <div tabIndex={0}
-                                 className="inline-block max-h-7 hover:max-h-[200px] transition-all duration-300 overflow-hidden mb-3 cursor-pointer group">
-                                <div className="flex flex-row justify-start text-xs group-hover:flex-col">
-                                    {(Object.keys(profile.social_links!) as Array<keyof SocialMedia>).map((key) => {
-                                        return <div key={key}
-                                                    className="flex-row-item-center grow-0 shrink-0">
-                                            <div className="w-8 text-center">
-                                                <i className={`${Media_Meta[key]!.icon} text-lg mr-1`}/>
-                                            </div>
-                                            {Media_Meta[key]!.valueType === 'url' ?
-                                                <a href={profile.social_links![key]!}
-                                                   className="group-hover:inline hidden hover:underline"
-                                                   target="_blank">{profile.social_links![key]}</a>
-                                                : <a className="group-hover:inline hidden hover:underline">
-                                                    <CopyText
-                                                        value={profile.social_links![key]}>
-                                                        {profile.social_links![key]}
-                                                    </CopyText>
-                                                </a>
-                                            }
-                                        </div>
-                                    })
-                                    }
-                                </div>
-                            </div>
+                            <SocialLinks links={profile.social_links} durationClass="duration-300"/>
                         }
 
                         {!!profile.bio &&

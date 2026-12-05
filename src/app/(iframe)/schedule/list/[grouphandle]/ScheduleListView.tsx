@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useState} from "react"
 import { GroupDetail } from "@sola/sdk"
-import {IframeSchedulePageSearchParams, IframeSchedulePageDataType } from "@/app/(iframe)/schedule/utils"
+import {IframeSchedulePageSearchParams, IframeSchedulePageDataType, scheduleDays, replaceUrlSearchParams, scheduleFilterLabels } from "@/app/(iframe)/schedule/utils"
 import { Dictionary } from "@/lang"
 import ShareScheduleBtn from "@/components/client/ShareScheduleBtn"
 import MonthPagination from "./MonthPagination"
@@ -13,7 +13,7 @@ import ListPagination from "./ListPagination"
 import ListViewEventItem from "./ListViewEventItem"
 import { IframeSchedulePageDataEventDetail, ListViewData } from "./data"
 import dayjs from '@/libs/dayjs'
-import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
+import { getAuth, withLocale, datePattern} from "@/utils"
 import useModal from "@/components/client/Modal/useModal"
 import { useToast } from "@/components/shadcn/Toast/use-toast"
 
@@ -31,17 +31,9 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
 
     const {closeModal, showLoading} = useModal()
+    const labels = scheduleFilterLabels(lang)
     const {toast} = useToast()
-    const interval = useMemo(() => {
-        const {start, end} = getInterval(data.currDate, 'list', groupDetail.timezone || undefined)
-        const interval = []
-        let current = dayjs.tz(start, groupDetail.timezone!)
-        while (current.isSameOrBefore(dayjs.tz(end, groupDetail.timezone!))) {
-            interval.push(current.endOf('day'))
-            current = current.add(1, 'day')
-        }
-        return interval
-    }, [data.currDate])
+    const interval = useMemo(() => scheduleDays(data.currDate, 'list', groupDetail.timezone!), [data.currDate])
 
     const [currStartDate, setCurrStartDate] = useState<string>(data.currDate)
 
@@ -55,18 +47,13 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
     }
 
     const handleSelectDate = (searchParams: IframeSchedulePageSearchParams) => {
-        const newSearchParams = new URLSearchParams()
-            Object.entries(searchParams).forEach(([key, value]) => {
-                newSearchParams.set(key, value)
-            })
-
-            if (!!searchParams.start_date) {
-                setCurrStartDate(searchParams.start_date as string)
-                window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
-                setTimeout(() => {
-                    scrollIntoView(searchParams.start_date as string)
-                }, 100)
-            }
+        if (!!searchParams.start_date) {
+            setCurrStartDate(searchParams.start_date as string)
+            replaceUrlSearchParams(searchParams)
+            setTimeout(() => {
+                scrollIntoView(searchParams.start_date as string)
+            }, 100)
+        }
     }
 
     const handleFilterChange = async (searchParams: IframeSchedulePageSearchParams) => {
@@ -86,11 +73,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
             setData(data)
             setEvents(groupedEventByStartDate)
             setCurrStartDate(currDate as string)
-            const newSearchParams = new URLSearchParams()
-            Object.entries(searchParams).forEach(([key, value]) => {
-                newSearchParams.set(key, value)
-            })
-            window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
+            replaceUrlSearchParams(searchParams)
         } catch (error) {
             console.error(error)
             toast({
@@ -104,12 +87,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
 
     useEffect(() => {
         if (data.currDate) {
-            const id = dayjs(data.currDate).format('MMM DD')
-            const element = document.getElementById(id)
-            if (element) {
-                element.style.scrollMarginTop = "80px"
-                element.scrollIntoView({behavior: 'smooth', block: 'start'})
-            }
+            scrollIntoView(data.currDate)
         }
     }, [])
 
@@ -148,20 +126,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     onChange={handleFilterChange}
                     isFiltered={data.isFiltered}
                     filters={data.filters}
-                    labels={{
-                        filter: lang['Filter'],
-                        filterDialog: {
-                            filters: lang['Filters'],
-                            tags: lang['Tags'],
-                            venues: lang['Venues'],
-                            tracks: lang['Tracks'],
-                            joined: lang['Joined'],
-                            recurring: lang['Repeating Events'],
-                            multiDay: lang['Multi-day Events'],
-                            cancel: lang['Cancel'],
-                            showEvents: lang['Show Events']
-                        }
-                    }}
+                    labels={labels}
                     list={{
                         tags: data.tags,
                         venues: data.venues,
@@ -172,7 +137,6 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     venueUrl={data.venueUrl}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'list'} />
             </div>
@@ -188,20 +152,7 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     compact={true}
                     isFiltered={data.isFiltered}
                     filters={data.filters}
-                    labels={{
-                        filter: lang['Filter'],
-                        filterDialog: {
-                            filters: lang['Filters'],
-                            tags: lang['Tags'],
-                            venues: lang['Venues'],
-                            tracks: lang['Tracks'],
-                            joined: lang['Joined'],
-                            recurring: lang['Repeating Events'],
-                            multiDay: lang['Multi-day Events'],
-                            cancel: lang['Cancel'],
-                            showEvents: lang['Show Events']
-                        }
-                    }}
+                    labels={labels}
                     list={{
                         tags: data.tags,
                         venues: data.venues,
@@ -224,7 +175,6 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     dropdown={true}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'list'} />
             </div>

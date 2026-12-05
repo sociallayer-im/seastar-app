@@ -7,7 +7,7 @@ import {displayProfileName, getAuth, sanitizeReturnTarget} from "@/utils"
 import {Button, buttonVariants} from "@/components/shadcn/Button"
 import {Textarea} from "@/components/shadcn/Textarea"
 import CreateBadgePageData from '@/app/(normal)/badge-class/create/data'
-import {BadgeClass, Profile, Group, createBadgeClass} from '@sola/sdk'
+import {BadgeClass, Profile, createBadgeClass} from '@sola/sdk'
 import {useEffect, useMemo, useState} from "react"
 import useUploadAvatar from '@/hooks/useUploadAvatar'
 import Avatar from '@/components/Avatar'
@@ -34,7 +34,6 @@ export default function CreateBadgeForm({
                                             lang,
                                             badgeType,
                                             returnPage,
-                                            groupSenderId,
                                             currProfile,
                                             availableGroupCreator
                                         }: CreateBadgeFormProps) {
@@ -50,7 +49,7 @@ export default function CreateBadgeForm({
         display: null,
         badge_type: badgeType,
         content: '',
-        group_id: groupSenderId || null
+        group_id: null
     })
 
     const [imgError, setImgError] = useState('')

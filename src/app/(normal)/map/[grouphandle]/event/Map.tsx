@@ -5,6 +5,7 @@ import {useEffect, useMemo, useState, useRef} from 'react'
 import {Dictionary} from '@/lang'
 import GoogleMap, {GoogleMapMarkerProps} from '@/components/client/Map'
 import {GroupDetail, EventWithJoinStatus} from '@sola/sdk'
+import useWheelScrollX from '@/app/(normal)/map/[grouphandle]/useWheelScrollX'
 import TopBar from '@/app/(normal)/map/[grouphandle]/TopBar'
 
 interface GroupedEvents {
@@ -38,23 +39,7 @@ export default function EventMap(props: EventMapProps) {
 
     const eventBarRef = useRef<HTMLDivElement>(null)
 
-    useEffect(() => {
-        const handleScroll = (e: Event) => {
-            eventBarRef.current!.scrollLeft = eventBarRef.current!.scrollLeft + (e as WheelEvent).deltaY
-        }
-
-        const a = setInterval(() => {
-            if (!!eventBarRef.current) {
-                eventBarRef.current?.addEventListener('wheel', handleScroll)
-                clearInterval(a)
-            }
-        }, 100)
-
-        return () => {
-            clearInterval(a)
-            eventBarRef.current?.removeEventListener('wheel', handleScroll)
-        }
-    }, [])
+    useWheelScrollX(eventBarRef)
 
     const [currGroupEventsKey, setCurrGroupEventsKey] = useState<keyof GroupedEvents | undefined>(targetEvent
         ? `${targetEvent.place?.latitude}_${targetEvent.place?.longitude}`

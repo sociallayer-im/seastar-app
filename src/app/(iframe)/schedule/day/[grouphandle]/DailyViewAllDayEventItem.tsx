@@ -7,7 +7,7 @@ import useScheduleEventPopup from '@/hooks/useScheduleEventPopup'
 import {Dictionary} from '@/lang'
 
 
-export default function DailyViewAllDayEventItem({event, timezone, lang}: {event: IframeSchedulePageDataEvent, timezone: string, lang: Dictionary}) {
+export default function DailyViewAllDayEventItem({event, lang}: {event: IframeSchedulePageDataEvent, lang: Dictionary}) {
     const {showPopup} = useScheduleEventPopup()
 
     const themColor = event.tags && event.tags[0] ? getLabelColor(event.tags[0]) : '#000'

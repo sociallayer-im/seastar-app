@@ -4,7 +4,8 @@ import {useEffect, useMemo, useState, useRef} from 'react'
 import {Dictionary} from '@/lang'
 import GoogleMap, {GoogleMapMarkerProps} from '@/components/client/Map'
 import {MarkerType} from '@/app/(normal)/map/[grouphandle]/marker/marker_type'
-import {GroupDetail, Marker, ProfileDetail} from '@sola/sdk'
+import {GroupDetail, Marker} from '@sola/sdk'
+import useWheelScrollX from '@/app/(normal)/map/[grouphandle]/useWheelScrollX'
 import TopBar from '@/app/(normal)/map/[grouphandle]/TopBar'
 import {Badge} from '@/components/shadcn/Badge'
 import {Button} from '@/components/shadcn/Button'
@@ -16,7 +17,6 @@ export interface MarkerMapProps {
     langType: string
     groupDetail: GroupDetail
     currCategory: MarkerType | null
-    currProfile: ProfileDetail | null
 }
 
 export default function MarkerMap({markers, langType, lang, groupDetail, currCategory}: MarkerMapProps) {
@@ -25,23 +25,7 @@ export default function MarkerMap({markers, langType, lang, groupDetail, currCat
     const [selectedMarkerId, setSelectedMarkerId] = useState<string | undefined>(markers[0]?.id)
     const [waitingPickLocation, setWaitingPickLocation] = useState(false)
 
-    useEffect(() => {
-        const handleScroll = (e: Event) => {
-            markerBarRef.current!.scrollLeft = markerBarRef.current!.scrollLeft + (e as WheelEvent).deltaY
-        }
-
-        const a = setInterval(() => {
-            if (!!markerBarRef.current) {
-                markerBarRef.current?.addEventListener('wheel', handleScroll)
-                clearInterval(a)
-            }
-        }, 100)
-
-        return () => {
-            clearInterval(a)
-            markerBarRef.current?.removeEventListener('wheel', handleScroll)
-        }
-    }, [])
+    useWheelScrollX(markerBarRef)
 
     const defaultCenter = !!markers[0]
         ? {lat: Number(markers[0]!.place?.latitude ?? 0), lng: Number(markers[0]!.place?.longitude ?? 0)}

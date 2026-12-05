@@ -12,6 +12,7 @@ import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {getAuth} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'
 import {useRouter} from 'next/navigation'
+import useWheelScrollX from '@/app/(normal)/map/[grouphandle]/useWheelScrollX'
 
 export default function TopBar({groupDetail, lang, markerCategory}: {
     groupDetail: GroupDetail,
@@ -22,23 +23,7 @@ export default function TopBar({groupDetail, lang, markerCategory}: {
 
     const barRef = useRef<HTMLDivElement>(null)
 
-    useEffect(() => {
-        const handleScroll = (e: Event) => {
-            barRef.current!.scrollLeft = barRef.current!.scrollLeft + (e as WheelEvent).deltaY
-        }
-
-        const a = setInterval(() => {
-            if (!!barRef.current) {
-                barRef.current?.addEventListener('wheel', handleScroll)
-                clearInterval(a)
-            }
-        }, 100)
-
-        return () => {
-            clearInterval(a)
-            barRef.current?.removeEventListener('wheel', handleScroll)
-        }
-    }, [])
+    useWheelScrollX(barRef)
 
     useEffect(() => {
         document.getElementById(`category-${markerCategory}`)?.scrollIntoView({behavior: 'instant', block: 'center'})

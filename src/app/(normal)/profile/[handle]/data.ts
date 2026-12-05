@@ -1,5 +1,4 @@
 import {redirect} from "next/navigation"
-import {pickSearchParam} from "@/utils"
 import {type ProfileDetail, getProfileDetailByName, getProfileDetailByAuth} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getServerSideAuth} from '@/app/actions'

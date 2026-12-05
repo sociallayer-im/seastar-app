@@ -1,54 +1,23 @@
-import {getServerSideAuth} from '@/app/actions'
-import {calculateGridPosition} from "./data"
-import {redirect} from 'next/navigation'
-import {getHourLabel} from "@/app/(iframe)/schedule/day/[grouphandle]/data"
+import {calculateGridPosition, getHourLabel} from "./data"
 import DailyViewEventItem from "@/app/(iframe)/schedule/day/[grouphandle]/DailyViewEventItem"
 import DailyPagination from "@/app/(iframe)/schedule/day/[grouphandle]/DailyPagination"
 import ScrollFirstEventIntoView from "@/app/(iframe)/schedule/day/[grouphandle]/ScrollFirstEventIntoView"
 import FilterBtn from "@/app/(iframe)/schedule/FilterBtn"
-import {
-    IframeSchedulePageData,
-    IframeSchedulePageParams,
-    IframeSchedulePageSearchParams
-} from "@/app/(iframe)/schedule/data"
+import {IframeSchedulePageData} from "@/app/(iframe)/schedule/data"
+import {scheduleFilterLabels} from "@/app/(iframe)/schedule/utils"
 import JoinedFilterBtn from "@/app/(iframe)/schedule/JoinedFilterBtn"
 import ScheduleViewSwitcher from "@/app/(iframe)/schedule/ScheduleViewSwitcher"
 import DailyViewAllDayEventItem from "@/app/(iframe)/schedule/day/[grouphandle]/DailyViewAllDayEventItem"
 import {selectLang} from "@/app/actions"
-import {cache} from 'react'
-import {getGroupDetailByName} from '@sola/sdk'
-import {CLIENT_MODE} from '@/app/config'
+import {generateScheduleMetadata, getScheduleGroup, SchedulePageProps} from "@/app/(iframe)/schedule/schedulePage"
+import {redirect} from 'next/navigation'
 
-const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
-    return getGroupDetailByName({params: {groupName: handle, authToken: await getServerSideAuth()}, clientMode: CLIENT_MODE})
-})
+export const generateMetadata = generateScheduleMetadata
 
-export async function generateMetadata(
-    props: {
-        params: Promise<IframeSchedulePageParams>,
-        searchParams: Promise<IframeSchedulePageSearchParams>
-    }
-) {
-    const params = await props.params
-    const groupDetail = await cachedGetGroupDetailByHandle(params.grouphandle)
-    if (!groupDetail) {
-        redirect('/404')
-    } else {
-        return {
-            title: `${groupDetail.nickname || groupDetail.name} Event Schedule | ${process.env.NEXT_PUBLIC_APP_TITLE || "Social Layer"}`
-        }
-    }
-}
-
-export default async function IframeScheduleDailyPage(
-    props: {
-        params: Promise<IframeSchedulePageParams>,
-        searchParams: Promise<IframeSchedulePageSearchParams>
-    }
-) {
+export default async function IframeScheduleDailyPage(props: SchedulePageProps) {
     const params = await props.params
     const searchParams = await props.searchParams
-    const groupDetail = await cachedGetGroupDetailByHandle(params.grouphandle)
+    const groupDetail = await getScheduleGroup(params.grouphandle)
     if (!groupDetail) {redirect('/404')}
     const data = await IframeSchedulePageData({
         params,
@@ -58,10 +27,6 @@ export default async function IframeScheduleDailyPage(
     })
 
     const hourLabels = await getHourLabel()
-
-    if (!data.group) {
-        redirect('/error')
-    }
 
     const {events: displayEvents, allDayEvents} = await calculateGridPosition({
         events: data.events as any[],
@@ -96,20 +61,7 @@ export default async function IframeScheduleDailyPage(
                     <FilterBtn
                         isFiltered={data.isFiltered}
                         filters={data.filters}
-                        labels={{
-                            filter: lang['Filter'],
-                            filterDialog: {
-                                filters: lang['Filters'],
-                                tags: lang['Tags'],
-                                venues: lang['Venues'],
-                                tracks: lang['Tracks'],
-                                joined: lang['Joined'],
-                                recurring: lang['Repeating Events'],
-                                multiDay: lang['Multi-day Events'],
-                                cancel: lang['Cancel'],
-                                showEvents: lang['Show Events']
-                            }
-                        }}
+                        labels={scheduleFilterLabels(lang)}
                         list={{
                             tags: data.tags,
                             venues: data.venues,
@@ -120,7 +72,6 @@ export default async function IframeScheduleDailyPage(
                         venueUrl={''}
                         compactUrl={data.compactUrl}
                         weeklyUrl={data.weeklyUrl}
-                        dailyUrl={data.dailyUrl}
                         listingUrl={data.listingUrl}
                         currView={'day'} />
                 </div>
@@ -144,7 +95,6 @@ export default async function IframeScheduleDailyPage(
                         { allDayEvents.map((event, index) => {
                             return <DailyViewAllDayEventItem
                                 lang={lang}
-                                timezone={data.group.timezone}
                                 event={event} key={index}/>
                         })
                         }

@@ -1,15 +1,14 @@
 'use client'
 
 import { GroupDetail } from "@sola/sdk"
-import { IframeSchedulePageDataType, IframeSchedulePageSearchParams } from "../../utils"
+import { IframeSchedulePageDataType, IframeSchedulePageSearchParams, scheduleDays, replaceUrlSearchParams, scheduleFilterLabels } from "../../utils"
 import { Dictionary } from "@/lang"
 import ShareScheduleBtn from "@/components/client/ShareScheduleBtn"
 import WeeklyPagination from "./WeeklyPagination"
 import JoinedFilterBtn from "../../JoinedFilterBtn"
 import FilterBtn from "../../FilterBtn"
 import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
-import dayjs from "@/libs/dayjs"
-import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
+import { getAuth, withLocale, datePattern} from "@/utils"
 import { useMemo, useState } from "react"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import WeeklyViewEventItem from "./WeeklyViewEventItem"
@@ -30,18 +29,10 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
 
     const {closeModal, showLoading} = useModal()
+    const labels = scheduleFilterLabels(lang)
     const {toast} = useToast()
 
-    const interval = useMemo(() => {
-        const {start, end} = getInterval(data.currDate, 'week', groupDetail.timezone || undefined)
-        const interval = []
-        let current = dayjs.tz(start, groupDetail.timezone!)
-        while (current.isSameOrBefore(dayjs.tz(end, groupDetail.timezone!))) {
-            interval.push(current.endOf('day'))
-            current = current.add(1, 'day')
-        }
-        return interval
-    }, [data.currDate])
+    const interval = useMemo(() => scheduleDays(data.currDate, 'week', groupDetail.timezone!), [data.currDate])
 
    
     const handleFilterChange = async (searchParams: IframeSchedulePageSearchParams) => {
@@ -58,11 +49,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
             })
             setData(data)
             setEvents(events)
-            const newSearchParams = new URLSearchParams()
-            Object.entries(searchParams).forEach(([key, value]) => {
-                newSearchParams.set(key, value)
-            })
-            window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
+            replaceUrlSearchParams(searchParams)
         } catch (error) {
             console.error(error)
             toast({
@@ -115,20 +102,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                         onChange={handleFilterChange}
                         isFiltered={data.isFiltered}
                         filters={data.filters}
-                        labels={{
-                            filter: lang['Filter'],
-                            filterDialog: {
-                                filters: lang['Filters'],
-                                tags: lang['Tags'],
-                                venues: lang['Venues'],
-                                tracks: lang['Tracks'],
-                                joined: lang['Joined'],
-                                recurring: lang['Repeating Events'],
-                                multiDay: lang['Multi-day Events'],
-                                cancel: lang['Cancel'],
-                                showEvents: lang['Show Events']
-                            }
-                        }}
+                        labels={labels}
                         list={{
                             tags: data.tags,
                             venues: data.venues,
@@ -139,7 +113,6 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                         venueUrl={data.venueUrl}
                         compactUrl={data.compactUrl}
                         weeklyUrl={data.weeklyUrl}
-                        dailyUrl={data.dailyUrl}
                         listingUrl={data.listingUrl}
                         currView={'week'} />
                 </div>
@@ -151,20 +124,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                             compact={true}
                             isFiltered={data.isFiltered}
                             filters={data.filters}
-                            labels={{
-                                filter: lang['Filter'],
-                                filterDialog: {
-                                    filters: lang['Filters'],
-                                    tags: lang['Tags'],
-                                    venues: lang['Venues'],
-                                    tracks: lang['Tracks'],
-                                    joined: lang['Joined'],
-                                    recurring: lang['Repeating Events'],
-                                    multiDay: lang['Multi-day Events'],
-                                    cancel: lang['Cancel'],
-                                    showEvents: lang['Show Events']
-                                }
-                            }}
+                            labels={labels}
                             list={{
                                 tags: data.tags,
                                 venues: data.venues,
@@ -187,7 +147,6 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                             dropdown={true}
                             compactUrl={data.compactUrl}
                             weeklyUrl={data.weeklyUrl}
-                            dailyUrl={data.dailyUrl}
                             listingUrl={data.listingUrl}
                             currView={'week'} />
                     </div>

@@ -12,7 +12,7 @@ import {useRouter} from 'next/navigation'
 // Intentionally the same permissive shape the auth app used. The backend
 // re-validates with URI::MailTo::EMAIL_REGEXP and owns the real verdict; this
 // only catches obvious typos before spending a round trip.
-const EMAIL_RE = /^[\w.+-]+@([\w-]+\.)+[\w-]{2,63}$/
+export const EMAIL_RE = /^[\w.+-]+@([\w-]+\.)+[\w-]{2,63}$/
 
 export default function EmailSignIn({lang}: {lang: Dictionary}) {
     const router = useRouter()

@@ -1,7 +1,7 @@
 'use client'
 
 import dayjs, {DayjsType} from "@/libs/dayjs"
-import {useEffect, useMemo} from "react"
+import {useMemo} from "react"
 import { IframeSchedulePageSearchParams } from "@/app/(iframe)/schedule/utils"
 interface WeeklyPaginationProps {
     currStartDate: string,

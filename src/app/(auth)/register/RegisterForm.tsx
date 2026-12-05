@@ -2,7 +2,7 @@
 
 import {useEffect, useState} from 'react'
 import {Dictionary} from '@/lang'
-import {getProfileDetailByAuth, getProfileDetailByName, updateProfile} from '@sola/sdk'
+import {getProfileDetailByName, updateProfile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'

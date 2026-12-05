@@ -10,8 +10,7 @@ import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {clientRedirectToReturn, getAuth, handleStep, returnTarget} from '@/utils'
 import {useRouter} from 'next/navigation'
-
-const EMAIL_RE = /^[\w.+-]+@([\w-]+\.)+[\w-]{2,63}$/
+import {EMAIL_RE} from '@/app/(auth)/signin/EmailSignIn'
 
 export default function BindEmailForm({lang}: {lang: Dictionary}) {
     const router = useRouter()

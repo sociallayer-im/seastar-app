@@ -12,29 +12,21 @@ import {
     getEventDetailPageTimeStr, pickSearchParam
 } from "@/utils"
 import { selectLang } from "@/app/actions"
-import { Button, buttonVariants } from "@/components/shadcn/Button"
 import RichTextDisplayer from '@/components/RichTextDisplayer'
 import MeetingLinkText from '@/components/MeetingLinkText'
 import Avatar from '@/components/Avatar'
-import AddSingleEventToCalendarApp from '@/components/client/AddSingleEventToCalendarAppBtn'
-import EventFeedbackBtn from '@/components/EventFeedbackBtn'
-import AttendEventBtn from '@/components/client/AttendEventBtn'
 import { Badge } from '@/components/shadcn/Badge'
-import SignInPanel from '@/components/SignInPanel'
 import RecurringListBtn from '@/app/(normal)/event/detail/[eventid]/RecurringListBtn'
 import GoogleMap from '@/components/client/Map'
 import ClickToCopy from '@/components/client/ClickToCopy'
 import removeMarkdown from '@/utils/remove_markdown'
 import TicketList from '@/app/(normal)/event/detail/[eventid]/TicketList'
-import MyTicketList from '@/app/(normal)/event/detail/[eventid]/MyTicketList'
 import CommentPanel from '@/components/client/CommentPanel'
 import { cache } from 'react'
 import EventParticipantTab from '@/app/(normal)/event/detail/[eventid]/EventParticipantTab'
 import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
 import VenueDetailBtn from '@/components/client/VenueDetailBtn'
 import { getLabelColor } from '@/utils/label_color'
-
-import DynamicEventCardStarBtn from '@/components/client/StarEventBtnClientOnly'
 
 const cachedEventDetailPage = cache(EventDetailPage)
 
@@ -99,9 +91,7 @@ export default async function EventDetail(
         tab,
         isEventCreator,
         isEventOperator,
-        canAccess,
         currProfileAttended,
-        currProfileCheckedIn,
         isTicketEvent,
         eventProcess,
         isEventClosed,
@@ -110,8 +100,6 @@ export default async function EventDetail(
         externalCatering,
         seatingStyle,
         recurring,
-        ticketsPurchased,
-        currProfileStarred,
         enableGoogleMap
     } = await cachedEventDetailPage(eventid, pickSearchParam(_tab))
     const { lang } = await selectLang()
