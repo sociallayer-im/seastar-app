@@ -38,9 +38,7 @@ export default async function GroupEventHomeData({
         isManager,
         isOwner,
         isMember,
-        isIssuer,
         currMembershipExpiresAt,
-        canPublishEvent,
         canSubmitEvent
     } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
@@ -85,14 +83,9 @@ export default async function GroupEventHomeData({
             : Promise.resolve<Category[] | null>(null)
     ])
 
-    // Events already embed their track (soon EventBlueprint).
-    const eventsWithTrack = filteredEvents as EventWithJoinStatus[]
-
-    const highlightedEventsWithTrack = highlightedEvents
-        .filter(e => {
-            // check the event is past
-            return new Date(e.end_time).getTime() >= new Date().getTime()
-        }) as EventWithJoinStatus[]
+    // Drop pinned events that have already ended.
+    const upcomingHighlightedEvents = highlightedEvents
+        .filter(e => new Date(e.end_time).getTime() >= new Date().getTime()) as EventWithJoinStatus[]
 
     if (Object.keys(searchParams).length === 0 && filteredEvents.length === 0) {
         const pastEvents = await getEvents({
@@ -107,19 +100,16 @@ export default async function GroupEventHomeData({
     // Mirrors soon's TopicPolicy#create?: the group tier, which a board's own
     // visibility can narrow further. The server decides for real; this only
     // decides whether to draw the button.
-    const canPostTopic = !!currProfile && (
+    const memberTierAllows = (tier?: string | null) => !!currProfile && (
         isManager || isOwner ||
-        (groupDetail.can_post_topic === 'everyone') ||
-        (groupDetail.can_post_topic !== 'manager' && isMember)
+        tier === 'everyone' ||
+        (tier !== 'manager' && isMember)
     )
+    const canPostTopic = memberTierAllows(groupDetail.can_post_topic)
 
     // Mirrors soon's PollPolicy#create?. Voting is not gated here — any member
     // may vote, and the detail page gets `can_vote` from the server.
-    const canCreatePoll = !!currProfile && (
-        isManager || isOwner ||
-        (groupDetail.can_create_poll === 'everyone') ||
-        (groupDetail.can_create_poll !== 'manager' && isMember)
-    )
+    const canCreatePoll = memberTierAllows(groupDetail.can_create_poll)
 
     // Mirrors soon's HackathonPolicy#create?. Default tier is manager.
     const canCreateHackathon = !!currProfile && (
@@ -158,15 +148,13 @@ export default async function GroupEventHomeData({
         filterOpts,
         groupDetail,
         currProfile,
-        highlightedEvents: setEventIsOwnerStatus({events: highlightedEventsWithTrack, currProfile}),
-        events: setEventIsOwnerStatus({events: eventsWithTrack, currProfile}),
+        highlightedEvents: setEventIsOwnerStatus({events: upcomingHighlightedEvents, currProfile}),
+        events: setEventIsOwnerStatus({events: filteredEvents as EventWithJoinStatus[], currProfile}),
         memberCount: groupDetail.memberships_count ?? 0,
         isManager,
         isOwner,
         isMember,
-        isIssuer,
         currMembershipExpiresAt,
-        canPublishEvent,
         canSubmitEvent,
         categories,
         canPostTopic,

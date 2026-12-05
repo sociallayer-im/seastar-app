@@ -140,16 +140,8 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                     limit: PAGE_SIZE
                 }, clientMode: CLIENT_MODE
             })
-            // Events already embed their track (soon EventBlueprint).
-            const listWithTrack = events
-
-            setHasMore(listWithTrack.length === PAGE_SIZE)
-
-            if (filter.page === 1) {
-                setEventList(listWithTrack)
-            } else {
-                setEventList([...eventList, ...listWithTrack])
-            }
+            setHasMore(events.length === PAGE_SIZE)
+            setEventList(filter.page === 1 ? events : [...eventList, ...events])
 
             setUiStatus(checkUiStatus(filter))
         } catch (e) {
