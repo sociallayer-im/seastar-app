@@ -4,13 +4,7 @@ import {VenueAvailability, VenueDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {formatVenueDate, prefixUrl} from '@/utils'
 import {buttonVariants} from '@/components/shadcn/Button'
-
-const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
-
-function renderIntervals(intervals: [string, string][], lang: Dictionary) {
-    if (intervals.length === 0) return <div className="text-red-400">{lang['Unavailable']}</div>
-    return intervals.map(([s, e], i) => <div key={i}>{s} - {e}</div>)
-}
+import {VenueDateOverrides, VenueWeeklyTimeslots} from '@/components/DialogVenueDetail'
 
 export default function DialogVenue({venue, isManager, lang, groupHandle, close}: {
     venue: VenueDetail,
@@ -20,8 +14,6 @@ export default function DialogVenue({venue, isManager, lang, groupHandle, close}
     close: () => void
 }) {
     const availabilities: VenueAvailability[] = venue.availabilities || []
-    const hasWeeklySlots = availabilities.some(a => a.day_of_week && !a.day)
-    const dateOverrides = availabilities.filter(a => a.day && !a.day_of_week)
 
     return <div className="sm:max-w-[725px] max-w-[365px] w-[95vw] shadow-sm bg-(--background) sm:px-4 rounded-lg px-3 py-4">
         <div className="flex-row-item-center justify-end mb-1">
@@ -76,45 +68,10 @@ export default function DialogVenue({venue, isManager, lang, groupHandle, close}
 
                <div className="my-6">
                    <div className="font-semibold mb-1 text-lg">{lang['Timeslots']}</div>
-                   {!hasWeeklySlots
-                       ? <div>7*24 Hours</div>
-                       : <div>
-                           {WEEK_DAYS.map((day, idx) => {
-                               const slot = availabilities.find(a => a.day_of_week === day && !a.day)
-                               return <div key={idx}
-                                   className="text-sm flex-row-item-center capitalize justify-between my-1 px-3 py-1 bg-secondary rounded-lg">
-                                   <div className="font-semibold">{lang[day as keyof Dictionary]}</div>
-                                   <div className="flex flex-col items-end">
-                                       {slot ? renderIntervals(slot.intervals as [string, string][], lang)
-                                           : <div className="text-red-400">{lang['Unavailable']}</div>}
-                                   </div>
-                               </div>
-                           })}
-                       </div>
-                   }
+                   <VenueWeeklyTimeslots availabilities={availabilities} lang={lang}/>
                </div>
 
-               <div className="mt-6">
-                   <div className="font-semibold mb-1">{lang['Overrides']}</div>
-                   {dateOverrides.length === 0
-                       ? <div>No Overrides</div>
-                       : dateOverrides.map((a, idx) => (
-                           <div key={idx}
-                               className="text-sm flex-row-item-center capitalize justify-between my-1 px-3 py-1 bg-secondary rounded-lg">
-                               <div className="font-semibold">
-                                   {a.intervals.length === 0
-                                       ? <div className="text-red-400">{lang['Unavailable']}</div>
-                                       : <div>{lang['Available']}</div>}
-                               </div>
-                               <div>
-                                   {a.intervals.length === 0
-                                       ? a.day
-                                       : (a.intervals as [string, string][]).map(([s, e]) => `${a.day}, ${s}-${e}`).join(' / ')}
-                               </div>
-                           </div>
-                       ))
-                   }
-               </div>
+               <VenueDateOverrides availabilities={availabilities} lang={lang}/>
            </div>
 
            {isManager &&
