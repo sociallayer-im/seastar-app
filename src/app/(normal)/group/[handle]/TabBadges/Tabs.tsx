@@ -18,11 +18,10 @@ export interface TabBadgesProps {
     lang: Dictionary
     isManager: boolean
     isIssuer: boolean
-    isMember: boolean
     currProfile?: ProfileDetail
 }
 
-export default function Tabs({created, lang, isManager, inviting, isIssuer, group, isMember, currProfile}: TabBadgesProps) {
+export default function Tabs({created, lang, isManager, inviting, isIssuer, group, currProfile}: TabBadgesProps) {
     // Linkable, and free to switch — both lists are already here.
     const [tab, setTab] = useTabParam('list', ['created', 'inviting'] as const)
     const {openModal} = useModal()
@@ -59,14 +58,6 @@ export default function Tabs({created, lang, isManager, inviting, isIssuer, grou
                             {lang['Send a badge']}
                         </div>
                     </SelectedBadgeWannaSend>
-                }
-
-                {isMember && !isIssuer && !isManager && false &&
-                    <Button className={`text-xs sm:text-sm sm:h-9`} size={'sm'} onClick={() => {
-                        alert('Request to be Issuer')
-                    }}>
-                    {lang['Request to be Issuer']}
-                    </Button>
                 }
             </div>
         </div>

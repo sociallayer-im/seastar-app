@@ -2,17 +2,13 @@ import {CANONICAL_ORIGIN} from '@/app/config'
 import GroupPageData, {GroupDataProps} from "@/app/(normal)/group/[handle]/data"
 import {displayProfileName, getAvatar, pickSearchParam, AsyncProps} from '@/utils'
 import {Badge} from "@/components/shadcn/Badge"
-import BtnGroupQrcode from "@/app/(normal)/group/[handle]/BtnGroupQrcode"
-import {Media_Meta} from "@/utils/social_media_meta"
-import CopyText from "@/components/client/CopyText"
 import {selectLang} from "@/app/actions"
 import TabEvents from './TabEvents/TabEvents'
 import TabBadges from "@/app/(normal)/group/[handle]/TabBadges/TabBadges"
 import TabMembers from "@/app/(normal)/group/[handle]/TabMembers/TabMembers"
 import TabVouchers from "@/app/(normal)/group/[handle]/TabVouchers/TabVouchers"
-import {SocialMedia} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
-import ClickToCopy from '@/components/client/ClickToCopy'
+import {HandleCorner, SocialLinks} from '@/app/(normal)/ProfileHeaderParts'
 import CommentPanel from '@/components/client/CommentPanel'
 import NavTabs from '@/components/client/NavTabs'
 import { cache} from 'react'
@@ -73,7 +69,6 @@ export default async function GroupPage(props: AsyncProps<GroupDataProps>) {
         currUserIsParentManager,
         members,
         teams,
-        canPublishEvent,
         canSubmitEvent
     } = await cachedGroupPageData(handle, pickSearchParam(_tab))
     const lang = (await selectLang()).lang
@@ -82,20 +77,7 @@ export default async function GroupPage(props: AsyncProps<GroupDataProps>) {
         <div className="w-full mb-3 relative bg-[#f8f8f8]">
             <div className="h-[150px]" style={{background: 'url("/images/profile_bg.png")'}}>
                 <div className="page-width relative">
-                    <div className="absolute right-3 top-3">
-                        {currUserIsOwner
-                            ? <a className="flex-row-item-center hover:text-blue-500 cursor-pointer" href={`/group/${group.name}/edit`}>
-                                <div className='text-xs'>{group.name}</div>
-                                <i className="cursor-pointer uil-cog text-lg ml-1"/>
-                            </a>
-                            : <ClickToCopy text={group.name}>
-                                <div className="flex-row-item-center hover:text-blue-500 cursor-pointer">
-                                    <div className='text-xs'>{group.name}</div>
-                                    <i className="uil-copy-alt ml-1"/>
-                                </div>
-                            </ClickToCopy>
-                        }
-                    </div>
+                    <HandleCorner name={group.name} editHref={currUserIsOwner ? `/group/${group.name}/edit` : undefined}/>
                 </div>
             </div>
             <div className="page-width pb-4!">
@@ -114,32 +96,7 @@ export default async function GroupPage(props: AsyncProps<GroupDataProps>) {
                         {group.bio}
                     </div>
                     {!!group.social_links &&
-                        <div tabIndex={0}
-                             className="inline-block max-h-7 hover:max-h-[200px] transition-all duration-1000 overflow-hidden mb-3 cursor-pointer group">
-                            <div className="flex flex-row justify-start text-xs group-hover:flex-col">
-                                {(Object.keys(group.social_links!) as Array<keyof SocialMedia>)
-                                    .map((key) => {
-                                        return <div key={key}
-                                                    className="flex-row-item-center grow-0 shrink-0">
-                                            <div className="w-8 text-center">
-                                                <i className={`${Media_Meta[key]!.icon} text-lg mr-1`}/>
-                                            </div>
-                                            {Media_Meta[key]!.valueType === 'url' ?
-                                                <a href={group.social_links![key]!}
-                                                   className="group-hover:inline hidden hover:underline"
-                                                   target="_blank">{group.social_links![key]}</a>
-                                                : <a className="group-hover:inline hidden hover:underline">
-                                                    <CopyText
-                                                        value={group.social_links![key]}>
-                                                        {group.social_links![key]}
-                                                    </CopyText>
-                                                </a>
-                                            }
-                                        </div>
-                                    })
-                                }
-                            </div>
-                        </div>
+                        <SocialLinks links={group.social_links} durationClass="duration-1000"/>
                     }
                 </div>
             </div>
@@ -194,7 +151,6 @@ export default async function GroupPage(props: AsyncProps<GroupDataProps>) {
                     {tab === 'badges' && <div className="grid grid-cols-1 gap-3 w-full">
                         <TabBadges
                             handle={group.name}
-                            isMember={currUserIsMember}
                             isIssuer={currUserIsIssuer}
                             isManager={currUserIsManager}/>
                     </div>

@@ -8,10 +8,9 @@ interface TabBadgesProps {
     handle: string
     isManager: boolean
     isIssuer: boolean
-    isMember: boolean
 }
 
-export default async function TabBadges({handle, isManager, isIssuer, isMember}: TabBadgesProps) {
+export default async function TabBadges({handle, isManager, isIssuer}: TabBadgesProps) {
     const {badgeClasses, groupInvites} = await GroupBadgeData(handle)
     const {lang} = await selectLang()
     const currProfile = await getCurrProfile() || undefined
@@ -24,7 +23,6 @@ export default async function TabBadges({handle, isManager, isIssuer, isMember}:
         group={groupsDetail!}
         isManager={isManager}
         isIssuer={isIssuer}
-        isMember={isMember}
         created={badgeClasses}
         inviting={groupInvites}
         currProfile={currProfile}
