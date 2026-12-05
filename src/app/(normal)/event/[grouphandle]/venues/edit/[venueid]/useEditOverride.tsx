@@ -1,5 +1,5 @@
 'use client'
-import {VenueOverride, VenueRole} from '@/app/(normal)/event/[grouphandle]/venues/edit/[venueid]/VenueForm'
+import {VenueOverride, VenueRoleSelect} from '@/app/(normal)/event/[grouphandle]/venues/edit/[venueid]/VenueForm'
 import {useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import {Dictionary} from '@/lang'
@@ -10,19 +10,7 @@ import TimePicker from '@/components/client/TimePicker'
 import {Button} from '@/components/shadcn/Button'
 import {inValidStartEndTime} from '@/utils'
 import {Switch} from '@/components/shadcn/Switch'
-import DropdownMenu from '@/components/client/DropdownMenu'
 import {scrollToErrMsg} from '@/components/client/Subscription/uilts'
-
-const ROLE_OPTIONS: { value: VenueRole, label: string }[] = [
-    {value: 'all', label: 'All'},
-    {value: 'member', label: 'Member'},
-    {value: 'manager', label: 'Manager'},
-]
-
-const getTargetRole = (role?: string | null) => {
-    if (!role) return ROLE_OPTIONS[0]
-    return ROLE_OPTIONS.find(option => option.value === role)
-}
 
 export interface DialogEditOverrideProps {
     override: VenueOverride
@@ -82,23 +70,7 @@ export function DialogEditOverride({override, lang, onConfig, onCancel}: DialogE
                                 }}
                     />
                     <div className="mx-2 text-center">For</div>
-                    <DropdownMenu
-                        onSelect={option => {
-                            setDraft({...draft, role: option[0].value})
-                        }}
-                        value={[getTargetRole(draft.role)!]}
-                        options={ROLE_OPTIONS}
-                        valueKey={'value'}
-                        renderOption={option => <div
-                            className="capitalize">{option.value}</div>}
-                    >
-                        <Input className="w-full flex-1 capitalize!"
-                               value={getTargetRole(draft.role)!.label}
-                               readOnly
-                               endAdornment={<i
-                                   className="uil-angle-down text-lg"/>}
-                               placeholder={'role'}/>
-                    </DropdownMenu>
+                    <VenueRoleSelect role={draft.role} onChange={role => setDraft({...draft, role})}/>
                 </div>
                 {inValidStartEndTime(draft.start_at, draft.end_at)
                     && <div className="err-msg text-red-400">{lang['Start time must be before end time']}</div>
