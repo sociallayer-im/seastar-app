@@ -3,7 +3,7 @@
 import { getLabelColor } from "@/utils/label_color"
 import { cfImage, checkProcess, eventCoverTimeStr, parseMeetingLink } from "@/utils"
 import { Badge } from "@/components/shadcn/Badge"
-import { CSSProperties, ReactElement, useState } from "react"
+import { ReactElement, useState } from "react"
 import dynamic from 'next/dynamic'
 import { Dictionary } from '@/lang'
 import { EventWithJoinStatus, EventRole } from '@sola/sdk'
@@ -15,14 +15,13 @@ const DynamicEventCardStarBtn = dynamic(() => import('@/components/client/StarEv
 const DynamicFormatEventDuration = dynamic(() => import('@/components/client/FormatEventDuration'), { ssr: false })
 const DynamicHighLightEventBtn = dynamic(() => import('@/components/client/HighLightEventBtn'), { ssr: false })
 
-export default function CardEvent({ event, className, id, style, lang, highlight, additionalElement, isManager }: {
+export default function CardEvent({ event, className, id, lang, highlight, additionalElement, isManager }: {
     event: EventWithJoinStatus,
     lang: Dictionary,
     className?: string,
     highlight?: boolean,
     id?: string,
     additionalElement?: ReactElement,
-    style?: CSSProperties,
     isManager?: boolean
 }) {
     const eventProcess = checkProcess(event.start_time, event.end_time)
@@ -37,11 +36,6 @@ export default function CardEvent({ event, className, id, style, lang, highlight
     const cohosts = eventRoles?.filter(r => r.role === 'co_host')
     const host = customHost?.display_name || groupHost?.display_name || event.owner?.nickname || event.owner?.name
 
-    const customStyle = {
-        ...style,
-        background: highlighted ? '#fff7e9' : '#fff',
-    }
-
     // The card goes straight to the event page. It used to intercept the click
     // and open a modal instead, which meant waiting on the event detail, the
     // group detail and the viewer's profile before anything appeared — three
@@ -51,7 +45,7 @@ export default function CardEvent({ event, className, id, style, lang, highlight
     // place. A list has no such geometry to preserve.
     return <Link href={`/event/detail/${event.id}`}
         id={id}
-        style={customStyle}
+        style={{background: highlighted ? '#fff7e9' : '#fff'}}
         className={`overflow-hidden relative shadow-sm flex rounded-lg p-3 xs:flex-row flex-col flex-nowrap bg-background duration-200 hover:scale-[1.02] ${className} ${highlight ? 'bg-[#f1f1f1]' : ''}`}>
         <DynamicEventCardStarBtn eventId={event.id} starred={event.is_starred} />
         {isManager &&
