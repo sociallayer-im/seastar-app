@@ -75,22 +75,22 @@ function DialogAddSingleEventToCalendarApp({event, lang, close}: {
             <i className="uil-times-circle text-xl cursor-pointer" onClick={close}/>
         </div>
         <div className="grid grid-cols-1 gap-1">
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('google_calendar')
             }}>Google Calendar</Button>
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('ics')
             }}>Apple Calendar</Button>
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('yahoo')
             }}>Yahoo</Button>
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('outlook')
             }}>Outlook.com</Button>
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('office365')
             }}>Office365</Button>
-            <Button variant={'secondary'} onClick={e => {
+            <Button variant={'secondary'} onClick={() => {
                 toLing('ics')
             }}>ICS file</Button>
         </div>

@@ -62,7 +62,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
     const editorViewRef = useRef<any>(null)
     const [editorState, setEditorState] = useState<any>(null)
     const {uploadImage} = useUploadImage()
-    const {openModal, closeModal} = useModal()
+    const {openModal} = useModal()
     const [editorMenuCommand, setEditorMenuCommand] = useState<{
         markerMenu: MenuItemForm[],
         listMenu: MenuItemForm[],
@@ -131,7 +131,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                     title: 'Link',
                     icon: 'editor-icon-link',
                     command: (editorState, dispatch, editorView) => {
-                        const {from, $from, to, empty} = editorState.selection
+                        const {from, to, empty} = editorState.selection
                         let isInLink: undefined | boolean = false
                         if (empty) {
                             const node = editorState.doc.nodeAt(from)
