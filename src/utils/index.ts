@@ -2,7 +2,7 @@ import Cookies from 'js-cookie'
 import { getProfileDetailByAuth } from '@sola/sdk'
 import { sha3_256 } from 'js-sha3'
 import dayjs from "@/libs/dayjs"
-import { Payments, PaymentsType } from "@/utils/payment_setting"
+import { byRailPriority, Payments, PaymentsType } from "@/utils/payment_setting"
 import {
     Event,
     EventDetail,
@@ -519,12 +519,14 @@ export function isEventTimeSuitable(
  * an exchange rate we do not have.
  */
 export function displayTicketPrice(ticket: Ticket) {
-    const paymentMethods = (ticket.payment_methods || []).filter(item => !item._destroy)
+    // In rail priority (WeChat Pay, card, crypto), so a ticket's prices read
+    // in the order a buyer is offered them: "¥100 / $15 / 15 USDT".
+    const paymentMethods = byRailPriority((ticket.payment_methods || []).filter(item => !item._destroy))
     if (paymentMethods.length === 0) {
         return 'Free'
     }
 
-    // Insertion-ordered, so the organizer's own ordering of methods is kept.
+    // Insertion-ordered, so that priority order is what gets joined below.
     const byUnit = new Map<string, {values: number[], symbol?: string}>()
     paymentMethods.forEach(method => {
         const amount = methodAmount(method)

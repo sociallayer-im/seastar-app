@@ -15,7 +15,8 @@ import dayjs from "@/libs/dayjs"
 import useSelectBadgeClass from "@/hooks/useSelectBadgeClass"
 import useModal from "@/components/client/Modal/useModal"
 import {useToast} from "@/components/shadcn/Toast/use-toast"
-import {isFiatChain, Payments, PaymentSettingToken, PaymentsType} from "@/utils/payment_setting"
+import {isFiatChain, methodRail, Payments, PaymentSettingToken, PaymentsType, railRank} from "@/utils/payment_setting"
+import StripeKeyForm from "@/components/client/StripeKeyForm"
 import DropdownMenu from "@/components/client/DropdownMenu"
 import {
     Track,
@@ -144,7 +145,11 @@ export default function TicketForm({
                         allTicketValid = false
                         errMsg.receiver_address = 'Receiving wallet is required'
                     }
-                    if (!!p.receiver_address && !p.receiver_address.startsWith('0x') && p.receiver_address.length !== 42) {
+                    // Was `!startsWith('0x') && length !== 42`, which only
+                    // caught an address wrong in BOTH ways — "0x123" passed,
+                    // and a ticket priced to a wallet nobody can pay into was
+                    // saved.
+                    if (!!p.receiver_address && !/^0x[0-9a-fA-F]{40}$/.test(p.receiver_address.trim())) {
                         allTicketValid = false
                         errMsg.receiver_address = 'Invalid receiving wallet address'
                     }
@@ -714,14 +719,25 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
     // keys (co-hosts/managers select among them, never modify them); on the
     // create flow the creator IS the future owner, so their own keys apply.
     const [stripeSettings, setStripeSettings] = useState<StripeSetting[]>([])
+    const [stripeLoaded, setStripeLoaded] = useState(false)
+    const [addingStripeKey, setAddingStripeKey] = useState(false)
+    // Set when a key the editor just added is not one this event can use —
+    // they are not its owner, and card revenue only goes to the owner.
+    const [stripeKeyNotOwners, setStripeKeyNotOwners] = useState(false)
+    const loadStripeSettings = async () => {
+        const authToken = getAuth()
+        if (!authToken) return [] as StripeSetting[]
+        const list = await (props.eventId
+            ? getEventStripeSettings({params: {eventId: props.eventId, authToken}, clientMode: CLIENT_MODE})
+            : getStripeSettings({params: {authToken}, clientMode: CLIENT_MODE}))
+        // An invalid key cannot charge; the event list is already active-only.
+        const usable = list.filter(s => s.status === 'active')
+        setStripeSettings(usable)
+        return usable
+    }
     useEffect(() => {
         if (!STRIPE_ENABLED) return
-        const authToken = getAuth()
-        if (!authToken) return
-        const load = props.eventId
-            ? getEventStripeSettings({params: {eventId: props.eventId, authToken}, clientMode: CLIENT_MODE})
-            : getStripeSettings({params: {authToken}, clientMode: CLIENT_MODE})
-        load.then(setStripeSettings).catch(console.error)
+        loadStripeSettings().catch(console.error).finally(() => setStripeLoaded(true))
     }, [props.eventId])
 
     // Backfill the single-key preselection once the keys actually arrive:
@@ -747,36 +763,75 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
         EVM_CHAINS.flatMap(c => c.tokenList).map(t => [t.name, t])
     ).values()]
 
-    // Seeds a blank crypto method so the form is never empty — only where
-    // crypto payments exist. Without them there is nothing valid to seed.
+    const blankCryptoMethod = (): PaymentMethodDraft => ({
+        ...emptyPaymentMethod,
+        token_name: ALL_TOKENS[0].name,
+        price: 10 ** ALL_TOKENS[0].decimals
+    })
+
+    // A card method is its own entry (chain 'stripe', price in cents) — never
+    // mixed into a crypto method's chains, whose price unit differs.
+    const blankStripeMethod = (): PaymentMethodDraft => ({
+        ...emptyPaymentMethod,
+        chain: 'stripe',
+        kind: 'fiat',
+        token_name: 'USD',
+        currency: 'usd',
+        price: 400,
+        stripe_setting_id: stripeSettings.length === 1 ? stripeSettings[0].id : null
+    })
+
+    // Its own entry too, for the same reason the card one is: the price is 分,
+    // which cannot share a row with a token amount. No merchant picker — the
+    // deployment has exactly one and the backend attaches it.
+    const blankWechatMethod = (): PaymentMethodDraft => ({
+        ...emptyPaymentMethod,
+        chain: 'wechat',
+        kind: 'fiat',
+        token_name: 'CNY',
+        currency: 'cny',
+        // ¥1. WeChat has no fixed per-charge fee, so unlike the card rail
+        // there is no floor to respect beyond 1分.
+        price: 100
+    })
+
+    // With a single rail there is nothing to choose, so the form opens on it
+    // (as it always did for crypto). With several, seeding one would be
+    // choosing for the organizer — and the old default, a blank crypto
+    // method, had to be deleted by everyone who only wanted card or WeChat.
+    // They pick from the list below instead, in rail priority.
+    const RAILS_ENABLED = [WECHAT_PAY_ENABLED, STRIPE_ENABLED, CRYPTO_PAYMENT_ENABLED].filter(Boolean).length
     useEffect(() => {
-        if (!paymentMethods.length && CRYPTO_PAYMENT_ENABLED) {
-            setPaymentMethods([{
-                ...emptyPaymentMethod,
-                token_name: ALL_TOKENS[0].name,
-                price: 10 ** ALL_TOKENS[0].decimals
-            }])
-        }
+        if (paymentMethods.length || RAILS_ENABLED !== 1) return
+        if (WECHAT_PAY_ENABLED) setPaymentMethods([blankWechatMethod()])
+        else if (STRIPE_ENABLED) setPaymentMethods([blankStripeMethod()])
+        else setPaymentMethods([blankCryptoMethod()])
     }, [paymentMethods])
 
     useEffect(() => {
         props.onChange(paymentMethods)
     }, [paymentMethods])
 
-    const handleRemovePaymentMethod = (index: number) => {
-        if (paymentMethods[index].id) {
-            paymentMethods[index]._destroy = '1'
-            setPaymentMethods([...paymentMethods])
-        } else {
-            setPaymentMethods(paymentMethods.filter((_, i) => i !== index))
-        }
+    // Every handler below takes the method's index in `paymentMethods` itself
+    // — NOT its position on screen. The two differ as soon as a saved method
+    // is removed (it stays in the array, flagged _destroy) or the rows are
+    // shown in rail order, and editing by screen position then changed the
+    // wrong method's price. The parent's validation errors use this index too.
+    const updateMethod = (index: number, patch: Partial<PaymentMethodDraft>) => {
+        setPaymentMethods(prev => prev.map((pm, i) => i === index ? {...pm, ...patch} : pm))
     }
 
-        const toggleChain = (pmIndex: number, chainOpt: PaymentsType, p: PaymentMethodDraft) => {
+    const handleRemovePaymentMethod = (index: number) => {
+        setPaymentMethods(prev => prev[index]?.id
+            ? prev.map((pm, i) => i === index ? {...pm, _destroy: '1'} : pm)
+            : prev.filter((_, i) => i !== index))
+    }
+
+    const toggleChain = (pmIndex: number, chainOpt: PaymentsType, p: PaymentMethodDraft) => {
         const currentChains = [...(p.chains || [])]
         const addresses: Record<string, string> = {...(p.chain_token_addresses || {})}
         const idx = currentChains.indexOf(chainOpt.chain)
-        if (idx >= 0) {
+        if (idx !== -1) {
             currentChains.splice(idx, 1)
             delete addresses[chainOpt.chain]
         } else {
@@ -786,11 +841,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                 addresses[chainOpt.chain] = defaultToken?.contract || ''
             }
         }
-        setPaymentMethods(paymentMethods.map((pm, i) => i === pmIndex ? {
-            ...pm,
-            chains: currentChains,
-            chain_token_addresses: addresses,
-        } : pm))
+        updateMethod(pmIndex, {chains: currentChains, chain_token_addresses: addresses})
     }
 
     const changeToken = (pmIndex: number, token: PaymentSettingToken, p: PaymentMethodDraft) => {
@@ -800,75 +851,46 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
             const tokenConfig = chainConfig?.tokenList.find(t => t.name === token.name)
             if (tokenConfig) newAddresses[chain] = tokenConfig.contract
         })
-        setPaymentMethods(paymentMethods.map((pm, i) => i === pmIndex ? {
-            ...pm,
-            token_name: token.name,
-            chain_token_addresses: newAddresses
-        } : pm))
+        updateMethod(pmIndex, {token_name: token.name, chain_token_addresses: newAddresses})
     }
 
     const setChainTokenAddress = (pmIndex: number, chain: string, value: string) => {
-        setPaymentMethods(paymentMethods.map((pm, i) => i === pmIndex ? {
+        setPaymentMethods(prev => prev.map((pm, i) => i === pmIndex ? {
             ...pm,
             chain_token_addresses: {...(pm.chain_token_addresses || {}), [chain]: value}
         } : pm))
     }
 
-    const addNewPaymentMethod = () => {
-        setPaymentMethods([...paymentMethods, {
-            ...emptyPaymentMethod,
-            token_name: ALL_TOKENS[0].name,
-            price: 10 ** ALL_TOKENS[0].decimals
-        }])
-    }
+    const addMethod = (method: PaymentMethodDraft) => setPaymentMethods(prev => [...prev, method])
 
-    // A card method is its own entry (chain 'stripe', price in cents) — never
-    // mixed into a crypto method's chains, whose price unit differs.
-    const addStripePaymentMethod = () => {
-        setPaymentMethods([...paymentMethods, {
-            ...emptyPaymentMethod,
-            chain: 'stripe',
-            kind: 'fiat',
-            token_name: 'USD',
-            currency: 'usd',
-            price: 400,
-            stripe_setting_id: stripeSettings.length === 1 ? stripeSettings[0].id : null
-        }])
-    }
-    const hasStripeMethod = paymentMethods.some(p => p.chain === 'stripe' && !p._destroy)
+    // On screen: WeChat Pay, then card, then crypto — the same order buyers
+    // are offered them in. Each entry keeps its index in the array.
+    const entries = paymentMethods
+        .map((method, index) => ({method, index, rank: railRank(methodRail(method))}))
+        .filter(entry => !entry.method._destroy)
+        .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    const cryptoIndexes = entries.filter(e => methodRail(e.method) === 'crypto').map(e => e.index)
 
-    // Its own entry too, for the same reason the card one is: the price is 分,
-    // which cannot share a row with a token amount. No merchant picker — CN
-    // has exactly one and the backend attaches it.
-    const addWechatPaymentMethod = () => {
-        setPaymentMethods([...paymentMethods, {
-            ...emptyPaymentMethod,
-            chain: 'wechat',
-            kind: 'fiat',
-            token_name: 'CNY',
-            currency: 'cny',
-            // ¥1. WeChat has no fixed per-charge fee, so unlike the card rail
-            // there is no floor to respect beyond 1分.
-            price: 100
-        }])
-    }
-    const hasWechatMethod = paymentMethods.some(p => p.chain === 'wechat' && !p._destroy)
+    const hasStripeMethod = entries.some(e => e.method.chain === 'stripe')
+    const hasWechatMethod = entries.some(e => e.method.chain === 'wechat')
+
+    const rowClass = 'border border-gray-200 p-3 rounded-lg mb-3'
 
     return <div>
         {
-            paymentMethods
-                .filter(p => !p._destroy)
-                .map((p, index) => {
+            entries.map(({method: p, index}) => {
                     const currToken = ALL_TOKENS.find(t => t.name === p.token_name) || ALL_TOKENS[0]
 
                     if (p.chain === 'stripe') {
                         const currSetting = stripeSettings.find(s => s.id === p.stripe_setting_id)
-                        return <div key={index} className="border border-gray-200 p-3 rounded-lg mb-3">
+                        return <div key={index} className={rowClass}>
                             <div className="mb-2 text-sm font-semibold flex-row-item-center">
                                 <img src="/images/payment_icon/stripe.png" className="w-5 h-5 rounded-full mr-2" alt=""/>
                                 {lang['Card Payment (Stripe)']}
                                 {currSetting?.mode === 'test' &&
                                     <span className="ml-2 text-xs px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700">{lang['TEST MODE']}</span>}
+                                <i onClick={() => handleRemovePaymentMethod(index)}
+                                   className="uil-minus-circle text-2xl text-gray-500 cursor-pointer ml-auto"/>
                             </div>
                             <div className="flex-row-item-center text-sm mb-3 whitespace-nowrap">
                                 {/* From the method, not hardcoded: a fiat rail
@@ -879,64 +901,94 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                        value={!!p.price || Number(p.price) === 0 ? p.price / 100 : ''}
                                        onWheel={e => e.currentTarget.blur()}
                                        inputSize={'md'}
-                                       onChange={e => setPaymentMethods(paymentMethods.map((pm, i) => i === index ? {
-                                           ...pm,
+                                       onChange={e => updateMethod(index, {
                                            price: Math.round(parseFloat(e.target.value) * 100) || 0
-                                       } : pm))}
+                                       })}
                                        className="ml-2"/>
                             </div>
                             {!!props.errors?.[index]?.price &&
                                 <div className="err-msg text-red-400 mb-2 text-xs">{props.errors?.[index]?.price}</div>
                             }
-                            <div className="flex-row-item-center text-sm">
-                                <div className="whitespace-nowrap">{lang['Select a Stripe key']}</div>
-                                <div className="ml-2 flex-1">
-                                    <DropdownMenu
-                                        options={stripeSettings}
-                                        value={currSetting ? [currSetting] : []}
-                                        onSelect={(option: StripeSetting[]) => setPaymentMethods(paymentMethods.map((pm, i) => i === index ? {
-                                            ...pm,
-                                            stripe_setting_id: option[0].id
-                                        } : pm))}
-                                        renderOption={(option) => (
-                                            <div className="flex-row-item-center">
-                                                <div>{option.name}</div>
-                                                <div className="ml-2 text-gray-400">{option.masked_key}</div>
-                                                {option.mode === 'test' && <div className="ml-2 text-xs text-amber-600">{lang['TEST MODE']}</div>}
-                                            </div>
-                                        )}
-                                        valueKey={'id'}>
-                                        <Input
-                                            type="text"
-                                            readOnly
-                                            value={currSetting ? `${currSetting.name} ${currSetting.masked_key}` : ''}
-                                            placeholder={lang['Select a Stripe key']}
-                                            inputSize={'md'}
-                                            className="cursor-pointer w-full"
-                                            endAdornment={<i className="uil-angle-down text-lg"/>}
-                                        />
-                                    </DropdownMenu>
+
+                            {/* No key yet: connect one right here. Sending the
+                                organizer to their profile settings meant
+                                abandoning the event they were halfway through
+                                creating. */}
+                            {stripeLoaded && !stripeSettings.length && !stripeKeyNotOwners && <>
+                                <div className="text-xs text-gray-500 mb-2">{lang['Stripe connect to sell by card']}</div>
+                                <StripeKeyForm lang={lang} onAdded={async added => {
+                                    const usable = await loadStripeSettings().catch(() => [] as StripeSetting[])
+                                    if (usable.some(s => s.id === added.id)) updateMethod(index, {stripe_setting_id: added.id})
+                                    else setStripeKeyNotOwners(true)
+                                }}/>
+                            </>}
+
+                            {!!stripeSettings.length && <>
+                                <div className="flex-row-item-center text-sm">
+                                    <div className="whitespace-nowrap">{lang['Stripe account']}</div>
+                                    <div className="ml-2 flex-1">
+                                        <DropdownMenu
+                                            options={stripeSettings}
+                                            value={currSetting ? [currSetting] : []}
+                                            onSelect={(option: StripeSetting[]) => updateMethod(index, {stripe_setting_id: option[0].id})}
+                                            renderOption={(option) => (
+                                                <div className="flex-row-item-center">
+                                                    <div>{option.name}</div>
+                                                    <div className="ml-2 text-gray-400">{option.masked_key}</div>
+                                                    {option.mode === 'test' && <div className="ml-2 text-xs text-amber-600">{lang['TEST MODE']}</div>}
+                                                </div>
+                                            )}
+                                            valueKey={'id'}>
+                                            <Input
+                                                type="text"
+                                                readOnly
+                                                value={currSetting ? `${currSetting.name} ${currSetting.masked_key}` : ''}
+                                                placeholder={lang['Select a Stripe key']}
+                                                inputSize={'md'}
+                                                className="cursor-pointer w-full"
+                                                endAdornment={<i className="uil-angle-down text-lg"/>}
+                                            />
+                                        </DropdownMenu>
+                                    </div>
                                 </div>
-                                <i onClick={() => handleRemovePaymentMethod(index)}
-                                   className="uil-minus-circle text-2xl text-gray-500 cursor-pointer ml-2"/>
-                            </div>
+                                {currSetting?.mode === 'test' &&
+                                    <div className="text-xs text-amber-700 mt-2">{lang['Stripe test key notice']}</div>}
+                                {/* Adding a key is the owner's business: on the
+                                    create flow that is the person typing. */}
+                                {!props.eventId && (addingStripeKey
+                                    ? <div className="mt-2">
+                                        <StripeKeyForm lang={lang}
+                                                       onCancel={() => setAddingStripeKey(false)}
+                                                       onAdded={async added => {
+                                                           setAddingStripeKey(false)
+                                                           await loadStripeSettings().catch(console.error)
+                                                           updateMethod(index, {stripe_setting_id: added.id})
+                                                       }}/>
+                                    </div>
+                                    : <div className="text-xs text-blue-600 underline cursor-pointer mt-2 inline-block"
+                                           onClick={() => setAddingStripeKey(true)}>{lang['Stripe add another key']}</div>
+                                )}
+                            </>}
+
+                            {stripeKeyNotOwners &&
+                                <div className="text-xs text-amber-700 mt-2">{lang['Stripe key owner only']}</div>}
                             {!!props.errors?.[index]?.receiver_address &&
                                 <div className="err-msg text-red-400 mt-2 text-xs">{props.errors?.[index]?.receiver_address}</div>
                             }
-                            {!stripeSettings.length &&
-                                <div className="text-xs text-gray-500 mt-2">{lang['Stripe keys intro']}</div>
-                            }
+                            <div className="text-xs text-gray-500 mt-2">{lang['Card payment intro']}</div>
                         </div>
                     }
 
                     if (p.chain === 'wechat') {
                         // Simpler than the card block by one control: there is
-                        // no merchant to choose. CN collects to a single
-                        // platform merchant, which the backend attaches.
-                        return <div key={index} className="border border-gray-200 p-3 rounded-lg mb-3">
+                        // no merchant to choose. The deployment collects to a
+                        // single platform merchant, which the backend attaches.
+                        return <div key={index} className={rowClass}>
                             <div className="mb-2 text-sm font-semibold flex-row-item-center">
                                 <img src="/images/payment_icon/wechat_pay.svg" className="w-5 h-5 rounded-sm mr-2" alt=""/>
                                 {lang['WeChat Pay']}
+                                <i onClick={() => handleRemovePaymentMethod(index)}
+                                   className="uil-minus-circle text-2xl text-gray-500 cursor-pointer ml-auto"/>
                             </div>
                             <div className="flex-row-item-center text-sm">
                                 <div>{lang['Price']} (CNY)</div>
@@ -944,25 +996,27 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                        value={!!p.price || Number(p.price) === 0 ? p.price / 100 : ''}
                                        onWheel={e => e.currentTarget.blur()}
                                        inputSize={'md'}
-                                       onChange={e => setPaymentMethods(paymentMethods.map((pm, i) => i === index ? {
-                                           ...pm,
+                                       onChange={e => updateMethod(index, {
                                            // Stored in 分, shown in 元 — the same
                                            // minor-unit convention as the card rail.
                                            price: Math.round(parseFloat(e.target.value) * 100) || 0
-                                       } : pm))}
+                                       })}
                                        className="ml-2"/>
-                                <i onClick={() => handleRemovePaymentMethod(index)}
-                                   className="uil-minus-circle text-2xl text-gray-500 cursor-pointer ml-2"/>
                             </div>
                             {!!props.errors?.[index]?.price &&
                                 <div className="err-msg text-red-400 mt-2 text-xs">{props.errors?.[index]?.price}</div>
                             }
                             <div className="text-xs text-gray-500 mt-2">{lang['WeChat Pay intro']}</div>
+                            <div className="text-xs text-gray-500 mt-1">{lang['WeChat Pay organizer note']}</div>
                         </div>
                     }
 
-                    return <div key={index} className="border border-gray-200 p-3 rounded-lg mb-3">
-                        <div className="mb-2 text-sm font-semibold">{lang['Payment']} {index + 1}</div>
+                    return <div key={index} className={rowClass}>
+                        <div className="mb-2 text-sm font-semibold flex-row-item-center">
+                            {lang['Crypto payment']}{cryptoIndexes.length > 1 ? ` ${cryptoIndexes.indexOf(index) + 1}` : ''}
+                            <i onClick={() => handleRemovePaymentMethod(index)}
+                               className="uil-minus-circle text-2xl text-gray-500 cursor-pointer ml-auto"/>
+                        </div>
                         <div className="flex-row-item-center">
                             <div className="mr-1 flex-1">
                                 <div className="flex-row-item-center flex-1 text-sm mb-3 whitespace-nowrap">
@@ -994,10 +1048,9 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                            value={!!p.price || Number(p.price) === 0 ? p.price / 10 ** currToken.decimals : ''}
                                            onWheel={e => e.currentTarget.blur()}
                                            inputSize={'md'}
-                                           onChange={e => setPaymentMethods(paymentMethods.map((p, i) => i === index ? {
-                                               ...p,
+                                           onChange={e => updateMethod(index, {
                                                price: Math.round(parseFloat(e.target.value) * 10 ** currToken.decimals) || 0
-                                           } : p))}
+                                           })}
                                            className="ml-2"/>
                                 </div>
                                 {!!props.errors?.[index]?.price &&
@@ -1008,11 +1061,9 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                     <div className="whitespace-nowrap">{lang['Receiving wallet']}</div>
                                     <Input
                                         value={p.receiver_address || ''}
-                                        onChange={e => setPaymentMethods(paymentMethods.map((p, i) => i === index ? {
-                                            ...p,
-                                            receiver_address: e.target.value
-                                        } : p))}
+                                        onChange={e => updateMethod(index, {receiver_address: e.target.value.trim()})}
                                         type="text"
+                                        placeholder="0x…"
                                         inputSize={'md'}
                                         className="ml-2 flex-1"/>
                                 </div>
@@ -1041,27 +1092,50 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                     })}
                                 </div>
                             </div>
-                            {index === paymentMethods.length - 1 && CRYPTO_PAYMENT_ENABLED &&
-                                <i onClick={addNewPaymentMethod}
-                                   className="uil-plus-circle text-2xl text-green-500 cursor-pointer"/>
-                            }
-                            <i onClick={() => handleRemovePaymentMethod(index)}
-                               className="uil-minus-circle text-2xl text-gray-500 cursor-pointer"/>
                         </div>
                     </div>
                 })
         }
-        {STRIPE_ENABLED && !hasStripeMethod &&
-            <Button variant={'secondary'} size={'sm'} onClick={addStripePaymentMethod}>
-                <img src="/images/payment_icon/stripe.png" className="w-4 h-4 rounded-full mr-1" alt=""/>
-                {lang['Add card payment']}
-            </Button>
+
+        {/* Nothing chosen yet: say what happens, rather than quietly saving a
+            ticket the organizer meant to charge for as a free one. */}
+        {!entries.length &&
+            <div className="text-xs text-amber-700 mb-2">{lang['Choose how buyers pay']}</div>
         }
-        {WECHAT_PAY_ENABLED && !hasWechatMethod &&
-            <Button variant={'secondary'} size={'sm'} onClick={addWechatPaymentMethod}>
-                <img src="/images/payment_icon/wechat_pay.svg" className="w-4 h-4 rounded-sm mr-1" alt=""/>
-                {lang['Add WeChat payment']}
-            </Button>
-        }
+
+        {/* Offered in rail priority. WeChat Pay and card are one price each;
+            crypto can carry several (one per token). */}
+        <div className="flex flex-col gap-2">
+            {WECHAT_PAY_ENABLED && !hasWechatMethod &&
+                <AddRailButton icon="/images/payment_icon/wechat_pay.svg" iconClass="rounded-sm"
+                               title={lang['Add WeChat payment']} detail={lang['WeChat Pay rail summary']}
+                               onClick={() => addMethod(blankWechatMethod())}/>
+            }
+            {STRIPE_ENABLED && !hasStripeMethod &&
+                <AddRailButton icon="/images/payment_icon/stripe.png" iconClass="rounded-full"
+                               title={lang['Add card payment']} detail={lang['Card rail summary']}
+                               onClick={() => addMethod(blankStripeMethod())}/>
+            }
+            {CRYPTO_PAYMENT_ENABLED &&
+                <AddRailButton icon="/images/payment_icon/usdc_32.webp" iconClass="rounded-full"
+                               title={cryptoIndexes.length ? lang['Add another crypto price'] : lang['Add crypto payment']}
+                               detail={lang['Crypto rail summary']}
+                               onClick={() => addMethod(blankCryptoMethod())}/>
+            }
+        </div>
     </div>
+}
+
+function AddRailButton({icon, iconClass, title, detail, onClick}: {
+    icon: string, iconClass: string, title: string, detail: string, onClick: () => void
+}) {
+    return <button type="button" onClick={onClick}
+                   className="flex-row-item-center text-left border border-dashed border-gray-300 rounded-lg p-2 hover:bg-gray-50">
+        <img src={icon} className={`w-5 h-5 mr-2 shrink-0 ${iconClass}`} alt=""/>
+        <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">{title}</span>
+            <span className="block text-xs text-gray-500">{detail}</span>
+        </span>
+        <i className="uil-plus-circle text-xl text-green-500 ml-2"/>
+    </button>
 }

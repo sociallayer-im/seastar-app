@@ -615,3 +615,33 @@ export const FIAT_CHAINS = ['stripe', 'wechat']
 
 export const isFiatChain = (chain?: string | null) => !!chain && FIAT_CHAINS.includes(chain)
 
+
+/**
+ * The one order every payment surface uses: WeChat Pay, then card (Stripe),
+ * then crypto. It decides which method a buyer is offered first, the order a
+ * ticket's prices are listed in, and the order the organizer's form lays the
+ * methods out — so the three never disagree about which rail comes first.
+ */
+export const RAIL_PRIORITY = ['wechat', 'stripe'] as const
+
+export const railRank = (chain?: string | null) => {
+    const i = (RAIL_PRIORITY as readonly string[]).indexOf(chain || '')
+    return i === -1 ? RAIL_PRIORITY.length : i
+}
+
+/** The rail a payment method belongs to: its fiat chain, or 'crypto'. */
+export const methodRail = (method: {chain?: string | null, chains?: string[] | null}) => {
+    const chains = method.chains?.length ? method.chains : (method.chain ? [method.chain] : [])
+    return chains.find(isFiatChain) || 'crypto'
+}
+
+/**
+ * Payment methods in rail priority. Stable — methods on the same rail (two
+ * crypto prices, say) keep the order the organizer gave them.
+ */
+export function byRailPriority<T extends {chain?: string | null, chains?: string[] | null}>(methods: T[]): T[] {
+    return methods
+        .map((method, index) => ({method, index, rank: railRank(methodRail(method))}))
+        .sort((a, b) => a.rank - b.rank || a.index - b.index)
+        .map(entry => entry.method)
+}

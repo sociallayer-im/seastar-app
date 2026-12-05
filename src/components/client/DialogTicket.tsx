@@ -31,7 +31,7 @@ import {
 } from '@/utils'
 import {useEffect, useMemo, useState} from 'react'
 import {useRouter} from 'next/navigation'
-import {isFiatChain, Payments, PaymentSettingToken, PaymentsType} from '@/utils/payment_setting'
+import {isFiatChain, Payments, PaymentSettingToken, PaymentsType, railRank} from '@/utils/payment_setting'
 import {PAYMENT_STEP_LABEL, PaymentStep, resolveTokenAddress, tsidToBigInt} from '@/utils/evm_payment_steps'
 import {invokeWechatPay, isMobileWechatBrowser} from '@/utils/wechat_pay'
 import DropdownMenu from '@/components/client/DropdownMenu'
@@ -253,14 +253,33 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                 if (type) { seen.add(chain); result.push(type) }
             })
         })
+        // WeChat Pay, then card, then crypto — whatever order the organizer
+        // happened to add them in. The first one is what a buyer who never
+        // touches the picker pays with. Stable, so chains keep their order.
         return result
+            .map((type, index) => ({type, index}))
+            .sort((a, b) => railRank(a.type.chain) - railRank(b.type.chain) || a.index - b.index)
+            .map(entry => entry.type)
     }, [ticket.payment_methods])
 
     const [selectedPaymentType, setSelectedPaymentType] = useState<PaymentsType | undefined>(paymentTypes[0])
+    // Once the buyer picks a method themselves, nothing below overrides it.
+    const [paymentTypePicked, setPaymentTypePicked] = useState(false)
 
     useEffect(() => {
         setSelectedPaymentType(prev => prev ?? paymentTypes[0])
     }, [paymentTypes])
+
+    // WeChat Pay comes first, but it cannot run in this browser (no hosted
+    // cashier, and not inside WeChat): start on the next method that can,
+    // instead of on one that only answers "open this in WeChat". WeChat stays
+    // in the picker — and stays the default when it is the only method.
+    useEffect(() => {
+        if (wechatPayReady !== false || paymentTypePicked) return
+        setSelectedPaymentType(prev => prev?.chain === 'wechat'
+            ? (paymentTypes.find(type => type.chain !== 'wechat') ?? prev)
+            : prev)
+    }, [wechatPayReady, paymentTypes, paymentTypePicked])
 
     const tokens = useMemo(() => {
         if (!ticket.payment_methods || !selectedPaymentType || !selectedPaymentType.tokenList) return []
@@ -270,6 +289,14 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
             const effectiveChains = method.chains?.length ? method.chains : (method.chain ? [method.chain] : [])
             return effectiveChains.includes(selectedPaymentType.chain)
         })
+
+        // A fiat rail has exactly one currency, so the method IS the match —
+        // its token_name is only a label, and one saved without it (a method
+        // created through the API rather than this site's form) used to leave
+        // the rail selectable with no price and no way to pay.
+        if (isFiatChain(selectedPaymentType.chain)) {
+            return methodsForChain.length ? selectedPaymentType.tokenList.slice(0, 1) : []
+        }
 
         return selectedPaymentType.tokenList.filter(token =>
             methodsForChain.some(method => method.token_name === token.name)
@@ -288,7 +315,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         return (ticket.payment_methods || []).find(method => {
             const effectiveChains = method.chains?.length ? method.chains : (method.chain ? [method.chain] : [])
             return effectiveChains.includes(selectedPaymentType.chain) &&
-                method.token_name === selectedToken.name
+                (isFiatChain(selectedPaymentType.chain) || method.token_name === selectedToken.name)
         })
     }, [selectedPaymentType, selectedToken, ticket.payment_methods])
 
@@ -842,7 +869,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                             {option.label}
                         </div>}
                         value={[selectedPaymentType]}
-                        onSelect={(opts) => setSelectedPaymentType(opts[0])}>
+                        onSelect={(opts) => { setPaymentTypePicked(true); setSelectedPaymentType(opts[0]) }}>
                         <Input
                             readOnly
                             endAdornment={<i className="uil-angle-down text-xl"/>}

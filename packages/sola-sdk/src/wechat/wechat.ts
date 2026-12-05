@@ -59,15 +59,39 @@ export interface Withdrawal {
     note: string | null
     processed_at: string | null
     created_at: string
+    /** Which of the group's managers asked for it (absent on an older backend). */
+    requested_by?: string
+}
+
+/**
+ * A group's pooled WeChat balance, in minor units. `available_amount` is what
+ * a withdrawal would take; the optional fields explain how it was arrived at
+ * (absent on a backend that predates the breakdown — render without them).
+ */
+export interface WithdrawalBalance {
+    currency: string
+    available_amount: number
+    /** Settled and paid out. */
+    total_withdrawn: number
+    /** Everything buyers paid by WeChat Pay. */
+    gross_amount?: number
+    /** Of that, what went back to buyers. */
+    refunded_amount?: number
+    /** Payment + platform fee on what was kept. */
+    fee_amount?: number
+    fee_percent?: number
+    /** Requested, not yet settled. */
+    pending_amount?: number
+    /** Refunds sent to buyers that have not landed yet — already held back. */
+    refunding_amount?: number
+    /** Refunded after it was withdrawn: made up from the group's next sales. */
+    overdrawn_amount?: number
 }
 
 /** One group the caller manages, with its pooled WeChat balance. */
-export interface WithdrawalGroup {
+export interface WithdrawalGroup extends WithdrawalBalance {
     id: string
     name: string
-    currency: string
-    available_amount: number
-    total_withdrawn: number
 }
 
 /**
@@ -111,7 +135,7 @@ export const getWithdrawalBalance = async ({params, clientMode}: SolaSdkFunction
     groupId: string,
     authToken: string
 }>) => {
-    return await request<{ currency: string, available_amount: number, total_withdrawn: number }>('/withdrawals/balance', {
+    return await request<WithdrawalBalance>('/withdrawals/balance', {
         params: {group_id: params.groupId},
         authToken: params.authToken,
         clientMode,

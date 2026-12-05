@@ -13,7 +13,6 @@ import Cookies from "js-cookie"
 import {useToast} from "@/components/shadcn/Toast/use-toast"
 import {ProfileDetail, updateProfile} from '@sola/sdk'
 import {CLIENT_MODE, MESSAGES, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
-import StripeKeysManager from './StripeKeysManager'
 import {useRouter} from 'next/navigation'
 import Link from 'next/link'
 
@@ -135,7 +134,18 @@ export default function EditProfile({profile, lang}: { profile: ProfileDetail, l
                     }
                 </div>
             </div>
-            {STRIPE_ENABLED && <StripeKeysManager lang={lang}/>}
+            {/* One door to everything about getting paid — Stripe keys and
+                WeChat withdrawals used to be two unrelated blocks here. */}
+            {(STRIPE_ENABLED || WECHAT_PAY_ENABLED) &&
+                <Link href={`/profile/${profile.name}/edit/payments`}
+                    className="flex-row-item-center justify-between border border-gray-200 rounded-lg p-3 mt-6">
+                    <div>
+                        <div className="font-semibold text-sm">{lang['Payment settings']}</div>
+                        <div className="text-xs text-gray-500 mt-0.5">{lang['Payment settings link detail']}</div>
+                    </div>
+                    <i className="uil-angle-right-b text-2xl text-gray-400"/>
+                </Link>
+            }
 
             {MESSAGES &&
                 <Link href="/messages/settings"
@@ -143,17 +153,6 @@ export default function EditProfile({profile, lang}: { profile: ProfileDetail, l
                     <div>
                         <div className="font-semibold text-sm">{lang['DM Settings title']}</div>
                         <div className="text-xs text-gray-500 mt-0.5">{lang['DM Who can message me']} · {lang['DM Blocked users']}</div>
-                    </div>
-                    <i className="uil-angle-right-b text-2xl text-gray-400"/>
-                </Link>
-            }
-
-            {WECHAT_PAY_ENABLED &&
-                <Link href={`/profile/${profile.name}/edit/withdrawals`}
-                    className="flex-row-item-center justify-between border border-gray-200 rounded-lg p-3 mt-6">
-                    <div>
-                        <div className="font-semibold text-sm">{lang['WeChat Pay Withdrawals']}</div>
-                        <div className="text-xs text-gray-500 mt-0.5">{lang['View your withdrawal records and request a withdrawal']}</div>
                     </div>
                     <i className="uil-angle-right-b text-2xl text-gray-400"/>
                 </Link>

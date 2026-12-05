@@ -1,6 +1,7 @@
 import {Ticket} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {displayTicketPrice, getPaymentMethodChainIcons} from '@/utils'
+import {byRailPriority} from '@/utils/payment_setting'
 
 export default function MyTicketList({tickets, lang}: {
     tickets: Ticket[],
@@ -25,7 +26,7 @@ export default function MyTicketList({tickets, lang}: {
                             </div>
                             <div className="flex flex-row items-center">
                                 {
-                                    (ticket.payment_methods || []).flatMap((method, mi) =>
+                                    byRailPriority(ticket.payment_methods || []).flatMap((method, mi) =>
                                         getPaymentMethodChainIcons(method).map((icon, ci) =>
                                             <img key={`${mi}-${ci}`}
                                                  className="shadow-sm min-w-5 h-5 rounded-full mr-[-6px] bg-white"

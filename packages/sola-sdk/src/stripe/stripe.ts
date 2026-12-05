@@ -18,6 +18,8 @@ export interface StripeSetting {
     masked_key: string
     /** Webhook provisioning failed → confirmations come from the sweeper only. */
     delayed_confirmation: boolean
+    /** How many ticket prices charge to this key (absent on an older backend). */
+    tickets_count?: number
     created_at: string
 }
 
@@ -48,8 +50,9 @@ export const getEventStripeSettings = async ({params, clientMode}: SolaSdkFuncti
     })
 }
 
+/** `name` is optional — the backend labels an unnamed key "Stripe" / "Stripe (test)". */
 export const createStripeSetting = async ({params, clientMode}: SolaSdkFunctionParams<{
-    name: string,
+    name?: string,
     secretKey: string,
     currency?: string,
     authToken: string
@@ -72,6 +75,22 @@ export const updateStripeSetting = async ({params, clientMode}: SolaSdkFunctionP
     return await request<StripeSetting>(`/stripe_settings/${params.settingId}`, {
         method: 'PATCH',
         body: {stripe_setting: {name: params.name, secret_key: params.secretKey, currency: params.currency}},
+        authToken: params.authToken,
+        clientMode
+    })
+}
+
+/**
+ * Tries again to create the webhook endpoint for a key saved without one
+ * (`delayed_confirmation`), after the organizer has granted the permission in
+ * Stripe. Fails with Stripe's refusal when it still cannot.
+ */
+export const retryStripeWebhook = async ({params, clientMode}: SolaSdkFunctionParams<{
+    settingId: string,
+    authToken: string
+}>) => {
+    return await request<StripeSetting>(`/stripe_settings/${params.settingId}/retry_webhook`, {
+        method: 'POST',
         authToken: params.authToken,
         clientMode
     })
