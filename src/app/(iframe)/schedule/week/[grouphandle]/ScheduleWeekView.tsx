@@ -113,7 +113,6 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                         venueUrl={data.venueUrl}
                         compactUrl={data.compactUrl}
                         weeklyUrl={data.weeklyUrl}
-                        dailyUrl={data.dailyUrl}
                         listingUrl={data.listingUrl}
                         currView={'week'} />
                 </div>
@@ -148,7 +147,6 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                             dropdown={true}
                             compactUrl={data.compactUrl}
                             weeklyUrl={data.weeklyUrl}
-                            dailyUrl={data.dailyUrl}
                             listingUrl={data.listingUrl}
                             currView={'week'} />
                     </div>

@@ -72,7 +72,6 @@ export default async function IframeScheduleDailyPage(props: SchedulePageProps) 
                         venueUrl={''}
                         compactUrl={data.compactUrl}
                         weeklyUrl={data.weeklyUrl}
-                        dailyUrl={data.dailyUrl}
                         listingUrl={data.listingUrl}
                         currView={'day'} />
                 </div>
@@ -96,7 +95,6 @@ export default async function IframeScheduleDailyPage(props: SchedulePageProps) 
                         { allDayEvents.map((event, index) => {
                             return <DailyViewAllDayEventItem
                                 lang={lang}
-                                timezone={data.group.timezone}
                                 event={event} key={index}/>
                         })
                         }

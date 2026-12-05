@@ -87,7 +87,6 @@ export interface IframeSchedulePageDataType {
     events: IframeSchedulePageDataEvent[],
     filters: Filter,
     weeklyUrl: string,
-    dailyUrl: string,
     compactUrl: string,
     listingUrl: string,
     isFiltered: boolean,
@@ -108,12 +107,11 @@ export interface IframeSchedulePageDataProps {
     noCache?: boolean
 }
 
-function searchParamsToString(searchParams: IframeSchedulePageSearchParams, exclude: string[] = []): string {
+function searchParamsToString(searchParams: IframeSchedulePageSearchParams): string {
     const params = new URLSearchParams()
-    exclude = [...exclude, 'popup']
 
     Object.entries(searchParams).forEach(([key, value]) => {
-        if (exclude.includes(key)) {
+        if (key === 'popup') {
             return
         }
         if (Array.isArray(value)) {
@@ -202,17 +200,10 @@ export async function IframeSchedulePageData({   searchParams,
 
     const data = {events: rawEvents.map(toScheduleEvent)}
 
-    const intervelStart = dayjs.tz(start, groupDetail.timezone!).startOf('day')
-    const intervelEnd = dayjs.tz(end, groupDetail.timezone!).endOf('day')
-
     const isIframe = !currPath?.includes('/event/')
     const viewPath = (v: string) => isIframe ? `/schedule/${v}/${groupName}` : `/event/${groupName}/schedule/${v}`
     const query = searchParamsToString(searchParams)
     const weeklyUrl = viewPath('week') + query
-    // if current date is in the week, open the daily view on the current date
-    const dailyUrl = viewPath('day') + (view === 'week' && dayjs.tz(new Date(), groupDetail.timezone!).isBetween(intervelStart, intervelEnd, 'day', '[]')
-        ? searchParamsToString(searchParams, ['start_date'])
-        : query)
     const listingUrl = viewPath('list') + query
     const compactUrl = viewPath('compact') + query
     const venueUrl = `/schedule/venue/${groupName}`
@@ -230,7 +221,6 @@ export async function IframeSchedulePageData({   searchParams,
         })
 
         if (events.length === 0 && !startDate) {
-           const now = dayjs.tz(new Date().getTime(), groupDetail.timezone || 'UTC').format('YYYY-MM-DD')
            // Only the first upcoming event's start_time is used (to build the
            // redirect URL) — limit: 1 instead of the default page size so this
            // unavoidably-sequential fallback query is as cheap as possible.
@@ -277,7 +267,6 @@ export async function IframeSchedulePageData({   searchParams,
         filters: filters,
         currDate: startDate ? startDate : dayjs.tz(undefined, groupDetail.timezone || dayjs.tz.guess()).format('YYYY-MM-DD'),
         weeklyUrl,
-        dailyUrl,
         listingUrl,
         compactUrl,
         isFiltered,

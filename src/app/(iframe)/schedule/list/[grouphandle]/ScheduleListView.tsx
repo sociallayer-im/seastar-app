@@ -137,7 +137,6 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     venueUrl={data.venueUrl}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'list'} />
             </div>
@@ -176,7 +175,6 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
                     dropdown={true}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'list'} />
             </div>

@@ -8,11 +8,10 @@ import {Dictionary} from '@/lang'
 import useScheduleEventPopup from '@/hooks/useScheduleEventPopup'
 import {memo, useEffect, useState} from 'react'
 
-function CompactViewEventItem({event, timezone, lang, lastEvent}: {
+function CompactViewEventItem({event, lang, lastEvent}: {
     event: IframeSchedulePageDataEventDetail,
     lastEvent?: IframeSchedulePageDataEventDetail,
-    lang: Dictionary,
-    timezone: string
+    lang: Dictionary
 }) {
     const {showPopup} = useScheduleEventPopup()
     const [highlighted, setHighlighted] = useState(event.pinned)

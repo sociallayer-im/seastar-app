@@ -112,7 +112,6 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                     venueUrl={data.venueUrl}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'compact'} />
             </div>
@@ -149,7 +148,6 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                     dropdown={true}
                     compactUrl={data.compactUrl}
                     weeklyUrl={data.weeklyUrl}
-                    dailyUrl={data.dailyUrl}
                     listingUrl={data.listingUrl}
                     currView={'compact'} />
             </div>
@@ -168,8 +166,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                                 lang={lang}
                                 lastEvent={events[index - 1]}
                                 key={event.id}
-                                event={event}
-                                timezone={data.group.timezone} />
+                                event={event} />
                         })
                     }
                 </div>

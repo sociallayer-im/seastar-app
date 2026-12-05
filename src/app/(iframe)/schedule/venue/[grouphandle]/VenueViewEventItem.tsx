@@ -1,5 +1,5 @@
 'use client'
-import { getLabelColor, getLightColor } from "@/utils/label_color"
+import { getLabelColor } from "@/utils/label_color"
 import { IframeSchedulePageDataEventDetail } from "../../compact/[grouphandle]/data"
 import useScheduleEventPopup from '@/hooks/useScheduleEventPopup'
 import { Dictionary } from "@/lang"

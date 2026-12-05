@@ -3,9 +3,8 @@
 import {buttonVariants} from '@/components/shadcn/Button'
 import DropdownMenu from '@/components/client/DropdownMenu'
 
-export default function ScheduleViewSwitcher({weeklyUrl, dailyUrl, compactUrl, listingUrl, currView, dropdown, venueUrl}: {
+export default function ScheduleViewSwitcher({weeklyUrl, compactUrl, listingUrl, currView, dropdown, venueUrl}: {
     weeklyUrl: string,
-    dailyUrl: string,
     listingUrl: string,
     compactUrl: string,
     venueUrl: string,
@@ -23,7 +22,6 @@ export default function ScheduleViewSwitcher({weeklyUrl, dailyUrl, compactUrl, l
         {label: 'Venue', value: 'venue', href: venueUrl},
         {label: 'List', value: 'list', href: listingUrl},
         {label: 'Week', value: 'week', href: weeklyUrl},
-       //  {label: 'Day', value: 'day', href: dailyUrl}
     ]
 
     const selected = opts.find(({value}) => value === currView)

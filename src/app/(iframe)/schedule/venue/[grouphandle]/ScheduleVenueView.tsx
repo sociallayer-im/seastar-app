@@ -1,6 +1,6 @@
 'use client'
 
-import { GroupDetail, search, VenueDetail } from "@sola/sdk"
+import { GroupDetail, VenueDetail } from "@sola/sdk"
 import { IframeSchedulePageDataType, replaceUrlSearchParams } from "@/app/(iframe)/schedule/utils"
 import { Dictionary } from "@/lang"
 import { IframeSchedulePageDataEventDetail, calculateGridPosition } from "../../compact/[grouphandle]/data"
@@ -17,11 +17,10 @@ interface ScheduleVenueViewProps {
     data: IframeSchedulePageDataType,
     groupDetail: GroupDetail,
     events: IframeSchedulePageDataEventDetail[],
-    lang: Dictionary,
-    authToken: string | null | undefined
+    lang: Dictionary
 }
 
-export default function ScheduleVenueView({ data: initialData, groupDetail, events: initialEvents, lang, authToken }: ScheduleVenueViewProps) {
+export default function ScheduleVenueView({ data: initialData, groupDetail, events: initialEvents, lang }: ScheduleVenueViewProps) {
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
     const [events, setEvents] = useState<IframeSchedulePageDataEventDetail[]>(initialEvents)
     const scrollContainerRef = useRef<HTMLDivElement>(null)

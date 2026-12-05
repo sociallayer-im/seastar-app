@@ -19,6 +19,5 @@ export default async function IframeScheduleVenuePage(props: SchedulePageProps) 
         data={data}
         groupDetail={groupDetail}
         events={events}
-        lang={lang}
-        authToken={authToken} />
+        lang={lang} />
 }
