@@ -184,6 +184,9 @@ export interface TicketDraft extends Pick<Ticket, 'title' | 'content' | 'check_b
     days_allowed?: string[] | null
     membership_duration_days?: number
     _destroy?: string
+    // Form-only: the organizer chose "Payment" for this ticket. Lets the form
+    // refuse to save it with no way to pay. Never sent to the API.
+    payment_enabled?: boolean
 }
 
 /**

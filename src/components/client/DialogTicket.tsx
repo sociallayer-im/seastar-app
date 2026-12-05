@@ -14,6 +14,7 @@ import {
     getGroupDetailById,
     getProfileGroup,
     joinTicketWaitlist,
+    reportCryptoTx,
     getPurchasedTicketItemsByProfileNameAndEventId,
     Group,
     SolaApiError,
@@ -519,7 +520,16 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                 orderNumber: tsidToBigInt(ticketItem.id),
                 onStep: setPaymentStep,
                 onAccount: (a) => { senderAddress = a },
-                onTxHash: (hash) => rememberTxHash(ticketItem.id, hash, senderAddress),
+                onTxHash: (hash) => {
+                    rememberTxHash(ticketItem.id, hash, senderAddress)
+                    // So the order is not expired while this transaction is
+                    // being mined. Best effort: verification still happens
+                    // below, and an old backend without the route just 404s.
+                    reportCryptoTx({
+                        params: {ticketItemId: ticketItem.id, txhash: hash, authToken: getAuth()!},
+                        clientMode: CLIENT_MODE
+                    }).catch(e => console.warn('[reportCryptoTx]', e))
+                },
             })
 
             await submitAndSettle(ticketItem, txHash, account)

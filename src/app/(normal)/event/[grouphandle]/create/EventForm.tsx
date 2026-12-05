@@ -687,6 +687,7 @@ export default function EventForm({
                     state={{ event: draft, setEvent: setDraft }}
                     tracks={data.tracks}
                     checker={ticketCheckerRef.current}
+                    canSetFiatPayment={data.isGroupManager || data.isGroupOwner}
                   />
                 </>
               )}

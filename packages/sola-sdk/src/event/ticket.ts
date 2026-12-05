@@ -66,6 +66,22 @@ export const removeTicketWaitlistEntry = ({params, clientMode}: SolaSdkFunctionP
     method: 'DELETE', authToken: params.authToken, clientMode
 })
 
+/**
+ * Tell the backend a crypto payment was broadcast for this order, before it is
+ * mined. The order is then kept open while that transaction is pending instead
+ * of expiring under a payment already sent. Marks nothing paid.
+ */
+export const reportCryptoTx = ({params, clientMode}: SolaSdkFunctionParams<{
+    ticketItemId: string,
+    txhash: string,
+    authToken: string
+}>) => request<{ result: string }>('/tickets/report_crypto_tx', {
+    method: 'POST',
+    body: {ticket_item_id: params.ticketItemId, txhash: params.txhash},
+    authToken: params.authToken,
+    clientMode
+})
+
 /** Report an on-chain payment's txhash for verification. */
 export const submitPaymentTxHash = async ({params, clientMode}: SolaSdkFunctionParams<{
     ticketItemId: string,

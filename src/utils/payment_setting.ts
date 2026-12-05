@@ -613,6 +613,10 @@ export const Payments: PaymentsType[] = [
  */
 export const FIAT_CHAINS = ['stripe', 'wechat']
 
+// Crypto chains no longer offered for new ticket prices. Kept in Payments so
+// tickets already priced on them stay payable.
+export const RETIRED_CRYPTO_CHAINS = ['polygon']
+
 export const isFiatChain = (chain?: string | null) => !!chain && FIAT_CHAINS.includes(chain)
 
 

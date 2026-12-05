@@ -15,7 +15,7 @@ import dayjs from "@/libs/dayjs"
 import useSelectBadgeClass from "@/hooks/useSelectBadgeClass"
 import useModal from "@/components/client/Modal/useModal"
 import {useToast} from "@/components/shadcn/Toast/use-toast"
-import {isFiatChain, methodRail, Payments, PaymentSettingToken, PaymentsType, railRank} from "@/utils/payment_setting"
+import {isFiatChain, methodRail, Payments, PaymentSettingToken, PaymentsType, railRank, RETIRED_CRYPTO_CHAINS} from "@/utils/payment_setting"
 import StripeKeyForm from "@/components/client/StripeKeyForm"
 import DropdownMenu from "@/components/client/DropdownMenu"
 import {
@@ -46,12 +46,16 @@ export interface TicketFormProps {
     timezone: string,
     currProfile: ProfileDetail
     checker?: Checker,
+    // WeChat Pay and card (Stripe) prices are for group managers/owners only;
+    // the API refuses anyone else, so the form does not offer them.
+    canSetFiatPayment?: boolean
 }
 
 export interface TicketErrMsg {
     title?: string
     quantity?: string
     passDates?: string
+    payment?: string
     payment_methods?: {
         price?: string
         receiver_address?: string
@@ -68,7 +72,8 @@ export default function TicketForm({
                                        checker,
                                        lang,
                                        currProfile,
-                                       timezone
+                                       timezone,
+                                       canSetFiatPayment = false
                                    }: TicketFormProps) {
     const [tickets, setTickets] = useState<TicketDraft[]>(event.tickets || [])
     const [ticketErrors, setTicketErrors] = useState<TicketErrMsg[]>([])
@@ -107,6 +112,13 @@ export default function TicketForm({
                 errors.passDates = lang['Choose valid dates for this pass']
             }
 
+            // "Payment" chosen but no way to pay set up: saving would quietly
+            // turn it into a free ticket. Stop and say so instead.
+            if (t.payment_enabled && !(t.payment_methods || []).some(p => !p._destroy)) {
+                allTicketValid = false
+                errors.payment = lang['Paid ticket needs a payment method']
+            }
+
             if (t.payment_methods && t.payment_methods.length) {
                 errors.payment_methods = t.payment_methods.map((p) => {
                     const errMsg: { price?: string, receiver_address?: string } = {}
@@ -136,13 +148,11 @@ export default function TicketForm({
                         }
                         return errMsg
                     }
-                    if (!p.price && p.price !== 0) {
+                    // 0 is not a price: a crypto method at 0 sells the ticket
+                    // for nothing while the form says it is paid.
+                    if (!p.price || p.price <= 0) {
                         allTicketValid = false
-                        errMsg.price = 'Price is required'
-                    }
-                    if (p.price < 0) {
-                        allTicketValid = false
-                        errMsg.price = 'Price must be greater than 0'
+                        errMsg.price = lang['Price must be greater than 0']
                     }
                     if (!p.chains?.length) {
                         allTicketValid = false
@@ -188,6 +198,7 @@ export default function TicketForm({
                     eventId={event.id}
                     groupId={event.group_id}
                     isGroupTicketEvent={!!event.is_group_ticket_event}
+                    canSetFiatPayment={canSetFiatPayment}
                     ticket={t}
                     tracks={tracks}
                     eventRoles={event.event_roles || []}
@@ -223,6 +234,7 @@ export interface TicketItemProps {
     itemChecker?: { check: () => boolean }
     errors?: TicketErrMsg
     isGroupTicketEvent?: boolean
+    canSetFiatPayment?: boolean
 }
 
 function TicketItem({
@@ -238,7 +250,8 @@ function TicketItem({
                         timezone,
                         eventId,
                         groupId,
-                        isGroupTicketEvent
+                        isGroupTicketEvent,
+                        canSetFiatPayment = false
                     }: TicketItemProps) {
     const {selectBadgeClass} = useSelectBadgeClass()
     const {showLoading, closeModal} = useModal()
@@ -282,7 +295,12 @@ function TicketItem({
     useEffect(() => {
         onChange({
             ...ticketDraft,
-            payment_methods: enablePayment ? ticketDraft.payment_methods : [],
+            payment_enabled: showPrice && enablePayment,
+            // Switched to Free: saved methods must be deleted, not just left
+            // out — omitted ones stay on the ticket and it keeps charging.
+            payment_methods: enablePayment
+                ? ticketDraft.payment_methods
+                : (ticketDraft.payment_methods || []).filter(p => !!p.id).map(p => ({...p, _destroy: '1'})),
             quantity: enableQuantity ? ticketDraft.quantity : null,
             end_time: enableEndTime ? ticketDraft.end_time : null
         })
@@ -426,12 +444,16 @@ function TicketItem({
                 </div>
             </div>
 
+            {enablePayment && !!errors?.payment &&
+                <div className="err-msg text-red-400 mt-2 text-xs">{errors.payment}</div>}
+
             {enablePayment &&
                 <PaymentMethodForm
                     errors={errors?.payment_methods}
                     lang={lang}
                     eventId={eventId}
                     groupId={groupId}
+                    canSetFiat={canSetFiatPayment}
                     paymentMethods={ticket.payment_methods || []}
                     onChange={(paymentMethods) => setTicketDraft({...ticketDraft, payment_methods: paymentMethods})}
                 />
@@ -715,6 +737,9 @@ export interface PaymentMethodForm {
     lang: Dictionary
     eventId?: string
     groupId?: string | null
+    // False: no NEW WeChat Pay / card method can be added. One already saved on
+    // a ticket is left as it is, editable like before.
+    canSetFiat?: boolean
     onChange: (paymentMethods: PaymentMethod[]) => void
     checker?: { check: undefined | null | (() => boolean) }
     errors?: { price?: string, receiver_address?: string }[]
@@ -781,12 +806,20 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
     // `!== 'stripe'` so a newly added fiat rail cannot leak into the token and
     // wallet pickers, whose price unit is a token's decimals rather than
     // minor units.
-    const EVM_CHAINS = [...new Map(
+    const ALL_EVM_CHAINS = [...new Map(
         Payments.filter(c => !isFiatChain(c.chain)).map(c => [c.chain, c])
     ).values()]
+    // What a NEW crypto price can be set up on. A retired chain still shows on
+    // a method that already uses it — so it can be unticked — and buyers can
+    // still pay on it; it just cannot be picked anew.
+    const EVM_CHAINS = ALL_EVM_CHAINS.filter(c => !RETIRED_CRYPTO_CHAINS.includes(c.chain))
+    const chainOptionsFor = (p: PaymentMethodDraft) => [
+        ...EVM_CHAINS,
+        ...ALL_EVM_CHAINS.filter(c => RETIRED_CRYPTO_CHAINS.includes(c.chain) && (p.chains || []).includes(c.chain))
+    ]
 
     const ALL_TOKENS = [...new Map(
-        EVM_CHAINS.flatMap(c => c.tokenList).map(t => [t.name, t])
+        ALL_EVM_CHAINS.flatMap(c => c.tokenList).map(t => [t.name, t])
     ).values()]
 
     const blankCryptoMethod = (): PaymentMethodDraft => ({
@@ -826,11 +859,14 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
     // choosing for the organizer — and the old default, a blank crypto
     // method, had to be deleted by everyone who only wanted card or WeChat.
     // They pick from the list below instead, in rail priority.
-    const RAILS_ENABLED = [WECHAT_PAY_ENABLED, STRIPE_ENABLED, CRYPTO_PAYMENT_ENABLED].filter(Boolean).length
+    const canSetFiat = !!props.canSetFiat
+    const wechatOffered = WECHAT_PAY_ENABLED && canSetFiat
+    const stripeOffered = STRIPE_ENABLED && canSetFiat
+    const RAILS_ENABLED = [wechatOffered, stripeOffered, CRYPTO_PAYMENT_ENABLED].filter(Boolean).length
     useEffect(() => {
         if (paymentMethods.length || RAILS_ENABLED !== 1) return
-        if (WECHAT_PAY_ENABLED) setPaymentMethods([blankWechatMethod()])
-        else if (STRIPE_ENABLED) setPaymentMethods([blankStripeMethod()])
+        if (wechatOffered) setPaymentMethods([blankWechatMethod()])
+        else if (stripeOffered) setPaymentMethods([blankStripeMethod()])
         else setPaymentMethods([blankCryptoMethod()])
     }, [paymentMethods])
 
@@ -873,7 +909,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
     const changeToken = (pmIndex: number, token: PaymentSettingToken, p: PaymentMethodDraft) => {
         const newAddresses = {...(p.chain_token_addresses || {})}
         ;(p.chains || []).forEach(chain => {
-            const chainConfig = EVM_CHAINS.find(c => c.chain === chain)
+            const chainConfig = ALL_EVM_CHAINS.find(c => c.chain === chain)
             const tokenConfig = chainConfig?.tokenList.find(t => t.name === token.name)
             if (tokenConfig) newAddresses[chain] = tokenConfig.contract
         })
@@ -940,7 +976,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                 organizer to their profile settings meant
                                 abandoning the event they were halfway through
                                 creating. */}
-                            {stripeLoaded && !stripeSettings.length && !stripeKeyNotOwners && <>
+                            {canSetFiat && stripeLoaded && !stripeSettings.length && !stripeKeyNotOwners && <>
                                 <div className="text-xs text-gray-500 mb-2">{lang['Stripe connect to sell by card']}</div>
                                 <StripeKeyForm lang={lang} onAdded={async added => {
                                     const usable = await loadStripeSettings().catch(() => [] as StripeSetting[])
@@ -1109,7 +1145,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
 
                                 <div className="mt-3">
                                     <div className="text-xs text-gray-500 mb-2">Chains</div>
-                                    {EVM_CHAINS.map(chainOpt => {
+                                    {chainOptionsFor(p).map(chainOpt => {
                                         const isChecked = (p.chains || []).includes(chainOpt.chain)
                                         return <div key={chainOpt.chain} className="mb-2">
                                             <label className="flex items-center gap-2 cursor-pointer text-sm">
@@ -1139,15 +1175,19 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
             <div className="text-xs text-amber-700 mb-2">{lang['Choose how buyers pay']}</div>
         }
 
+        {(WECHAT_PAY_ENABLED || STRIPE_ENABLED) && !canSetFiat &&
+            <div className="text-xs text-gray-500 mb-2">{lang['Fiat payment managers only']}</div>
+        }
+
         {/* Offered in rail priority. WeChat Pay and card are one price each;
             crypto can carry several (one per token). */}
         <div className="flex flex-col gap-2">
-            {WECHAT_PAY_ENABLED && !hasWechatMethod &&
+            {wechatOffered && !hasWechatMethod &&
                 <AddRailButton icon="/images/payment_icon/wechat_pay.svg" iconClass="rounded-sm"
                                title={lang['Add WeChat payment']} detail={lang['WeChat Pay rail summary']}
                                onClick={() => addMethod(blankWechatMethod())}/>
             }
-            {STRIPE_ENABLED && !hasStripeMethod &&
+            {stripeOffered && !hasStripeMethod &&
                 <AddRailButton icon="/images/payment_icon/stripe.png" iconClass="rounded-full"
                                title={lang['Add card payment']} detail={lang['Card rail summary']}
                                onClick={() => addMethod(blankStripeMethod())}/>
