@@ -83,6 +83,11 @@ export type DatePatternKey = keyof typeof DATE_PATTERNS.en
 export const datePattern = (key: DatePatternKey, lang?: Dictionary) => DATE_PATTERNS[dayjsLocale(lang)][key]
 /** A dayjs instance set to the dictionary's locale — for callers that format directly. */
 export const withLocale = (d: Dayjs, lang?: Dictionary) => d.locale(dayjsLocale(lang))
+/** "GMT+8" / "GMT-5" for the offset of a zoned dayjs instance. */
+const gmtLabel = (d: Dayjs) => {
+    const offset = d.utcOffset() / 60
+    return offset >= 0 ? `GMT+${offset}` : `GMT${offset}`
+}
 
 /**
  * The registrable parent domain, so the session cookie is shared across
@@ -413,22 +418,10 @@ export function calculateDuration(start: Date, end: Date) {
 
 export function eventCoverTimeStr(date: string, timezone: string, lang?: Dictionary) {
     const time = dayjs.tz(new Date(date).getTime(), timezone).locale(dayjsLocale(lang))
-    const offset = time.utcOffset() / 60
     return {
         date: time.format(datePattern('full', lang)),
-        time: `${time.format('HH:mm')} GMT${offset >= 0 ? `+` + offset : offset}`
+        time: `${time.format('HH:mm')} ${gmtLabel(time)}`
     }
-}
-
-export function checkVenueTimeAvailability(
-    timezone: string,
-    eventStartTime: string,
-    eventEndTime: string,
-    venue: Solar.Venue,
-    isManager: boolean,
-    isMember: boolean
-) {
-    return !isEventTimeSuitable(timezone, eventStartTime, eventEndTime, isManager, isMember, venue as unknown as VenueDetail)
 }
 
 export function isEventTimeSuitable(
@@ -457,51 +450,34 @@ export function isEventTimeSuitable(
         return 'Only same-day events can be created'
     }
 
+    const eventStart = startTime.format('HH:mm')
+    const eventEnd = endTime.format('HH:mm')
+    // `unavailable` is spelled out at each call so the lang keys stay greppable.
+    const slotError = (slot: typeof availabilities[number], unavailable: string) => {
+        if (slot.intervals.length === 0) {
+            return unavailable
+        }
+        if (slot.role_required === 'manager' && !isManager) {
+            return 'The date you selected is not available for the current venue, requires manager permission'
+        }
+        if (slot.role_required === 'member' && !isMember) {
+            return 'The date you selected is not available for the current venue, requires member permission'
+        }
+        const inSlot = slot.intervals.some(([s, e]) => eventStart >= s && eventEnd <= e)
+        return inSlot ? '' : unavailable
+    }
+
     // date-specific override takes priority over weekly slot
     const startDate = startTime.format('YYYY-MM-DD')
     const override = availabilities.find(a => a.day === startDate && !a.day_of_week)
-    if (override) {
-        if (override.intervals.length === 0) {
-            return 'The date you selected is not available for the current venue due to the override settings'
-        }
-        if (override.role_required === 'manager' && !isManager) {
-            return 'The date you selected is not available for the current venue, requires manager permission'
-        }
-        if (override.role_required === 'member' && !isMember) {
-            return 'The date you selected is not available for the current venue, requires member permission'
-        }
-        const eventStart = startTime.format('HH:mm')
-        const eventEnd = endTime.format('HH:mm')
-        const inSlot = override.intervals.some(([s, e]) => eventStart >= s && eventEnd <= e)
-        if (!inSlot) {
-            return 'The date you selected is not available for the current venue due to the override settings'
-        }
-        return ''
-    }
+    if (override) return slotError(override, 'The date you selected is not available for the current venue due to the override settings')
 
     // weekly timeslot
     const dayName = dayNames[startTime.day()]
     const timeslot = availabilities.find(a => a.day_of_week === dayName && !a.day)
-    if (timeslot) {
-        if (timeslot.intervals.length === 0) {
-            return 'The date you selected is not available for the current venue due to the timeslot settings'
-        }
-        if (timeslot.role_required === 'manager' && !isManager) {
-            return 'The date you selected is not available for the current venue, requires manager permission'
-        }
-        if (timeslot.role_required === 'member' && !isMember) {
-            return 'The date you selected is not available for the current venue, requires member permission'
-        }
-        const eventStart = startTime.format('HH:mm')
-        const eventEnd = endTime.format('HH:mm')
-        const inSlot = timeslot.intervals.some(([s, e]) => eventStart >= s && eventEnd <= e)
-        if (!inSlot) {
-            return 'The date you selected is not available for the current venue due to the timeslot settings'
-        }
-    } else if (hasWeeklySlots) {
-        // venue has weekly slots configured — an unlisted day means closed
-        return 'The date you selected is not available for the current venue'
-    }
+    if (timeslot) return slotError(timeslot, 'The date you selected is not available for the current venue due to the timeslot settings')
+    // venue has weekly slots configured — an unlisted day means closed
+    if (hasWeeklySlots) return 'The date you selected is not available for the current venue'
 
     return ''
 }
@@ -554,7 +530,6 @@ export function getEventDetailPageTimeStr(event: Event, lang?: Dictionary) {
     const locale = dayjsLocale(lang)
     const startTime = dayjs.tz(new Date(event.start_time).getTime(), event.timezone || 'UTC').locale(locale)
     const endTime = dayjs.tz(new Date(event.end_time!).getTime(), event.timezone || 'UTC').locale(locale)
-    const offset = startTime.utcOffset() / 60
 
     const startDateStr = startTime.format(datePattern('full', lang))
     const endDateStr = endTime.format(datePattern('full', lang))
@@ -572,7 +547,7 @@ export function getEventDetailPageTimeStr(event: Event, lang?: Dictionary) {
 
     return {
         date: dateStr,
-        time: `${startTime.format('HH:mm')} - ${endTime.format('HH:mm')} GMT${offset >= 0 ? `+` + offset : offset}`
+        time: `${startTime.format('HH:mm')} - ${endTime.format('HH:mm')} ${gmtLabel(startTime)}`
     }
 }
 
@@ -705,11 +680,15 @@ export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: Gr
     const isIssuer = false
     const isOwner = currMembership?.role === 'owner'
 
-    const publishScope = groupDetail.can_publish_event === 'ticket' ? 'ticket' : normalizeGroupPermission(groupDetail.can_publish_event)
+    const inScope = (value?: string | null) => {
+        const scope = normalizeGroupPermission(value)
+        return scope === 'everyone'
+            || (scope === 'manager' && isManager)
+            || (scope === 'member' && isMember)
+    }
+
     // The event dates are selected in the editor. The API checks the pass on submission.
-    const canPublishEvent = (publishScope === 'ticket' && !!profile) || publishScope === 'everyone'
-        || (publishScope === 'manager' && isManager)
-        || (publishScope === 'member' && isMember)
+    const canPublishEvent = groupDetail.can_publish_event === 'ticket' ? !!profile : inScope(groupDetail.can_publish_event)
 
     // soon has no group-level review_required field: members who cannot publish
     // directly submit events as status "pending" for manager approval.
@@ -720,15 +699,8 @@ export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: Gr
     // Gates the RSVP button (via checkEventPermissionsForProfile's canAccess and
     // the event detail loader's) — a member-only group shows a "this event is
     // only for members" line instead.
-    const joinScope = normalizeGroupPermission(groupDetail.can_join_event)
-    const canJoinEvent = joinScope === 'everyone'
-        || (joinScope === 'manager' && isManager)
-        || (joinScope === 'member' && isMember)
-
-    const viewScope = normalizeGroupPermission(groupDetail.can_view_event)
-    const canViewEvent = viewScope === 'everyone'
-        || (viewScope === 'manager' && isManager)
-        || (viewScope === 'member' && isMember)
+    const canJoinEvent = inScope(groupDetail.can_join_event)
+    const canViewEvent = inScope(groupDetail.can_view_event)
 
     return {
         isManager,
@@ -790,42 +762,18 @@ export const checkEventPermissionsForProfile = (eventDetail: EventDetail, groupD
 }
 
 export const getTimePropsFromRange = (timezone: string, range: string, collection?: string) => {
-    timezone = timezone || dayjs.tz.guess()
+    const now = dayjs.tz(new Date(), timezone || dayjs.tz.guess())
+    const today = now.format('YYYY-MM-DD')
     if (range === 'today') {
+        return {start_date: today, end_date: today}
+    }
+    if (range === 'week' || range === 'month') {
         return {
-            start_date: dayjs.tz(new Date(), timezone).format('YYYY-MM-DD'),
-            end_date: dayjs.tz(new Date(), timezone).format('YYYY-MM-DD'),
-        }
-    } else if (range === 'week') {
-        if (collection === 'past') {
-            return {
-                start_date: dayjs.tz(new Date(), timezone).startOf('week').format('YYYY-MM-DD'),
-                end_date: dayjs.tz(new Date(), timezone).endOf('week').format('YYYY-MM-DD'),
-            }
-        } else {
-            return {
-                start_date: dayjs.tz(new Date(), timezone).format('YYYY-MM-DD'),
-                end_date: dayjs.tz(new Date(), timezone).endOf('week').format('YYYY-MM-DD'),
-            }
-        }
-    } else if (range === 'month') {
-        if (collection === 'past') {
-            return {
-                start_date: dayjs.tz(new Date(), timezone).startOf('month').format('YYYY-MM-DD'),
-                end_date: dayjs.tz(new Date(), timezone).endOf('month').format('YYYY-MM-DD'),
-            }
-        } else {
-            return {
-                start_date: dayjs.tz(new Date(), timezone).format('YYYY-MM-DD'),
-                end_date: dayjs.tz(new Date(), timezone).endOf('month').format('YYYY-MM-DD'),
-            }
-        }
-    } else {
-        return {
-            start_date: undefined,
-            end_date: undefined,
+            start_date: collection === 'past' ? now.startOf(range).format('YYYY-MM-DD') : today,
+            end_date: now.endOf(range).format('YYYY-MM-DD'),
         }
     }
+    return {start_date: undefined, end_date: undefined}
 }
 
 export const getRangeFromTimeProps = (start_date?: string, end_date?: string) => {
@@ -837,11 +785,7 @@ export const getRangeFromTimeProps = (start_date?: string, end_date?: string) =>
     if (start.endOf('month').format('YYYY-MM-DD') === end_date) return 'month'
 }
 
-export const getGmtOffset = (timezone: string) => {
-    const date = dayjs.tz(new Date(), timezone)
-    const utcOffset = date.utcOffset() / 60
-    return utcOffset >= 0 ? `GMT+${utcOffset}` : `GMT${utcOffset}`
-}
+export const getGmtOffset = (timezone: string) => gmtLabel(dayjs.tz(new Date(), timezone))
 
 // "Today"/"Tomorrow" come from the dictionary; dayjs's calendar plugin has
 // its own per-locale words but they read like "今天HH:mm" with no space, and
@@ -860,11 +804,9 @@ const calendarFormats = (lang?: Dictionary) => {
 export const formatEventTime = (dateTimeStr: string, timezone?: string | null, lang?: Dictionary) => {
     const tz = timezone || dayjs.tz.guess()
     const date = dayjs.tz(new Date(dateTimeStr).getTime(), tz).locale(dayjsLocale(lang))
-    const utcOffset = date.utcOffset() / 60
-    const GMT = utcOffset >= 0 ? `GMT+${utcOffset}` : `GMT${utcOffset}`
     const now = dayjs.tz(new Date(), tz)
 
-    return date.calendar(now, calendarFormats(lang)) + ` ${GMT}`
+    return date.calendar(now, calendarFormats(lang)) + ` ${gmtLabel(date)}`
 }
 
 export const formatEventDuration = (startTime: string, endTime: string, timezone?: string | null, lang?: Dictionary) => {
@@ -872,8 +814,6 @@ export const formatEventDuration = (startTime: string, endTime: string, timezone
     const locale = dayjsLocale(lang)
     const start = dayjs.tz(new Date(startTime).getTime(), tz).locale(locale)
     const end = dayjs.tz(new Date(endTime).getTime(), tz).locale(locale)
-    const utcOffset = start.utcOffset() / 60
-    const GMT = utcOffset >= 0 ? `GMT+${utcOffset}` : `GMT${utcOffset}`
     const now = dayjs.tz(new Date(), tz)
 
     const isInDayEvent = start.isSame(end, 'day')
@@ -886,7 +826,7 @@ export const formatEventDuration = (startTime: string, endTime: string, timezone
 
     const endDateStr = isInDayEvent ? end.format('HH:mm') : end.format(rest)
 
-    return startDateStr + ` - ` + endDateStr + ` ${GMT}`
+    return startDateStr + ` - ` + endDateStr + ` ${gmtLabel(start)}`
 }
 
 export function isSupportedDownloadCardBrowser() {
@@ -986,7 +926,7 @@ export const saveDomImage = async ({ dom, fileName, scaleFactor = 1 }: {
 export { checkTrackSuitable } from "./trackDates"
 
 export function categorizeTimeslotByWeekDay(timeslots: VenueTimeslot[]): Record<Weekday, VenueTimeslot[]> {
-    let categorizedTimeslots: Record<Weekday, VenueTimeslot[]> = {
+    const categorizedTimeslots: Record<Weekday, VenueTimeslot[]> = {
         monday: [],
         tuesday: [],
         wednesday: [],
@@ -1001,29 +941,18 @@ export function categorizeTimeslotByWeekDay(timeslots: VenueTimeslot[]): Record<
         categorizedTimeslots[day].push(timeslot)
     })
 
-    // sort timeslots by start time
-    // categorizedTimeslots = Object.keys(categorizedTimeslots).reduce((acc, key) => {
-    //     acc[key as Weekday] = categorizedTimeslots[key as Weekday].sort((a, b) => {
-    //         return a.start_at.localeCompare(b.start_at)
-    //     })
-    //     return acc
-    // }
-    // , categorizedTimeslots)
-
-    // if some weekdays have no timeslots, add an empty array
-    categorizedTimeslots = Object.keys(categorizedTimeslots).reduce((acc, key) => {
-        if (!categorizedTimeslots[key as Weekday].length) {
-            const emptyTimeslot: VenueTimeslot = {
-                day_of_week: key as Weekday,
+    // a weekday with no timeslots gets one default slot
+    for (const day of Object.keys(categorizedTimeslots) as Weekday[]) {
+        if (!categorizedTimeslots[day].length) {
+            categorizedTimeslots[day] = [{
+                day_of_week: day,
                 disabled: false,
                 start_at: '08:00',
                 end_at: '20:00',
                 role: 'all'
-            }
-            acc[key as Weekday] = [emptyTimeslot]
+            }]
         }
-        return acc
-    }, categorizedTimeslots)
+    }
 
     return categorizedTimeslots
 }
@@ -1307,25 +1236,13 @@ export function getInterval(startDate?: string, view: 'week' | 'day' | 'list' | 
 
     switch (view) {
         case 'week':
-            return {
-                start: start.startOf('week').format('YYYY-MM-DD'),
-                end: start.endOf('week').format('YYYY-MM-DD')
-            }
-        case 'day':
-            return {
-                start: start.format('YYYY-MM-DD'),
-                end: start.format('YYYY-MM-DD')
-            }
         case 'list':
             return {
                 start: start.startOf('week').format('YYYY-MM-DD'),
                 end: start.endOf('week').format('YYYY-MM-DD')
             }
+        case 'day':
         case 'compact':
-            return {
-                start: start.format('YYYY-MM-DD'),
-                end: start.format('YYYY-MM-DD')
-            }
         case 'venue':
             return {
                 start: start.format('YYYY-MM-DD'),
@@ -1339,11 +1256,6 @@ export async function processEventRoles(eventDraft: EventDraftType) {
     // there is no by-email profile lookup (PII), so no resolution is needed.
     return eventDraft
 }
-
-
-
-
-
 
 /**
  * soon's request_phone_code 429s carry a machine `code`. SMS_COOLDOWN means a
