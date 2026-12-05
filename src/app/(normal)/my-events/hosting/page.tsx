@@ -1,7 +1,6 @@
 import MyEvents from '@/app/(normal)/my-events/MyEvents'
-import MyEventsHostingPageData from '@/app/(normal)/my-events/hosting/data'
+import myEventList from '@/app/(normal)/my-events/data'
 
 export default async function MyEventsPage() {
-    const {hosting} = await MyEventsHostingPageData()
-    return <MyEvents events={hosting} tab="hosting"/>
+    return <MyEvents events={await myEventList('created')} tab="hosting"/>
 }
