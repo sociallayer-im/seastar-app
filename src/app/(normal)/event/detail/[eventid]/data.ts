@@ -117,7 +117,6 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         isIssuer: isGroupIssuer,
         isOwner: isGroupOwner,
         canJoinEvent,
-        canPublishEvent,
         canSubmitEvent
     } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 

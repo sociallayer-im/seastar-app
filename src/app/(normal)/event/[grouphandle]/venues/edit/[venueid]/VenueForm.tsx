@@ -24,7 +24,7 @@ import { Dictionary } from '@/lang'
 import { Input } from '@/components/shadcn/Input'
 import { Button, buttonVariants } from '@/components/shadcn/Button'
 import { Switch } from '@/components/shadcn/Switch'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
     categorizeTimeslotByWeekDay,
     checkTimeSlotOverlapInWeekDay,
@@ -32,7 +32,6 @@ import {
     VenueTimeslot,
     LegacyVenueLocation
 } from '@/utils'
-import DatePicker from '@/components/client/DatePicker'
 import TimePicker from '@/components/client/TimePicker'
 import DropdownMenu from '@/components/client/DropdownMenu'
 import SearchVenueLocation from '@/components/client/SearchVenueLocation'
@@ -105,9 +104,28 @@ const ROLE_OPTIONS: { value: VenueRole, label: string }[] = [
     { value: 'manager', label: 'Manager' },
 ]
 
-const getTargetRole = (role?: string) => {
+const getTargetRole = (role?: string | null) => {
     if (!role) return ROLE_OPTIONS[0]
     return ROLE_OPTIONS.find(option => option.value === role)
+}
+
+// Who a timeslot or override applies to. Shared with the override dialog.
+export function VenueRoleSelect({role, onChange}: { role?: string | null, onChange: (role: VenueRole) => void }) {
+    return <DropdownMenu
+        onSelect={option => onChange(option[0].value)}
+        value={[getTargetRole(role)!]}
+        options={ROLE_OPTIONS}
+        valueKey={'value'}
+        renderOption={option => <div
+            className="capitalize">{option.value}</div>}
+    >
+        <Input className="w-full flex-1 capitalize!"
+            value={getTargetRole(role)!.label}
+            readOnly
+            endAdornment={<i
+                className="uil-angle-down text-lg" />}
+            placeholder={'role'} />
+    </DropdownMenu>
 }
 
 export interface VenueFormProps {
@@ -136,9 +154,6 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
     const [titleError, setTitleError] = useState('')
     const [locationError, setLocationError] = useState('')
     const [showTracksFilter, setShowTracksFilter] = useState(!!draft.track_ids?.length)
-
-    useEffect(() => {
-    }, [draft, timeslots])
 
     const toggleWeekdayTimeslotsDisable = (weekDay: Weekday) => {
         const newTimeslots = timeslots[weekDay].map(timeslot => {
@@ -406,7 +421,7 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
                     {!enableTimeslots
                         ? <i className="uil-check-circle text-green-500 text-2xl" />
                         : <i className="uil-circle text-gray-300 text-2xl cursor-pointer"
-                            onClick={e => setEnableTimeslots(false)} />
+                            onClick={() => setEnableTimeslots(false)} />
                     }
                 </div>
 
@@ -420,7 +435,7 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
                         {enableTimeslots
                             ? <i className="uil-check-circle text-green-500 text-2xl" />
                             : <i className="uil-circle text-gray-300 text-2xl cursor-pointer"
-                                onClick={e => setEnableTimeslots(true)} />
+                                onClick={() => setEnableTimeslots(true)} />
                         }
                     </div>
 
@@ -466,32 +481,13 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
                                                     </div>
                                                     <div className="flex-row-item-center mt-3 flex-1 text-sm">
                                                         <div className="min-w-16 text-center">For</div>
-                                                        <DropdownMenu
-                                                            onSelect={option => {
-                                                                const newtTimeslot = {
-                                                                    ...timeslot,
-                                                                    role: option[0].value
-                                                                }
-                                                                updateTimeslot(weekDay, i, newtTimeslot)
-                                                            }}
-                                                            value={[getTargetRole(timeslot.role)!]}
-                                                            options={ROLE_OPTIONS}
-                                                            valueKey={'value'}
-                                                            renderOption={option => <div
-                                                                className="capitalize">{option.value}</div>}
-                                                        >
-                                                            <Input className="w-full flex-1 capitalize!"
-                                                                value={getTargetRole(timeslot.role)!.label}
-                                                                readOnly
-                                                                endAdornment={<i
-                                                                    className="uil-angle-down text-lg" />}
-                                                                placeholder={'role'} />
-                                                        </DropdownMenu>
+                                                        <VenueRoleSelect role={timeslot.role}
+                                                            onChange={role => updateTimeslot(weekDay, i, {...timeslot, role})} />
                                                     </div>
                                                 </div>
                                                 {i === timeslots[weekDay].length - 1 &&
                                                     <i className="uil-plus-circle text-3xl text-green-500 cursor-pointer mt-3 mr-1"
-                                                        onClick={e => addNewTimeslot(weekDay)} />
+                                                        onClick={() => addNewTimeslot(weekDay)} />
                                                 }
                                                 {timeslots[weekDay].length !== 1 &&
                                                     <i onClick={() => removeTimeslot(weekDay, i)}
@@ -538,9 +534,6 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
                                     <div className="font-normal">
                                         <div className={"font-semibold"}>
                                             <DisplayDateTime dataTimeStr={override.day} format={'MMMM DD, YYYY'} />
-                                        </div>
-                                        <div className="text-sm">
-
                                         </div>
                                         <div className="text-xs text-gray-500 capitalize">
                                             {!!override.start_at &&

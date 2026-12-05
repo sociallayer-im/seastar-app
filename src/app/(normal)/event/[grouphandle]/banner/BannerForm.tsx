@@ -2,49 +2,26 @@
 
 import {Input} from '@/components/shadcn/Input'
 import {Button} from '@/components/shadcn/Button'
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {Dictionary} from '@/lang'
 import {useState} from 'react'
 import useUploadImage from '@/hooks/useUploadImage'
-import useModal from '@/components/client/Modal/useModal'
-import {useToast} from '@/components/shadcn/Toast/use-toast'
-import {cfImage, getAuth} from '@/utils'
-import {CLIENT_MODE} from '@/app/config'
+import {cfImage} from '@/utils'
 
 export default function GroupBannerForm({groupDetail, lang}: { groupDetail: GroupDetail, lang: Dictionary }) {
     const [draft, setDraft] = useState(groupDetail)
+    const saveGroup = useSaveGroup(lang)
     const {uploadImage} = useUploadImage()
 
-    const {showLoading, closeModal} = useModal()
-    const {toast} = useToast()
-
     const handleSave = async () => {
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: {
-                        id: draft.id,
-                        home_banner: draft.home_banner,
-                        home_banner_link: draft.home_banner_link,
-                        banner_image_url: draft.banner_image_url,
-                        banner_link_url: draft.banner_link_url
-                    },
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup({
+            id: draft.id,
+            home_banner: draft.home_banner,
+            home_banner_link: draft.home_banner_link,
+            banner_image_url: draft.banner_image_url,
+            banner_link_url: draft.banner_link_url
+        })
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">

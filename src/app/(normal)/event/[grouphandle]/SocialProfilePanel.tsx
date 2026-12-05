@@ -17,6 +17,8 @@ import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {Badge} from '@/components/shadcn/Badge'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {profileUserName, tagLabel} from './people/tags'
+import usePagedList from './usePagedList'
+import FilterChip from './FilterChip'
 
 const PAGE_SIZE = 24
 
@@ -132,38 +134,20 @@ function ProfileList({lang, group, onOpen}: {
     group: GroupDetail,
     onOpen: (id: string) => void,
 }) {
-    const [profiles, setProfiles] = useState<SocialProfile[]>([])
     const [roleTag, setRoleTag] = useState<string>()
     const [fieldTag, setFieldTag] = useState<string>()
     const [query, setQuery] = useState('')
     const [q, setQ] = useState('')
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(false)
-    const [loading, setLoading] = useState(true)
+    const {items: profiles, page, setPage, hasMore, loading} = usePagedList<SocialProfile>(page => getSocialProfiles({
+        params: {groupId: group.id, roleTag, fieldTag, q, page, limit: PAGE_SIZE, authToken: getAuth()},
+        clientMode: CLIENT_MODE
+    }), [group.id, roleTag, fieldTag, q], meta => !!meta.next_page)
 
     // Debounce typing into the search box.
     useEffect(() => {
         const timer = setTimeout(() => { setPage(1); setQ(query.trim()) }, 350)
         return () => clearTimeout(timer)
     }, [query])
-
-    useEffect(() => {
-        let cancelled = false
-        setLoading(true)
-        getSocialProfiles({
-            params: {groupId: group.id, roleTag, fieldTag, q, page, limit: PAGE_SIZE, authToken: getAuth()},
-            clientMode: CLIENT_MODE
-        }).then(res => {
-            if (cancelled) return
-            setProfiles(prev => page === 1 ? res.data : [...prev, ...res.data])
-            setHasMore(!!res.meta.next_page)
-        }).catch(() => {
-            if (!cancelled && page === 1) setProfiles([])
-        }).finally(() => {
-            if (!cancelled) setLoading(false)
-        })
-        return () => { cancelled = true }
-    }, [group.id, roleTag, fieldTag, q, page])
 
     const pickRole = (tag?: string) => { setPage(1); setRoleTag(tag === roleTag ? undefined : tag) }
     const pickField = (tag?: string) => { setPage(1); setFieldTag(tag === fieldTag ? undefined : tag) }
@@ -177,18 +161,18 @@ function ProfileList({lang, group, onOpen}: {
         <div className="mb-2">
             <div className="text-xs text-gray-500 mb-1">{lang['Roles']}</div>
             <div className="flex flex-row gap-1.5 flex-wrap">
-                <Chip active={!roleTag} onClick={() => pickRole(undefined)}>{lang['All']}</Chip>
+                <FilterChip small active={!roleTag} onClick={() => pickRole(undefined)}>{lang['All']}</FilterChip>
                 {SOCIAL_PROFILE_ROLE_TAGS.map(tag =>
-                    <Chip key={tag} active={roleTag === tag} onClick={() => pickRole(tag)}>{tagLabel(lang, tag)}</Chip>
+                    <FilterChip small key={tag} active={roleTag === tag} onClick={() => pickRole(tag)}>{tagLabel(lang, tag)}</FilterChip>
                 )}
             </div>
         </div>
         <div className="mb-3">
             <div className="text-xs text-gray-500 mb-1">{lang['Fields']}</div>
             <div className="flex flex-row gap-1.5 flex-wrap">
-                <Chip active={!fieldTag} onClick={() => pickField(undefined)}>{lang['All']}</Chip>
+                <FilterChip small active={!fieldTag} onClick={() => pickField(undefined)}>{lang['All']}</FilterChip>
                 {SOCIAL_PROFILE_FIELD_TAGS.map(tag =>
-                    <Chip key={tag} active={fieldTag === tag} onClick={() => pickField(tag)}>{tagLabel(lang, tag)}</Chip>
+                    <FilterChip small key={tag} active={fieldTag === tag} onClick={() => pickField(tag)}>{tagLabel(lang, tag)}</FilterChip>
                 )}
             </div>
         </div>
@@ -389,10 +373,3 @@ function UserAvatar({user, size}: {user: SocialProfileUser, size: number}) {
         alt=""/>
 }
 
-function Chip({active, onClick, children}: {active: boolean, onClick: () => void, children: React.ReactNode}) {
-    return <button onClick={onClick}
-        className={`shrink-0 text-xs rounded-full px-2.5 py-1 border duration-200 ${
-            active ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:border-gray-400'}`}>
-        {children}
-    </button>
-}

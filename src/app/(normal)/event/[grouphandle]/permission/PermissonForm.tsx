@@ -1,48 +1,32 @@
 'use client'
 
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {Dictionary} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Switch} from '@/components/shadcn/Switch'
 import {useState} from 'react'
-import {getAuth, normalizeGroupPermission} from '@/utils'
-import {CLIENT_MODE, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
-import useModal from '@/components/client/Modal/useModal'
-import {useToast} from '@/components/shadcn/Toast/use-toast'
+import {normalizeGroupPermission} from '@/utils'
+import {HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
 import {useRouter} from 'next/navigation'
 
 export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDetail, lang: Dictionary}) {
     const router = useRouter()
     const [draft, setDraft] = useState(groupDetail)
+    const saveGroup = useSaveGroup(lang)
 
-    const {showLoading, closeModal} = useModal()
-    const {toast} = useToast()
+    const tiers = [
+        ['everyone', lang['Everyone']],
+        ['member', lang['Member, Manager, Owner']],
+        ['manager', lang['Manager, Owner']]
+    ] as const
+    const memberTiers = tiers.slice(1)
 
     const handleSave = async () => {
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: draft,
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-            setTimeout(() => {
-                router.push(`/event/${groupDetail.name}/setting`)
-                router.refresh()
-            }, 1500)
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup(draft, () => setTimeout(() => {
+            router.push(`/event/${groupDetail.name}/setting`)
+            router.refresh()
+        }, 1500))
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
@@ -51,49 +35,17 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
 
 
             <div className="font-semibold mb-1">{lang['Who can create events']}</div>
-            <Button variant={'secondary'}
-                    className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_publish_event: 'everyone'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Everyone']}</div>
-                    {(draft.can_publish_event !== 'ticket' && normalizeGroupPermission(draft.can_publish_event) === 'everyone')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'}
-                    className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_publish_event: 'ticket'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Group pass valid for the event dates']}</div>
-                    {(draft.can_publish_event === 'ticket')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'}
-                    className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_publish_event: 'member'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Member, Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_publish_event) === 'member')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_publish_event: 'manager'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_publish_event) === 'manager')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
+            <TierOption label={lang['Everyone']}
+                checked={draft.can_publish_event !== 'ticket' && normalizeGroupPermission(draft.can_publish_event) === 'everyone'}
+                onClick={() => setDraft({...draft, can_publish_event: 'everyone'})}/>
+            <TierOption label={lang['Group pass valid for the event dates']}
+                checked={draft.can_publish_event === 'ticket'}
+                onClick={() => setDraft({...draft, can_publish_event: 'ticket'})}/>
+            {memberTiers.map(([tier, label]) =>
+                <TierOption key={tier} label={label}
+                    checked={normalizeGroupPermission(draft.can_publish_event) === tier}
+                    onClick={() => setDraft({...draft, can_publish_event: tier})}/>
+            )}
 
             <div className="mt-4 flex-row-item-center justify-between">
                 <div>
@@ -107,126 +59,57 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
             </div>
 
             <div className="font-semibold mb-1 mt-4">{lang['Who can join events']}</div>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_join_event: 'everyone'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Everyone']}</div>
-                    {(draft.can_join_event !== 'ticket' && normalizeGroupPermission(draft.can_join_event) === 'everyone')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_join_event: 'member'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Member, Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_join_event) === 'member')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_join_event: 'manager'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_join_event) === 'manager')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-
+            {tiers.map(([tier, label]) =>
+                <TierOption key={tier} label={label}
+                    checked={(tier !== 'everyone' || draft.can_join_event !== 'ticket') && normalizeGroupPermission(draft.can_join_event) === tier}
+                    onClick={() => setDraft({...draft, can_join_event: tier})}/>
+            )}
             {(!!groupDetail.group_ticket_event_id || draft.can_join_event === 'ticket') &&
-                <Button variant="secondary" className="w-full mb-3"
-                    onClick={() => setDraft({...draft, can_join_event: 'ticket'})}>
-                    <div className="flex-row-item-center justify-between w-full">
-                        <div className="font-normal">{lang['Holders of a valid group pass']}</div>
-                        <i className={draft.can_join_event === 'ticket'
-                            ? "uil-check-circle text-green-400 text-2xl"
-                            : "uil-circle text-gray-500 text-2xl"} />
-                    </div>
-                </Button>}
+                <TierOption label={lang['Holders of a valid group pass']}
+                    checked={draft.can_join_event === 'ticket'}
+                    onClick={() => setDraft({...draft, can_join_event: 'ticket'})}/>}
 
             <div className="font-semibold mb-1 mt-4">{lang['Who can view events']}</div>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_view_event: 'everyone'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Everyone']}</div>
-                    {(normalizeGroupPermission(draft.can_view_event) === 'everyone')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
-            <Button variant={'secondary'} className='w-full mb-3'
-                    onClick={() => setDraft({...draft, can_view_event: 'member'})}>
-                <div className="flex-row-item-center justify-between w-full">
-                    <div className='font-normal'>{lang['Member, Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_view_event) === 'member')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
-                </div>
-            </Button>
+            {tiers.slice(0, 2).map(([tier, label]) =>
+                <TierOption key={tier} label={label}
+                    checked={normalizeGroupPermission(draft.can_view_event) === tier}
+                    onClick={() => setDraft({...draft, can_view_event: tier})}/>
+            )}
+            {/* The handler sits on the inner row, not the button, so only a
+                click on the row itself selects this one. */}
             <Button variant={'secondary'} className='w-full mb-3'>
                 <div className="flex-row-item-center justify-between w-full"
                         onClick={() => setDraft({...draft, can_view_event: 'manager'})}>
                     <div className='font-normal'>{lang['Manager, Owner']}</div>
-                    {(normalizeGroupPermission(draft.can_view_event) === 'manager')
-                        ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                        : <i className="uil-circle text-gray-500 text-2xl"/>
-                    }
+                    <TierCheck checked={normalizeGroupPermission(draft.can_view_event) === 'manager'}/>
                 </div>
             </Button>
 
             {POLL && groupDetail.poll_enabled && <>
                 <div className="font-semibold mb-1 mt-4">{lang['Who can create polls']}</div>
-                {([['everyone', lang['Everyone']], ['member', lang['Member, Manager, Owner']], ['manager', lang['Manager, Owner']]] as const).map(([tier, label]) =>
-                    <Button key={tier} variant={'secondary'} className='w-full mb-3'
-                            onClick={() => setDraft({...draft, can_create_poll: tier})}>
-                        <div className="flex-row-item-center justify-between w-full">
-                            <div className='font-normal'>{label}</div>
-                            {(normalizeGroupPermission(draft.can_create_poll) === tier)
-                                ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                                : <i className="uil-circle text-gray-500 text-2xl"/>
-                            }
-                        </div>
-                    </Button>
+                {tiers.map(([tier, label]) =>
+                    <TierOption key={tier} label={label}
+                        checked={normalizeGroupPermission(draft.can_create_poll) === tier}
+                        onClick={() => setDraft({...draft, can_create_poll: tier})}/>
                 )}
             </>}
 
             {HACKATHON && groupDetail.hackathon_enabled && <>
                 <div className="font-semibold mb-1 mt-4">{lang['Who can create hackathons']}</div>
-                {([['everyone', lang['Everyone']], ['member', lang['Member, Manager, Owner']], ['manager', lang['Manager, Owner']]] as const).map(([tier, label]) =>
-                    <Button key={tier} variant={'secondary'} className='w-full mb-3'
-                            onClick={() => setDraft({...draft, can_create_hackathon: tier})}>
-                        <div className="flex-row-item-center justify-between w-full">
-                            <div className='font-normal'>{label}</div>
-                            {(normalizeGroupPermission(draft.can_create_hackathon) === tier)
-                                ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                                : <i className="uil-circle text-gray-500 text-2xl"/>
-                            }
-                        </div>
-                    </Button>
+                {tiers.map(([tier, label]) =>
+                    <TierOption key={tier} label={label}
+                        checked={normalizeGroupPermission(draft.can_create_hackathon) === tier}
+                        onClick={() => setDraft({...draft, can_create_hackathon: tier})}/>
                 )}
             </>}
 
             {SOCIAL_PROFILE && groupDetail.social_profile_enabled && <>
                 <div className="font-semibold mb-1 mt-4">{lang['Who can view community profiles']}</div>
-                {([['everyone', lang['Everyone']], ['member', lang['Member, Manager, Owner']], ['manager', lang['Manager, Owner']]] as const).map(([tier, label]) =>
-                    <Button key={tier} variant={'secondary'} className='w-full mb-3'
-                            onClick={() => setDraft({...draft, can_view_social_profile: tier})}>
-                        <div className="flex-row-item-center justify-between w-full">
-                            <div className='font-normal'>{label}</div>
-                            {/* Unset means member here, not everyone: profiles default to members only. */}
-                            {((draft.can_view_social_profile || 'member') === tier)
-                                ? <i className="uil-check-circle text-green-400 text-2xl"/>
-                                : <i className="uil-circle text-gray-500 text-2xl"/>
-                            }
-                        </div>
-                    </Button>
+                {tiers.map(([tier, label]) =>
+                    <TierOption key={tier} label={label}
+                        // Unset means member here, not everyone: profiles default to members only.
+                        checked={(draft.can_view_social_profile || 'member') === tier}
+                        onClick={() => setDraft({...draft, can_view_social_profile: tier})}/>
                 )}
             </>}
 
@@ -251,4 +134,19 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
             </div>
         </div>
     </div>
+}
+
+function TierCheck({checked}: {checked: boolean}) {
+    return checked
+        ? <i className="uil-check-circle text-green-400 text-2xl"/>
+        : <i className="uil-circle text-gray-500 text-2xl"/>
+}
+
+function TierOption({label, checked, onClick}: {label: string, checked: boolean, onClick: () => void}) {
+    return <Button variant={'secondary'} className='w-full mb-3' onClick={onClick}>
+        <div className="flex-row-item-center justify-between w-full">
+            <div className='font-normal'>{label}</div>
+            <TierCheck checked={checked}/>
+        </div>
+    </Button>
 }

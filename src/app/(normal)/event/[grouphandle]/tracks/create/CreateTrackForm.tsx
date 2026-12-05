@@ -1,6 +1,6 @@
 'use client'
 
-import {createTrack, GroupDetail, Profile, Track, TrackDetail, updateTrack} from '@sola/sdk'
+import {createTrack, GroupDetail, Profile, Track, TrackDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import TrackForm from '@/app/(normal)/event/[grouphandle]/tracks/edit/[trackid]/TrackForm'
 import useModal from '@/components/client/Modal/useModal'
@@ -33,9 +33,6 @@ export default function CreateTrackForm({trackDetail, lang, groupDetail}: TrackF
                 clientMode: CLIENT_MODE
             })
             toast({title: lang['Create successful'], variant: 'success'})
-            // setTimeout(() => {
-            //     window.location.href = `/event/${groupDetail.handle}/tracks`
-            // }, 2000)
         } catch (e: unknown) {
             console.error(e)
             toast({

@@ -4,7 +4,6 @@ import {useState} from 'react'
 import {sendEmailToGroupMembers} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
-import {Dictionary} from '@/lang'
 import {Input} from '@/components/shadcn/Input'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -13,10 +12,9 @@ interface Props {
     groupId: string
     groupHandle: string
     memberCount: number
-    lang: Dictionary
 }
 
-export default function EmailMembersForm({groupId, groupHandle, memberCount, lang}: Props) {
+export default function EmailMembersForm({groupId, groupHandle, memberCount}: Props) {
     const {toast} = useToast()
     const [subject, setSubject] = useState('')
     const [content, setContent] = useState('')

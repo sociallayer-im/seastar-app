@@ -14,10 +14,11 @@ export interface PromoCodePageProps {
 
 export default async function PromoCodePageData({params}: PromoCodePageProps) {
     const {eventid} = params
+    const authToken = await getServerSideAuth()
 
     // Signed in, so the detail carries can_edit.
     const eventDetail = await getEventDetailById({
-        params: {eventId: eventid, authToken: (await getServerSideAuth()) || undefined, includeParticipants: false},
+        params: {eventId: eventid, authToken: authToken || undefined, includeParticipants: false},
         clientMode: CLIENT_MODE
     })
 
@@ -26,7 +27,7 @@ export default async function PromoCodePageData({params}: PromoCodePageProps) {
     }
 
     const groupDetail = await getGroupDetailById({
-        params: {groupId: eventDetail.group!.id, authToken: (await getServerSideAuth()) || undefined},
+        params: {groupId: eventDetail.group!.id, authToken: authToken || undefined},
         clientMode: CLIENT_MODE
     })
 
@@ -50,7 +51,7 @@ export default async function PromoCodePageData({params}: PromoCodePageProps) {
     }
 
     const coupons = await getCouponByEventId({
-        params: {eventId: eventid, authToken: (await getServerSideAuth())!},
+        params: {eventId: eventid, authToken: authToken!},
         clientMode: CLIENT_MODE
     })
 

@@ -19,19 +19,18 @@ export interface EditVenueProps extends EditVenuePageProps {
 
 export default async function EditVenueData({params, checkPermissions=true} : EditVenueProps) {
     const {grouphandle, venueid} = params
+    // Signed-in viewers fetch with their token: the endpoint is public, but an
+    // editor should not be served a cached anonymous response.
+    const authToken = await getServerSideAuth()
 
     const groupDetail = await getGroupDetailByName({
-        params: {groupName: grouphandle, authToken: (await getServerSideAuth()) || undefined},
+        params: {groupName: grouphandle, authToken: authToken || undefined},
         clientMode: CLIENT_MODE
     })
 
     if (!groupDetail) {
         redirect('/404')
     }
-
-    // Signed-in viewers fetch with their token: the endpoint is public, but an
-    // editor should not be served a cached anonymous response.
-    const authToken = await getServerSideAuth()
 
     const venueDetail = await getVenueDetailById({
         params: {venueId: venueid, authToken},

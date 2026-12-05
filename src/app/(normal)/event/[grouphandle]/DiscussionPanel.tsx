@@ -1,12 +1,14 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {Dictionary} from '@/lang'
 import {Category, GroupDetail, Topic, TopicCollection, getTopics} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import CardTopic from '@/components/CardTopic'
+import usePagedList from './usePagedList'
+import FilterChip from './FilterChip'
 
 const PAGE_SIZE = 20
 
@@ -23,57 +25,38 @@ export default function DiscussionPanel({lang, group, categories, canPost}: {
     categories: Category[],
     canPost: boolean
 }) {
-    const [topics, setTopics] = useState<Topic[]>([])
     const [categoryId, setCategoryId] = useState<string | null>(null)
     const [collection, setCollection] = useState<TopicCollection>('latest')
     const [search, setSearch] = useState('')
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(false)
-    const [loading, setLoading] = useState(true)
 
-    useEffect(() => {
-        let cancelled = false
-        setLoading(true)
-        getTopics({
-            params: {
-                filters: {
-                    group_id: group.id,
-                    category_id: categoryId || undefined,
-                    collection,
-                    search: search || undefined,
-                    page,
-                    limit: PAGE_SIZE
-                },
-                authToken: getAuth()
+    // A failed fetch keeps whatever is already on screen: a 404 means the
+    // feature or the group's switch is off (the tab should not have rendered),
+    // anything else is transient.
+    const {items: topics, page, setPage, hasMore, loading} = usePagedList<Topic>(page => getTopics({
+        params: {
+            filters: {
+                group_id: group.id,
+                category_id: categoryId || undefined,
+                collection,
+                search: search || undefined,
+                page,
+                limit: PAGE_SIZE
             },
-            clientMode: CLIENT_MODE
-        }).then(res => {
-            if (cancelled) return
-            setTopics(prev => page === 1 ? res.data : [...prev, ...res.data])
-            setHasMore(res.meta.page < res.meta.total_pages)
-        }).catch(() => {
-            // A 404 here means the feature or the group's switch is off, and
-            // the tab should not have rendered at all in that case. Anything
-            // else is transient — either way, keep whatever is already on
-            // screen rather than blanking it; only the first page has nothing
-            // to keep.
-            if (!cancelled && page === 1) setTopics([])
-        }).finally(() => {
-            if (!cancelled) setLoading(false)
-        })
-        return () => { cancelled = true }
-    }, [group.id, categoryId, collection, search, page])
+            authToken: getAuth()
+        },
+        clientMode: CLIENT_MODE
+    }), [group.id, categoryId, collection, search])
 
     const reset = (fn: () => void) => { setPage(1); fn() }
 
     return <div className="my-3">
         <div className="flex-row-item-center justify-between gap-2 mb-3 flex-wrap">
             <div className="flex-row-item-center gap-2 overflow-x-auto">
-                <CategoryChip active={categoryId === null} onClick={() => reset(() => setCategoryId(null))}>
+                <FilterChip active={categoryId === null} onClick={() => reset(() => setCategoryId(null))}>
                     {lang['All Boards']}
-                </CategoryChip>
+                </FilterChip>
                 {categories.map(category =>
-                    <CategoryChip key={category.id}
+                    <FilterChip key={category.id}
                         active={categoryId === category.id}
                         onClick={() => reset(() => setCategoryId(category.id))}>
                         {category.name}
@@ -81,7 +64,7 @@ export default function DiscussionPanel({lang, group, categories, canPost}: {
                             the lock is so the person about to post knows where
                             their words are going. */}
                         {category.visibility !== 'public' && <i className="uil-lock ml-1 text-xs"/>}
-                    </CategoryChip>
+                    </FilterChip>
                 )}
             </div>
 
@@ -129,16 +112,4 @@ export default function DiscussionPanel({lang, group, categories, canPost}: {
             </Button>
         }
     </div>
-}
-
-function CategoryChip({active, onClick, children}: {
-    active: boolean,
-    onClick: () => void,
-    children: React.ReactNode
-}) {
-    return <button onClick={onClick}
-        className={`shrink-0 text-sm rounded-full px-3 py-1 border duration-200 ${
-            active ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:border-gray-400'}`}>
-        {children}
-    </button>
 }

@@ -14,7 +14,7 @@ const DisplayDateTime = dynamic(() => import('@/components/client/DisplayDateTim
 
 export default async function PromoCodeDetail(props: AsyncProps<PromoCodeDetailPageProps>) {
     const {lang} = await selectLang()
-    const {couponDetail, currProfile, code, records} = await PromoCodeDetailData(await awaitProps(props))
+    const {couponDetail, code, records} = await PromoCodeDetailData(await awaitProps(props))
 
     const label = couponDetail.discount_type === 'amount' ? lang['Amount Off'] : lang['Percentage Off']
     const value = couponDetail.discount_type === 'amount' ? `${couponDetail.discount / 100} USD` : `${100 - couponDetail.discount / 100}%`

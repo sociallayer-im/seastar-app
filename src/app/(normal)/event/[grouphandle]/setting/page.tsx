@@ -1,17 +1,15 @@
-import {awaitProps, analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
+import {awaitProps} from '@/utils'
+import type {ReactNode} from 'react'
 import GroupEventSettingData, { GroupEventSettingDataProps } from "@/app/(normal)/event/[grouphandle]/setting/data"
 import { selectLang } from "@/app/actions"
 import ExportEventParticipantBtn from "@/components/client/ExportEventParticipantBtn"
 import ExportGroupEventBtn from "@/components/client/ExportGroupEventBtn"
-import AdminNotificationToggle from "@/components/client/AdminNotificationToggle"
 import { buttonVariants } from "@/components/shadcn/Button"
 import { DISCUSSION } from "@/app/config"
 
 export default async function GroupEventSettingPage(props: GroupEventSettingDataProps) {
-    const { groupDetail, currProfile, venues, tracks } = await GroupEventSettingData(await awaitProps(props))
+    const { groupDetail, venues, tracks, isManager } = await GroupEventSettingData(await awaitProps(props))
     const { lang } = await selectLang()
-
-    const isManagerOrOwner = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile).isManager
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
         <div className="page-width-md min-h-[calc(100svh-48px)] px-3 pb-12! pt-0">
@@ -21,138 +19,49 @@ export default async function GroupEventSettingPage(props: GroupEventSettingData
                     the /group route rather than /event, so it was reachable
                     only by typing the URL — every other setting on this page
                     had an entry point and this one did not. */}
-                <a href={`/group/${groupDetail.name}/edit`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Group Profile']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/venues`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Venues']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{venues.length}</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/teams`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Teams']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
+                {/* The group's own profile (name, avatar, bio, links). Lives on
+                    the /group route rather than /event, so it was reachable
+                    only by typing the URL — every other setting on this page
+                    had an entry point and this one did not. */}
+                <SettingLink href={`/group/${groupDetail.name}/edit`} label={lang['Group Profile']}/>
+                <SettingLink href={`/event/${groupDetail.name}/venues`} label={lang['Venues']} value={venues.length}/>
+                <SettingLink href={`/event/${groupDetail.name}/teams`} label={lang['Teams']}/>
                 {DISCUSSION && groupDetail.discussion_enabled &&
-                    <a href={`/event/${groupDetail.name}/boards`}
-                        className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                        <div className="flex-row-item-center w-full justify-between">
-                            <div>{lang['Discussion Boards']}</div>
-                            <div className="font-normal flex-row-item-center">
-                                <i className="uil-arrow-right text-2xl" />
-                            </div>
-                        </div>
-                    </a>
-                }
-
-                <a href={`/event/${groupDetail.name}/tracks`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Event Programs']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{tracks.length}</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/popup-city`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Pop-up Cities']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{groupDetail.start_date ? lang['Enabled'] : lang['Not set']}</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/tags`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Tags']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{groupDetail.event_tag_list?.length || 0}</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/timezone`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Timezone']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{groupDetail.timezone || 'UTC'}</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/banner`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Banner']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                <a href={`/event/${groupDetail.name}/permission`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>{lang['Event Permission']}</div>
-                        <div className="font-normal flex-row-item-center">
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>
-
-                {isManagerOrOwner && <a href={`/event/${groupDetail.name}/setting/email-members`}
-                    className={`${buttonVariants({ variant: 'secondary' })} w-full mb-3`}>
-                    <div className="flex-row-item-center w-full justify-between">
-                        <div>Email Members</div>
-                        <div className="font-normal flex-row-item-center">
-                            <div>{groupDetail.memberships_count ?? 0} members</div>
-                            <i className="uil-arrow-right text-2xl" />
-                        </div>
-                    </div>
-                </a>}
+                    <SettingLink href={`/event/${groupDetail.name}/boards`} label={lang['Discussion Boards']}/>}
+                <SettingLink href={`/event/${groupDetail.name}/tracks`} label={lang['Event Programs']} value={tracks.length}/>
+                <SettingLink href={`/event/${groupDetail.name}/popup-city`} label={lang['Pop-up Cities']}
+                    value={groupDetail.start_date ? lang['Enabled'] : lang['Not set']}/>
+                <SettingLink href={`/event/${groupDetail.name}/tags`} label={lang['Tags']}
+                    value={groupDetail.event_tag_list?.length || 0}/>
+                <SettingLink href={`/event/${groupDetail.name}/timezone`} label={lang['Timezone']}
+                    value={groupDetail.timezone || 'UTC'}/>
+                <SettingLink href={`/event/${groupDetail.name}/banner`} label={lang['Banner']}/>
+                <SettingLink href={`/event/${groupDetail.name}/permission`} label={lang['Event Permission']}/>
+                {isManager &&
+                    <SettingLink href={`/event/${groupDetail.name}/setting/email-members`} label="Email Members"
+                        value={`${groupDetail.memberships_count ?? 0} members`}/>}
 
                 <div className="flex sm:flex-row flex-col items-center justify-end gap-3">
                     <ExportGroupEventBtn lang={lang} groupId={groupDetail.id} />
                     <ExportEventParticipantBtn lang={lang} groupId={groupDetail.id} />
-                    <a href={`https://dashboard.sola.day/event/${groupDetail.name}`}
-                        className={`${buttonVariants({ variant: 'secondary' })} w-full`}>
-                        <div className="flex-row-item-center w-full justify-between">
-                            <div>Dashboard</div>
-                            <div className="font-normal flex-row-item-center">
-                                <i className="uil-arrow-right text-2xl" />
-                            </div>
-                        </div>
-                    </a>
+                    <SettingLink href={`https://dashboard.sola.day/event/${groupDetail.name}`} label="Dashboard" className=""/>
                 </div>
             </div>
         </div>
     </div>
+}
+
+// One row of the settings list: a label, an optional current value, an arrow.
+function SettingLink({href, label, value, className = 'mb-3'}: {
+    href: string, label: string, value?: ReactNode, className?: string
+}) {
+    return <a href={href} className={`${buttonVariants({ variant: 'secondary' })} w-full ${className}`}>
+        <div className="flex-row-item-center w-full justify-between">
+            <div>{label}</div>
+            <div className="font-normal flex-row-item-center">
+                {value !== undefined && <div>{value}</div>}
+                <i className="uil-arrow-right text-2xl" />
+            </div>
+        </div>
+    </a>
 }

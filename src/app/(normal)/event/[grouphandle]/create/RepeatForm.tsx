@@ -63,17 +63,8 @@ export default function RepeatForm(props: RepeatFormProps) {
 
     const repeatText = useMemo(() => {
         if (props.repeatForm.interval) {
-            const RepeatInterval = getRepeatInterval(props.lang)
-            switch (props.repeatForm.interval) {
-                case RepeatInterval[1].value:
-                    return `${props.lang['Every Day']}, ${props.lang['repeat']} ${props.repeatForm.event_count} ${props.lang['times']}`
-                case RepeatInterval[2].value:
-                    return `${props.lang['Every Week']}, ${props.lang['repeat']} ${props.repeatForm.event_count} ${props.lang['times']}`
-                case RepeatInterval[3].value:
-                    return `${props.lang['Every Month']}, ${props.lang['repeat']} ${props.repeatForm.event_count} ${props.lang['times']}`
-                default:
-                    return ''
-            }
+            const period = getRepeatInterval(props.lang).find(r => r.value === props.repeatForm.interval)?.label
+            return period ? `${period}, ${props.lang['repeat']} ${props.repeatForm.event_count} ${props.lang['times']}` : ''
         }
     }, [props.repeatForm.interval, props.lang, props.repeatForm.event_count])
 

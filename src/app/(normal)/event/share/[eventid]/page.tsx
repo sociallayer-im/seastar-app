@@ -3,12 +3,13 @@ import {selectLang} from '@/app/actions'
 import DisplayDateTime from '@/components/client/DisplayDateTime'
 import QrCode from '@/components/client/QRcode'
 import {headers} from 'next/headers'
-import {cfImage, eventCoverTimeStr, getGmtOffset, pickSearchParam, AsyncProps} from '@/utils'
+import {cfImage, getGmtOffset, pickSearchParam, AsyncProps} from '@/utils'
 import {cache} from 'react'
 import SocialShareBtn from './SocialShareBtn'
 import MeetingLinkText from '@/components/MeetingLinkText'
 
 import DynamicShareActionsBtn from '@/app/(normal)/event/share/[eventid]/ShareActionsBtnClientOnly'
+import DefaultEventCover from '@/app/(normal)/event/DefaultEventCover'
 
 const cachedEventDetailPage = cache(EventDetailPage)
 
@@ -68,19 +69,9 @@ export default async function ShareEventPage(props: AsyncProps<EventDetailDataPr
                         ? <img src={cfImage(eventDetail.image_url, { width: 900, format: 'auto', quality: 85 })}
                                className="block max-h-[200px] max-w-[295px] mx-auto rounded-lg"/>
                         : <div className="mb-4 shrink-0 w-[200px] h-[200px] overflow-hidden mx-auto">
-                            <div className="default-cover w-[452px] h-[452px]" style={{transform: 'scale(0.44)'}}>
-                                <div
-                                    className="webkit-box-clamp-2 font-semibold text-[27px] max-h-[80px] w-[312px] absolute left-[76px] top-[78px]">
-                                    {eventDetail.title || lang['Event Name']}
-                                </div>
-                                <div
-                                    className="text-lg absolute font-semibold left-[76px] top-[178px]">{eventCoverTimeStr(eventDetail.start_time!, eventDetail.timezone!, lang).date}
-                                    <br/>
-                                    {eventCoverTimeStr(eventDetail.start_time!, eventDetail.timezone!, lang).time}
-                                </div>
-                                <div
-                                    className="text-lg absolute font-semibold left-[76px] top-[240px]">{eventDetail.place?.name}</div>
-                            </div>
+                            <DefaultEventCover title={eventDetail.title || lang['Event Name']}
+                                startTime={eventDetail.start_time!} timezone={eventDetail.timezone!}
+                                location={eventDetail.place?.name} scale={0.44} lang={lang}/>
                         </div>
                     }
                     <div className="text-[20px] font-semibold leading-[28px] mt-[33px] mb-[22px]">

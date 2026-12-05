@@ -1,6 +1,5 @@
 'use client'
 
-import {useEffect, useState} from 'react'
 import Link from 'next/link'
 import {Dictionary} from '@/lang'
 import {GroupDetail, Hackathon, getHackathons} from '@sola/sdk'
@@ -10,6 +9,7 @@ import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {Badge} from '@/components/shadcn/Badge'
 import Img from '@/components/Img'
 import dynamic from 'next/dynamic'
+import usePagedList from './usePagedList'
 
 const DynamicLocalTime = dynamic(() => import('@/components/client/LocalTime'), {ssr: false})
 
@@ -24,28 +24,10 @@ export default function HackathonPanel({lang, group, canCreate}: {
     group: GroupDetail,
     canCreate: boolean
 }) {
-    const [items, setItems] = useState<Hackathon[]>([])
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(false)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        let cancelled = false
-        setLoading(true)
-        getHackathons({
-            params: {groupId: group.id, page, limit: PAGE_SIZE, authToken: getAuth()},
-            clientMode: CLIENT_MODE
-        }).then(res => {
-            if (cancelled) return
-            setItems(prev => page === 1 ? res.data : [...prev, ...res.data])
-            setHasMore(res.meta.page < res.meta.total_pages)
-        }).catch(() => {
-            if (!cancelled && page === 1) setItems([])
-        }).finally(() => {
-            if (!cancelled) setLoading(false)
-        })
-        return () => { cancelled = true }
-    }, [group.id, page])
+    const {items, page, setPage, hasMore, loading} = usePagedList<Hackathon>(page => getHackathons({
+        params: {groupId: group.id, page, limit: PAGE_SIZE, authToken: getAuth()},
+        clientMode: CLIENT_MODE
+    }), [group.id])
 
     return <div className="my-3">
         {canCreate &&

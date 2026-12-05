@@ -12,7 +12,6 @@ import LocationInput from "@/components/client/LocationInput"
 import {
   cfImage,
   checkTrackSuitable,
-  eventCoverTimeStr,
   getAuth,
   isEventTimeSuitable,
 } from "@/utils"
@@ -28,17 +27,17 @@ import RepeatForm, {
 } from "@/app/(normal)/event/[grouphandle]/create/RepeatForm"
 import TracksFilter from "@/components/client/TracksFilter"
 import TagsFilter from "@/components/client/TagsFilter"
-import { getEventBookingConflict, Event, EventDraftType, EventKind, EventFormField } from "@sola/sdk"
+import { getEventBookingConflict, Event, EventDraftType, EventKind } from "@sola/sdk"
 import FormFieldsEditor, { FormFieldDraft } from "@/components/client/FormFieldsEditor"
 import { CLIENT_MODE } from "@/app/config"
 import { scrollToErrMsg } from "@/components/client/Subscription/uilts"
 import dayjs from "@/libs/dayjs"
-import { isEdgeCityGroup, eventKinds } from "@/app/configForSpecifyGroup"
+import { eventKinds } from "@/app/configForSpecifyGroup"
 import useExternalEvent from "@/hooks/useExternalEvent"
 import useConfirmDialog from "@/hooks/useConfirmDialog"
 import { EditorRef } from "@/components/client/Editor/RichTextEditor"
-import RequirementTagsSelector from "@/components/client/RequirementTagsSelector"
 import DropdownMenu from "@/components/client/DropdownMenu"
+import DefaultEventCover from "@/app/(normal)/event/DefaultEventCover"
 
 const RichTextEditorDynamic = dynamic(
   () => import("@/components/client/Editor/RichTextEditor"),
@@ -122,10 +121,6 @@ export default function EventForm({
     const picUrl = await uploadImage()
     setDraft({ ...draft, image_url: picUrl })
   }
-
-  useEffect(() => {
-    // onConfirm?.(draft, repeatForm)
-  }, [draft, repeatForm])
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -226,20 +221,6 @@ export default function EventForm({
     onCancel?.(draft, repeatForm)
   }
 
-  const updateRequirementTags = (tag: string) => {
-    if (draft.requirement_tags?.includes(tag)) {
-      setDraft({
-        ...draft,
-        requirement_tags: draft.requirement_tags.filter((t) => t !== tag),
-      })
-    } else {
-      setDraft({
-        ...draft,
-        requirement_tags: [...(draft.requirement_tags || []), tag],
-      })
-    }
-  }
-
   const { getLumaEvent } = useExternalEvent()
 
   const handleImportLumaEvent = async () => {
@@ -299,22 +280,9 @@ export default function EventForm({
           <div className="sm:order-2 mt-4 sm:mt-0 mb-8">
             {!draft.image_url ? (
               <div className="mb-4 shrink-0 w-[324px] h-[324px] overflow-hidden mx-auto">
-                <div
-                  className="default-cover w-[452px] h-[452px]"
-                  style={{ transform: "scale(0.72)" }}
-                >
-                  <div className="webkit-box-clamp-2 font-semibold text-[27px] max-h-[80px] w-[312px] absolute left-[76px] top-[78px]">
-                    {draft.title || lang["Event Name"]}
-                  </div>
-                  <div className="text-lg absolute font-semibold left-[76px] top-[178px]">
-                    {eventCoverTimeStr(draft.start_time!, draft.timezone!, lang).date}
-                    <br />
-                    {eventCoverTimeStr(draft.start_time!, draft.timezone!, lang).time}
-                  </div>
-                  <div className="text-lg absolute font-semibold left-[76px] top-[240px]">
-                    {draft.location}
-                  </div>
-                </div>
+                <DefaultEventCover title={draft.title || lang["Event Name"]}
+                  startTime={draft.start_time!} timezone={draft.timezone!}
+                  location={draft.location} scale={0.72} lang={lang}/>
               </div>
             ) : (
               <img
@@ -792,80 +760,26 @@ export default function EventForm({
                       <div className="font-semibold mb-1 text-sm">
                         {lang["Display"]}
                       </div>
-                      <div
-                        onClick={() => {
-                          setDraft({ ...draft, visibility: "normal" })
-                        }}
-                        className={`flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                      >
-                        <div>
-                          <div className="text-xs font-semibold">
-                            {lang["Normal Event"]}
-                          </div>
-                          <div className="text-gray-500 text-xs font-normal">
-                            {
-                              lang[
-                              "Listed publicly. Who can register still follows the community's registration setting."
-                              ]
-                            }
-                          </div>
-                        </div>
-                        {draft.visibility !== "unlisted" && draft.visibility !== "open_registration" ? (
-                          <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        ) : (
-                          <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                        )}
-                      </div>
+                      <VisibilityOption
+                        title={lang["Normal Event"]}
+                        intro={lang["Listed publicly. Who can register still follows the community's registration setting."]}
+                        checked={draft.visibility !== "unlisted" && draft.visibility !== "open_registration"}
+                        onSelect={() => setDraft({ ...draft, visibility: "normal" })}
+                      />
                       {data.groupDetail.can_join_event !== "everyone" && (
-                        <div
-                          onClick={() => {
-                            setDraft({ ...draft, visibility: "open_registration" })
-                          }}
-                          className={`flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                        >
-                          <div>
-                            <div className="text-xs font-semibold">
-                              {lang["Open Registration"]}
-                            </div>
-                            <div className="text-gray-500 text-xs font-normal">
-                              {
-                                lang[
-                                "Anyone can register for this event, even though the community normally requires membership to register."
-                                ]
-                              }
-                            </div>
-                          </div>
-                          {draft.visibility === "open_registration" ? (
-                            <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                          ) : (
-                            <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                          )}
-                        </div>
+                        <VisibilityOption
+                          title={lang["Open Registration"]}
+                          intro={lang["Anyone can register for this event, even though the community normally requires membership to register."]}
+                          checked={draft.visibility === "open_registration"}
+                          onSelect={() => setDraft({ ...draft, visibility: "open_registration" })}
+                        />
                       )}
-                      <div
-                        onClick={() => {
-                          setDraft({ ...draft, visibility: "unlisted" })
-                        }}
-                        className={`flex-row-item-center justify-between border cursor-pointer p-2  rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                      >
-                        <div>
-                          <div className="text-xs font-semibold">
-                            {lang["Unlisted Event"]}
-                          </div>
-                          <div className="text-gray-500 text-xs font-normal">
-                            {
-                              lang[
-                              "Not shown in public listings. Only reachable by direct link, and visible to community members on the My Events page."
-                              ]
-                            }
-                          </div>
-                        </div>
-                        {draft.visibility === "unlisted" ? (
-                          <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        ) : (
-                          <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                        )}
-                      </div>
+                      <VisibilityOption
+                        title={lang["Unlisted Event"]}
+                        intro={lang["Not shown in public listings. Only reachable by direct link, and visible to community members on the My Events page."]}
+                        checked={draft.visibility === "unlisted"}
+                        onSelect={() => setDraft({ ...draft, visibility: "unlisted" })}
+                      />
                     </div>
 
                     <div className="mt-8">
@@ -992,17 +906,17 @@ export default function EventForm({
               </div>
             </div>
 
-            {draft.status !== "cancelled" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant={"secondary"}
-                  className="w-full"
-                  onClick={() => {
-                    window.history.go(-1)
-                  }}
-                >
-                  {lang["Back"]}
-                </Button>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                variant={"secondary"}
+                className="w-full"
+                onClick={() => {
+                  window.history.go(-1)
+                }}
+              >
+                {lang["Back"]}
+              </Button>
+              {draft.status !== "cancelled" ? (
                 <Button
                   variant={"special"}
                   className="w-full"
@@ -1010,18 +924,7 @@ export default function EventForm({
                 >
                   {!draft.id ? lang["Create Event"] : lang["Save"]}
                 </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant={"secondary"}
-                  className="w-full"
-                  onClick={() => {
-                    window.history.go(-1)
-                  }}
-                >
-                  {lang["Back"]}
-                </Button>
+              ) : (
                 <Button
                   variant={"secondary"}
                   disabled={true}
@@ -1029,11 +932,32 @@ export default function EventForm({
                 >
                   {lang["Event Canceled"]}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function VisibilityOption({ title, intro, checked, onSelect }: {
+  title: string, intro: string, checked: boolean, onSelect: () => void
+}) {
+  return (
+    <div
+      onClick={onSelect}
+      className="flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100"
+    >
+      <div>
+        <div className="text-xs font-semibold">{title}</div>
+        <div className="text-gray-500 text-xs font-normal">{intro}</div>
+      </div>
+      {checked ? (
+        <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
+      ) : (
+        <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
+      )}
     </div>
   )
 }

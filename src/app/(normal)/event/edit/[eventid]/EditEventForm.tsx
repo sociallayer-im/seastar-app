@@ -21,6 +21,24 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
     const {showConfirmDialog} = useConfirmDialog()
     const {toast} = useToast()
 
+    const failed = (title: string, e: unknown) => {
+        console.error(e)
+        toast({
+            title,
+            description: e instanceof Error ? e.message : 'Unknown error',
+            variant: 'destructive'
+        })
+    }
+
+    const afterSave = (eventId: string) => {
+        if (redirect) {
+            router.push(`/event/detail/${eventId}`)
+            router.refresh()
+        } else {
+            toast({description: 'Event updated successfully', variant: 'success'})
+        }
+    }
+
     const saveSingleEvent = async (eventDraft: EventDraftType, applicationForm: ApplicationFormDraft | null) => {
         const authToken = getAuth()
         const loading = showLoading()
@@ -49,24 +67,15 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                     clientMode: CLIENT_MODE
                 })
             }
-            if (redirect) {
-                redirect && (router.push(`/event/detail/${event.id}`), router.refresh())
-            } else {
-                toast({description: 'Event updated successfully', variant: 'success'})
-            }
+            afterSave(event.id)
         } catch (e: unknown) {
-            console.error(e)
-            toast({
-                title: 'Failed to update event',
-                description: e instanceof Error ? e.message : 'Unknown error',
-                variant: 'destructive'
-            })
+            failed('Failed to update event', e)
         } finally {
             closeModal(loading)
         }
     }
 
-    const saveRepeatEvent = async (eventDraft: EventDraftType, repeatForm: RepeatFormType, selector: 'all' | 'after') => {
+    const saveRepeatEvent = async (eventDraft: EventDraftType, selector: 'all' | 'after') => {
         const authToken = getAuth()
         const loading = showLoading()
 
@@ -87,19 +96,9 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                     endTimeDiff: endTimeSecondDiff,
                 }, clientMode: CLIENT_MODE
             })
-            if (redirect) {
-                router.push(`/event/detail/${eventDraft.id}`)
-                router.refresh()
-            } else {
-                toast({description: 'Event updated successfully', variant: 'success'})
-            }
+            afterSave(eventDraft.id!)
         } catch (e: unknown) {
-            console.error(e)
-            toast({
-                title: 'Failed to update event',
-                description: e instanceof Error ? e.message : 'Unknown error',
-                variant: 'destructive'
-            })
+            failed('Failed to update event', e)
         } finally {
             closeModal(loading)
         }
@@ -131,7 +130,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                                 toast({title: props.lang['Save these changes to this event only'], variant: 'destructive'})
                                 return
                             }
-                            saveRepeatEvent(eventDraft, repeatForm, selector)
+                            saveRepeatEvent(eventDraft, selector)
                             !!close && close()
                         }
                     }}/>
@@ -140,32 +139,25 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
     }
 
 
-    const cancelSingleEvent = async (eventDraft: EventDraftType) => {
+    // Confirm, run the cancellation, then go back to the group. `cancel`
+    // resolves true when the backend is still refunding (status cancelling).
+    const confirmCancel = (content: string, cancel: () => Promise<boolean>) => {
         showConfirmDialog({
             lang: props.lang,
             title: props.lang['Cancel Event'],
             type: 'danger',
-            content: 'Are you sure you want to cancel this event?',
+            content,
             onConfig: async () => {
-                const authToken = getAuth()
                 const loading = showLoading()
                 try {
-                    const result = await cancelEvent({
-                        params: {eventId: eventDraft.id!, authToken: authToken!},
-                        clientMode: CLIENT_MODE
-                    })
-                    toast({description: result?.status === 'cancelling' ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
+                    const cancelling = await cancel()
+                    toast({description: cancelling ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
                     setTimeout(() => {
                         router.push(`/event/${props.data.groupDetail.name}`)
                         router.refresh()
                     }, 2000)
                 } catch (e: unknown) {
-                    console.error(e)
-                    toast({
-                        title: 'Failed to cancel event',
-                        description: e instanceof Error ? e.message : 'Unknown error',
-                        variant: 'destructive'
-                    })
+                    failed('Failed to cancel event', e)
                 } finally {
                     closeModal(loading)
                 }
@@ -173,42 +165,26 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
         })
     }
 
-    const cancelRepeatEvent = async (eventDraft: EventDraftType, selector: 'all' | 'after') => {
-        showConfirmDialog({
-            lang: props.lang,
-            title: props.lang['Cancel Event'],
-            type: 'danger',
-            content: props.lang['Are you sure you want to cancel these events?'],
-            onConfig: async () => {
-                const authToken = getAuth()
-                const loading = showLoading()
-                try {
-                    const result = await cancelRecurringEvent({
-                        params: {
-                            recurringId: eventDraft.recurring_id!,
-                            afterEventId: selector === 'after' ? eventDraft.id! : undefined,
-                            authToken: authToken!
-                        }, clientMode: CLIENT_MODE
-                    })
-
-                    toast({description: result.cancelling ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
-                    setTimeout(() => {
-                        router.push(`/event/${props.data.groupDetail.name}`)
-                        router.refresh()
-                    }, 2000)
-                } catch (e: unknown) {
-                    console.error(e)
-                    toast({
-                        title: 'Failed to cancel event',
-                        description: e instanceof Error ? e.message : 'Unknown error',
-                        variant: 'destructive'
-                    })
-                } finally {
-                    closeModal(loading)
-                }
-            }
+    const cancelSingleEvent = (eventDraft: EventDraftType) =>
+        confirmCancel('Are you sure you want to cancel this event?', async () => {
+            const result = await cancelEvent({
+                params: {eventId: eventDraft.id!, authToken: getAuth()!},
+                clientMode: CLIENT_MODE
+            })
+            return result?.status === 'cancelling'
         })
-    }
+
+    const cancelRepeatEvent = (eventDraft: EventDraftType, selector: 'all' | 'after') =>
+        confirmCancel(props.lang['Are you sure you want to cancel these events?'], async () => {
+            const result = await cancelRecurringEvent({
+                params: {
+                    recurringId: eventDraft.recurring_id!,
+                    afterEventId: selector === 'after' ? eventDraft.id! : undefined,
+                    authToken: getAuth()!
+                }, clientMode: CLIENT_MODE
+            })
+            return !!result.cancelling
+        })
 
     const handleCancel = async (eventDraft: EventDraftType, repeatForm: RepeatFormType) => {
         if (!repeatForm.interval) {
@@ -250,32 +226,20 @@ function DialogRecurringSelectorType({lang, onConfirm, close}: {
             <i className="uil-times-circle text-xl text-gray-500 cursor-pointer" onClick={close}/>
         </div>
         <div>
-            <div className="cursor-pointer flex-row-item-center w-full"
-                 onClick={() => setSelector('single')}>
-                {selector === 'single'
-                    ? <i className="uil-check-circle text-green-400 text-2xl mr-1"/>
-                    : <i className="uil-circle text-gray-500 text-2xl mr-1"/>
-                }
-                <div className='font-normal'>{lang['Only this event']}</div>
-            </div>
-
-            <div className="cursor-pointer flex-row-item-center w-full"
-                 onClick={() => setSelector('after')}>
-                {selector === 'after'
-                    ? <i className="uil-check-circle text-green-400 text-2xl mr-1"/>
-                    : <i className="uil-circle text-gray-500 text-2xl mr-1"/>
-                }
-                <div className='font-normal'>{lang['This event and following events']}</div>
-            </div>
-
-            <div className="cursor-pointer flex-row-item-center w-full"
-                 onClick={() => setSelector('all')}>
-                {selector === 'all'
-                    ? <i className="uil-check-circle text-green-400 text-2xl mr-1"/>
-                    : <i className="uil-circle text-gray-500 text-2xl mr-1"/>
-                }
-                <div className='font-normal'>{lang['All recurring events']}</div>
-            </div>
+            {([
+                ['single', lang['Only this event']],
+                ['after', lang['This event and following events']],
+                ['all', lang['All recurring events']]
+            ] as const).map(([value, label]) =>
+                <div key={value} className="cursor-pointer flex-row-item-center w-full"
+                     onClick={() => setSelector(value)}>
+                    {selector === value
+                        ? <i className="uil-check-circle text-green-400 text-2xl mr-1"/>
+                        : <i className="uil-circle text-gray-500 text-2xl mr-1"/>
+                    }
+                    <div className='font-normal'>{label}</div>
+                </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3 mt-3">
                 <Button variant={'secondary'} onClick={close}>{lang['Cancel']}</Button>

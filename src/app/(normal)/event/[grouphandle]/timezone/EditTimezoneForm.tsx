@@ -1,42 +1,18 @@
 'use client'
 
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {Dictionary} from '@/lang'
 import TimezoneForm from '@/app/(normal)/event/[grouphandle]/timezone/TimezoneForm'
 import {Button} from '@/components/shadcn/Button'
 import {useState} from 'react'
-import useModal from '@/components/client/Modal/useModal'
-import {useToast} from '@/components/shadcn/Toast/use-toast'
-import {getAuth} from '@/utils'
-import {CLIENT_MODE} from '@/app/config'
 
 export default function EditTimezoneForm({groupDetail, lang}: { groupDetail: GroupDetail, lang: Dictionary }) {
     const [draft, setDraft] = useState(groupDetail)
-
-    const {showLoading, closeModal} = useModal()
-    const {toast} = useToast()
+    const saveGroup = useSaveGroup(lang)
 
     const handleSave = async () => {
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: draft,
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup(draft)
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">

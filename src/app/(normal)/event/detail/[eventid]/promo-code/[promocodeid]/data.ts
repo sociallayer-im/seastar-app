@@ -13,6 +13,7 @@ export interface PromoCodeDetailPageProps {
 
 export default async function PromoCodeDetailData(props: PromoCodeDetailPageProps) {
     const promocodeid = props.params.promocodeid
+    const authToken = (await getServerSideAuth())!
 
     const currProfile = await getCurrProfile()
 
@@ -23,7 +24,7 @@ export default async function PromoCodeDetailData(props: PromoCodeDetailPageProp
     const couponDetail = await getCouponById({
         params: {
             couponId: promocodeid,
-            authToken: (await getServerSideAuth())!,
+            authToken,
         },
         clientMode: CLIENT_MODE
     })
@@ -35,7 +36,7 @@ export default async function PromoCodeDetailData(props: PromoCodeDetailPageProp
     const {code} = await getCouponCodeById({
         params: {
             couponId: couponDetail.id!,
-            authToken: (await getServerSideAuth())!
+            authToken
         },
         clientMode: CLIENT_MODE
     })
@@ -45,7 +46,7 @@ export default async function PromoCodeDetailData(props: PromoCodeDetailPageProp
     }
 
     const records = await getCouponUsageRecord({
-        params: {couponId: promocodeid, authToken: (await getServerSideAuth())!},
+        params: {couponId: promocodeid, authToken},
         clientMode: CLIENT_MODE
     })
 

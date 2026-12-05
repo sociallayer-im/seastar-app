@@ -1,6 +1,7 @@
 'use client'
 
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {useState} from 'react'
 import {Input} from '@/components/shadcn/Input'
 import DatePicker from '@/components/client/DatePicker'
@@ -8,15 +9,11 @@ import Dayjs from '@/libs/dayjs'
 import {Button} from '@/components/shadcn/Button'
 import {Dictionary} from '@/lang'
 import useUploadImage from '@/hooks/useUploadImage'
-import {useToast} from '@/components/shadcn/Toast/use-toast'
-import useModal from '@/components/client/Modal/useModal'
-import {cfImage, getAuth} from '@/utils'
-import {CLIENT_MODE} from '@/app/config'
+import {cfImage} from '@/utils'
 
 export default function PopupCityForm({groupDetail, lang}: { groupDetail: GroupDetail, lang: Dictionary }) {
     const {uploadImage} = useUploadImage()
-    const {toast} = useToast()
-    const {showLoading, closeModal} = useModal()
+    const saveGroup = useSaveGroup(lang)
 
     const [draft, setDraft] = useState(groupDetail)
     const [durationErr, setDurationErr] = useState('')
@@ -28,32 +25,13 @@ export default function PopupCityForm({groupDetail, lang}: { groupDetail: GroupD
         }
         setDurationErr('')
 
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: {
-                        id: draft.id,
-                        featured_image_url: draft.featured_image_url,
-                        location: draft.location,
-                        start_date: draft.start_date,
-                        end_date: draft.end_date
-                    },
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup({
+            id: draft.id,
+            featured_image_url: draft.featured_image_url,
+            location: draft.location,
+            start_date: draft.start_date,
+            end_date: draft.end_date
+        })
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">

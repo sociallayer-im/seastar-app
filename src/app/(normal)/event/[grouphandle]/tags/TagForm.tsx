@@ -1,17 +1,16 @@
 'use client'
 
 import {Dictionary} from '@/lang'
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {useState} from 'react'
 import {Input} from '@/components/shadcn/Input'
 import {Button} from '@/components/shadcn/Button'
-import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
-import {getAuth} from '@/utils'
-import {CLIENT_MODE} from '@/app/config'
 
 export default function TagForm({groupDetail, lang}: { groupDetail: GroupDetail, lang: Dictionary }) {
     const [draft, setDraft] = useState(groupDetail.event_tag_list?.length? groupDetail.event_tag_list : [""])
+    const saveGroup = useSaveGroup(lang)
 
     const addTag = () => {
         setDraft([...draft, ""])
@@ -21,7 +20,6 @@ export default function TagForm({groupDetail, lang}: { groupDetail: GroupDetail,
         setDraft(draft.filter((_, i) => i !== index))
     }
 
-    const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
 
     const handleSave = async () => {
@@ -35,29 +33,10 @@ export default function TagForm({groupDetail, lang}: { groupDetail: GroupDetail,
             return
         }
 
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: {
-                        ...groupDetail,
-                        event_tag_list: Array.from(checkDuplicate)
-                    },
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup({
+            ...groupDetail,
+            event_tag_list: Array.from(checkDuplicate)
+        })
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">

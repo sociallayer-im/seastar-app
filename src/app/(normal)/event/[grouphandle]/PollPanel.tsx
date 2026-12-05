@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import Link from 'next/link'
 import {Dictionary} from '@/lang'
 import {GroupDetail, Poll, getPolls} from '@sola/sdk'
@@ -10,6 +10,8 @@ import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {Badge} from '@/components/shadcn/Badge'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
+import usePagedList from './usePagedList'
+import FilterChip from './FilterChip'
 
 const DynamicLocalTime = dynamic(() => import('@/components/client/LocalTime'), {ssr: false})
 
@@ -25,38 +27,20 @@ export default function PollPanel({lang, group, canCreate}: {
     group: GroupDetail,
     canCreate: boolean
 }) {
-    const [polls, setPolls] = useState<Poll[]>([])
     const [status, setStatus] = useState<'open' | 'closed' | undefined>(undefined)
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(false)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        let cancelled = false
-        setLoading(true)
-        getPolls({
-            params: {groupId: group.id, status, page, limit: PAGE_SIZE, authToken: getAuth()},
-            clientMode: CLIENT_MODE
-        }).then(res => {
-            if (cancelled) return
-            setPolls(prev => page === 1 ? res.data : [...prev, ...res.data])
-            setHasMore(res.meta.page < res.meta.total_pages)
-        }).catch(() => {
-            if (!cancelled && page === 1) setPolls([])
-        }).finally(() => {
-            if (!cancelled) setLoading(false)
-        })
-        return () => { cancelled = true }
-    }, [group.id, status, page])
+    const {items: polls, page, setPage, hasMore, loading} = usePagedList<Poll>(page => getPolls({
+        params: {groupId: group.id, status, page, limit: PAGE_SIZE, authToken: getAuth()},
+        clientMode: CLIENT_MODE
+    }), [group.id, status])
 
     const filter = (next: 'open' | 'closed' | undefined) => { setPage(1); setStatus(next) }
 
     return <div className="my-3">
         <div className="flex-row-item-center justify-between gap-2 mb-3 flex-wrap">
             <div className="flex-row-item-center gap-2">
-                <Chip active={status === undefined} onClick={() => filter(undefined)}>{lang['All']}</Chip>
-                <Chip active={status === 'open'} onClick={() => filter('open')}>{lang['Open']}</Chip>
-                <Chip active={status === 'closed'} onClick={() => filter('closed')}>{lang['Closed']}</Chip>
+                <FilterChip active={status === undefined} onClick={() => filter(undefined)}>{lang['All']}</FilterChip>
+                <FilterChip active={status === 'open'} onClick={() => filter('open')}>{lang['Open']}</FilterChip>
+                <FilterChip active={status === 'closed'} onClick={() => filter('closed')}>{lang['Closed']}</FilterChip>
             </div>
             {canCreate &&
                 <Link href={`/event/${group.name}/poll/create`}
@@ -105,12 +89,4 @@ function CardPoll({poll, href, lang}: {poll: Poll, href: string, lang: Dictionar
             <span className="ml-auto">{poll.votes_count} {lang['Voters']}</span>
         </div>
     </Link>
-}
-
-function Chip({active, onClick, children}: {active: boolean, onClick: () => void, children: React.ReactNode}) {
-    return <button onClick={onClick}
-        className={`shrink-0 text-sm rounded-full px-3 py-1 border duration-200 ${
-            active ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:border-gray-400'}`}>
-        {children}
-    </button>
 }
