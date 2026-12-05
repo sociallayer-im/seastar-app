@@ -152,26 +152,6 @@ export const getMyPendingApprovalEvent = async ({params: {authToken, groupId}, c
     }
 }
 
-/**
- * The events a user has starred. Backed by GET /events?starred_id=, a single
- * query (Comment star rows joined against Event) — previously this resolved
- * the caller via /users/me, listed up to 30 star comments, then fetched each
- * referenced event individually (N+1, and silently dropped anything that
- * 404'd), all now folded into one filtered listing on the backend.
- */
-export const getStaredEvent = async ({params: {name, authToken}, clientMode}: SolaSdkFunctionParams<{
-    name: string,
-    authToken?: string
-}>) => {
-    try {
-        const events = await getEvents({params: {filters: {starred_id: name}, authToken}, clientMode})
-        return events.sort(sortEventsByTime)
-    } catch (e: unknown) {
-        console.error(e)
-        return []
-    }
-}
-
 /** Profile event tabs accept a user ID or username; each request must retain its user filter. */
 /** The event lists on a profile, keyed the way the profile's `list` param is. */
 export type ProfileEventList = 'attended' | 'created' | 'cohosting' | 'star'
@@ -254,13 +234,6 @@ export const getEventIcsUrl = ({params: {groupIdOrName}, clientMode}: SolaSdkFun
         outlookCalendarLink,
         systemCalendarLink
     }
-}
-
-/** A single event's .ics (importable into any calendar). */
-export const getSingleEventIcsUrl = ({params: {eventId}, clientMode}: SolaSdkFunctionParams<{
-    eventId: string
-}>) => {
-    return `${getSdkConfig(clientMode).api}/api/v1/events/${eventId}/calendar.ics`
 }
 
 export const sendEventFeedback = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -771,9 +744,6 @@ export const getEventBookingConflict = async ({
     return {event: data.event, conflict: data.conflict ?? !!data.event}
 }
 
-export const getOccupiedTimeEvent = async (options: SolaSdkFunctionParams<GetOccupiedTimeEventProps>) =>
-    (await getEventBookingConflict(options)).event
-
 // --- participant management ---
 
 export const checkInEventForParticipant = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -970,18 +940,4 @@ export const approveEvent = async ({params: {eventId, authToken}, clientMode}: S
     authToken: string
 }>) => {
     await request(`/events/${eventId}/approve`, {method: 'POST', authToken, clientMode})
-}
-
-/** The events the current user is attending (is_attending flag over their groups). */
-export const getProfileAttendedEvents = async ({params: {authToken}, clientMode}: SolaSdkFunctionParams<{
-    authToken: string
-}>) => {
-    const me = await request<{ id: string, name: string }>('/users/me', {authToken, clientMode, noCache: true})
-    const res = await request<Paginated<EventWithJoinStatus>>('/events', {
-        params: {attendee_id: me.id, limit: 100},
-        authToken,
-        clientMode,
-        noCache: true
-    })
-    return res.data
 }

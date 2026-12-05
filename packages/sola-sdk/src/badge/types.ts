@@ -42,9 +42,6 @@ export interface Badge {
     owner: Profile,
 }
 
-/** Kept as an alias — soon's BadgeBlueprint has a single shape. */
-export type BadgeDetail = Badge
-
 /** soon GroupInviteBlueprint. */
 export interface Invite {
     id: string,

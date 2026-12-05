@@ -40,18 +40,6 @@ export default function useSelectBadgeClass() {
     }
 }
 
-
-export interface DialogSelectedBadgeProps {
-    groupBadgeClasses: BadgeClass[]
-    profileBadgeClasses:BadgeClass[]
-    lang: Dictionary,
-    toProfileHandle?: string
-    onSelect?: (badgeClass: BadgeClass) => void
-    close?: () => void
-    returnPage?: string
-    group?: Group
-}
-
 export function DialogSelectedBadge({lang, close, toProfileHandle, group, ...props}: DialogSelectedBadgeProps) {
     const {openModal} = useModal()
 

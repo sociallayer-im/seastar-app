@@ -17,9 +17,6 @@ export const SOCIAL_PROFILE_FIELD_TAGS = [
     'games', 'climate', 'finance', 'social_impact', 'consumer', 'enterprise', 'art',
 ] as const
 
-export type SocialProfileRoleTag = typeof SOCIAL_PROFILE_ROLE_TAGS[number]
-export type SocialProfileFieldTag = typeof SOCIAL_PROFILE_FIELD_TAGS[number]
-
 /** Limits enforced by soon's SocialProfile model. */
 export const SOCIAL_PROFILE_LIMITS = {
     headline: 120,

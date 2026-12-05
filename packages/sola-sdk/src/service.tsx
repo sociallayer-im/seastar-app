@@ -1,24 +1,16 @@
 import {SolaSdkFunctionParams} from './types'
-import {getSdkConfig} from './client'
+import {getSdkConfig, ClientMode} from './client'
 import {request} from './request'
 import {Profile} from './profile'
 import {Group} from './group'
 import {BadgeClass} from './badge'
 import {EventWithJoinStatus} from './event'
 
-/**
- * Upload an image to Cloudflare Images via the backend.
- * Multipart, so this uses raw fetch instead of the JSON request helper.
- */
-export const uploadFile = async ({params, clientMode}: SolaSdkFunctionParams<{ file: Blob, authToken: string }>) => {
-    const formData = new FormData()
-    formData.append('file', params.file)
-
-    const response = await fetch(`${getSdkConfig(clientMode).api}/api/v1/upload/image`, {
+/** Multipart POST to an /upload endpoint — raw fetch, since request() only sends JSON. */
+const postUpload = async (path: string, formData: FormData, authToken: string, clientMode?: ClientMode) => {
+    const response = await fetch(`${getSdkConfig(clientMode).api}/api/v1${path}`, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${params.authToken}`
-        },
+        headers: {'Authorization': `Bearer ${authToken}`},
         body: formData
     })
 
@@ -26,8 +18,16 @@ export const uploadFile = async ({params, clientMode}: SolaSdkFunctionParams<{ f
         const data = await response.json().catch(() => ({}))
         throw new Error(data.error || 'Upload failed')
     }
+    return await response.json()
+}
 
-    const data = await response.json()
+/**
+ * Upload an image to Cloudflare Images via the backend.
+ */
+export const uploadFile = async ({params, clientMode}: SolaSdkFunctionParams<{ file: Blob, authToken: string }>) => {
+    const formData = new FormData()
+    formData.append('file', params.file)
+    const data = await postUpload('/upload/image', formData, params.authToken, clientMode)
     return data.url as string
 }
 
@@ -48,19 +48,7 @@ export const uploadDocument = async ({params, clientMode}: SolaSdkFunctionParams
     const formData = new FormData()
     formData.append('file', params.file, params.file.name)
 
-    const response = await fetch(`${getSdkConfig(clientMode).api}/api/v1/upload/file`, {
-        method: 'POST',
-        headers: {'Authorization': `Bearer ${params.authToken}`},
-        body: formData
-    })
-
-    if (!response.ok) {
-        const data = await response.json().catch(() => ({}))
-        throw new Error(data.error || 'Upload failed')
-    }
-
-    const data = await response.json()
-    return data as {url: string, filename: string, size: number}
+    return await postUpload('/upload/file', formData, params.authToken, clientMode) as {url: string, filename: string, size: number}
 }
 
 /**

@@ -46,10 +46,6 @@ export function gfExp(n: number): number {
     return EXP[n % 255]
 }
 
-export function gfLog(a: number): number {
-    return LOG[a]
-}
-
 export function polyAdd(a: number[], b: number[]): number[] {
     const out = new Array<number>(Math.max(a.length, b.length)).fill(0)
     for (let i = 0; i < a.length; i++) out[i] = a[i]
@@ -104,8 +100,4 @@ export function trimPoly(a: number[]): number[] {
     let end = a.length
     while (end > 0 && a[end - 1] === 0) end--
     return end === a.length ? a : a.slice(0, end)
-}
-
-export function polyDegree(a: number[]): number {
-    return trimPoly(a).length - 1
 }

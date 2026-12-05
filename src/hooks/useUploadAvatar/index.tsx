@@ -7,7 +7,7 @@ const DialogCropper = dynamic(() => import("@/hooks/useUploadAvatar/DialogCroppe
 import {uploadFile} from "@sola/sdk"
 import {CLIENT_MODE} from '@/app/config'
 import {useToast} from "@/components/shadcn/Toast/use-toast"
-import Cookies from "js-cookie"
+import {getAuth} from "@/utils"
 import DialogPresetAvatar from '@/components/client/DialogPresetAvatar'
 import {Dictionary} from '@/lang'
 
@@ -28,7 +28,7 @@ export default function useUploadAvatar() {
                         onConfirm={async (blob) => {
                             const loadingId = showLoading()
                             try {
-                                const auth_token = Cookies.get(process.env.NEXT_PUBLIC_AUTH_FIELD!)
+                                const auth_token = getAuth()
                                 if (!auth_token) {
                                     throw new Error('Please login first')
                                 }

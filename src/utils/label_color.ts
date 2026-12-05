@@ -20,7 +20,7 @@ export const getLightColor = (color: string, level: number) => {
     return `rgb(${rgb![0]},${rgb![1]},${rgb![2]})`  // [159, 206, 255]
 }
 
-export function stringToColor(str: string) {
+function stringToColor(str: string) {
     // 使用一个简单的哈希函数将字符串转换为数值
     let hash = 0
     for (let i = 0; i < str.length; i++) {
@@ -35,21 +35,7 @@ export function stringToColor(str: string) {
     return color
 }
 
-
 export const getLabelColor = (label?: string, light?: number) => {
-    let res = ''
-    if (label) {
-        res = stringToColor(label)
-    } else {
-        res = '#e6934c'
-    }
-
-
-    if (light) {
-        // hex to rgb
-        res = getLightColor(res, light)
-        return res
-    } else {
-        return res
-    }
+    const res = label ? stringToColor(label) : '#e6934c'
+    return light ? getLightColor(res, light) : res
 }

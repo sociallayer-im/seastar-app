@@ -1,6 +1,5 @@
 import {SolaSdkFunctionParams} from '../types'
-import {request, Paginated, SolaApiError} from '../request'
-import {getSdkConfig} from '../client'
+import {request, requestText, Paginated} from '../request'
 import {
     Hackathon, HackathonDetail, HackathonDraft, HackathonStatus,
     HackathonProject, HackathonProjectDetail, HackathonProjectDraft, HackathonProjectStatus,
@@ -81,18 +80,6 @@ export const hackathonAction = async ({params, clientMode}: SolaSdkFunctionParam
     })
 }
 
-/** Replace the track list. Removing a track a project still uses is refused (422). */
-export const updateHackathonTracks = async ({params, clientMode}: SolaSdkFunctionParams<{
-    hackathonId: string,
-    tracks: NonNullable<HackathonDraft['tracks']>,
-    authToken: string,
-}>) => {
-    return await request<HackathonDetail>(`/hackathons/${params.hackathonId}/tracks`, {
-        method: 'PATCH', body: {tracks: params.tracks},
-        authToken: params.authToken, clientMode
-    })
-}
-
 /**
  * Snapshot the registration event's judges into a group Team, so a poll can
  * name them as eligible voters. Re-running diffs the roster. `skipped` lists
@@ -108,21 +95,12 @@ export const syncJudgesTeam = async ({params, clientMode}: SolaSdkFunctionParams
     )
 }
 
-/** Projects CSV as text. Not a plain link: the token travels in a header. */
+/** Projects CSV as text. */
 export const exportHackathonCsv = async ({params, clientMode}: SolaSdkFunctionParams<{
     hackathonId: string,
     authToken: string,
 }>) => {
-    const base = getSdkConfig(clientMode).api
-    const resp = await fetch(`${base}/api/v1/hackathons/${params.hackathonId}/export`, {
-        headers: {Authorization: `Bearer ${params.authToken}`},
-        cache: 'no-store'
-    })
-    if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        throw new SolaApiError((data as any).error || `Request failed (${resp.status})`, resp.status)
-    }
-    return await resp.text()
+    return await requestText(`/hackathons/${params.hackathonId}/export`, params.authToken, clientMode)
 }
 
 // ---- projects ----

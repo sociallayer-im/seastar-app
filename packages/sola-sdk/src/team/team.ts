@@ -1,6 +1,5 @@
 import {SolaSdkFunctionParams} from '../types'
 import {request, Paginated} from '../request'
-import {Profile} from '../profile/types'
 
 /**
  * Teams — named subsets of a group's members.
@@ -97,16 +96,6 @@ export const deleteTeam = async ({params, clientMode}: SolaSdkFunctionParams<{
     return await request(`/teams/${params.teamId}`, {
         method: 'DELETE', authToken: params.authToken, clientMode
     })
-}
-
-export const getTeamMembers = async ({params, clientMode}: SolaSdkFunctionParams<{
-    teamId: string,
-    authToken: string,
-}>) => {
-    const res = await request<Paginated<Profile>>(`/teams/${params.teamId}/members`, {
-        params: {limit: 200}, authToken: params.authToken, clientMode, noCache: true
-    })
-    return res.data
 }
 
 export const addTeamMember = async ({params, clientMode}: SolaSdkFunctionParams<{

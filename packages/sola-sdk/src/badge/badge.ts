@@ -64,17 +64,6 @@ export const getBadgeClassDetailByBadgeClassId = async ({params, clientMode}: So
 }
 
 /**
- * Badge classes a user can send — bare array endpoint.
- * @param name - username
- */
-export const getBadgeClassesByUser = async ({params, clientMode}: SolaSdkFunctionParams<{name: string}>) => {
-    return await request<BadgeClass[]>('/badge_classes/by_user', {
-        clientMode,
-        params: {handle: params.name}
-    })
-}
-
-/**
  * Badges owned by + badge classes created by a user, for the profile page.
  */
 export const getBadgeAndBadgeClassByOwnerName = async ({params, clientMode}: SolaSdkFunctionParams<{name: string}>) => {
@@ -187,42 +176,4 @@ export async function getSwapCode({params, clientMode}: SolaSdkFunctionParams<{a
         authToken: params.authToken
     })
     return data.token
-}
-
-/**
- * Transfer a badge you own to another user.
- * @param target - recipient's username. Unlike voucher sending, the backend
- * (BadgesController#transfer) resolves the target ONLY by User.find_by(name:) —
- * an eth address or email will not match and the request fails.
- */
-export async function transferBadge({params, clientMode}: SolaSdkFunctionParams<{authToken: string, badgeId: string, target: string}>) {
-    await request(`/badges/${params.badgeId}/transfer`, {
-        clientMode,
-        method: 'POST',
-        authToken: params.authToken,
-        body: {target: params.target}
-    })
-}
-
-/**
- * Burn a badge you own.
- */
-export async function burnBadge({params, clientMode}: SolaSdkFunctionParams<{authToken: string, badgeId: string}>) {
-    await request(`/badges/${params.badgeId}/burn`, {
-        clientMode,
-        method: 'POST',
-        authToken: params.authToken
-    })
-}
-
-/**
- * Change a badge's display mode (normal | hidden | pinned).
- */
-export async function updateBadgeDisplay({params, clientMode}: SolaSdkFunctionParams<{authToken: string, badgeId: string, display: string}>) {
-    return await request<Badge>(`/badges/${params.badgeId}`, {
-        clientMode,
-        method: 'PATCH',
-        authToken: params.authToken,
-        body: {display: params.display}
-    })
 }

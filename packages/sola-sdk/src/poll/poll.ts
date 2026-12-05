@@ -1,6 +1,5 @@
 import {SolaSdkFunctionParams} from '../types'
-import {request, Paginated, SolaApiError} from '../request'
-import {getSdkConfig} from '../client'
+import {request, requestText, Paginated} from '../request'
 import {Poll, PollDetail, PollDraft} from './types'
 
 /**
@@ -105,9 +104,8 @@ export const pollAction = async ({params, clientMode}: SolaSdkFunctionParams<{
 }
 
 /**
- * CSV export, returned as text for the caller to hand to the browser. Not
- * a plain link: the token travels in a header, so a bare <a href> would be
- * unauthenticated. `by=voter` is refused (403) by soon unless choices are
+ * CSV export, returned as text for the caller to hand to the browser.
+ * `by=voter` is refused (403) by soon unless choices are
  * visible — a silent aggregate would be read as a roster.
  */
 export const exportPollCsv = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -115,14 +113,5 @@ export const exportPollCsv = async ({params, clientMode}: SolaSdkFunctionParams<
     by: 'option' | 'voter',
     authToken: string,
 }>) => {
-    const base = getSdkConfig(clientMode).api
-    const resp = await fetch(`${base}/api/v1/polls/${params.pollId}/export?by=${params.by}`, {
-        headers: {Authorization: `Bearer ${params.authToken}`},
-        cache: 'no-store'
-    })
-    if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        throw new SolaApiError((data as any).error || `Request failed (${resp.status})`, resp.status)
-    }
-    return await resp.text()
+    return await requestText(`/polls/${params.pollId}/export?by=${params.by}`, params.authToken, clientMode)
 }

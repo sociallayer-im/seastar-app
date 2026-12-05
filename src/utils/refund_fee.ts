@@ -1,6 +1,7 @@
 import type {Dictionary} from '@/lang'
+import type {RefundFeeMode} from '@sola/sdk'
 
-export type RefundFeeMode = 'none' | 'organizer' | 'buyer'
+export type {RefundFeeMode}
 
 const RULE_KEY: Record<RefundFeeMode, keyof Dictionary> = {
     none: 'Refund fee rule none',

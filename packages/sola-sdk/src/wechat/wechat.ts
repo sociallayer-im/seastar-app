@@ -1,5 +1,6 @@
 import {SolaSdkFunctionParams} from '../types'
 import {request, Paginated} from '../request'
+import type {RefundFeeMode} from '../event/ticket'
 
 /**
  * WeChat Pay (backend: soon design/WECHAT_INTEGRATION.md §2).
@@ -93,7 +94,7 @@ export interface WithdrawalBalance {
     /** Service fees the group owes on refunded orders ('organizer' rule). */
     refund_fee_amount?: number
     /** The group's refund-fee rule. */
-    refund_fee_mode?: 'none' | 'organizer' | 'buyer'
+    refund_fee_mode?: RefundFeeMode
 }
 
 /** One group the caller manages, with its pooled WeChat balance. */
@@ -292,7 +293,7 @@ export interface RefundFeeGroup {
     id: string
     name: string
     nickname: string | null
-    wechat_refund_fee_mode: 'none' | 'organizer' | 'buyer'
+    wechat_refund_fee_mode: RefundFeeMode
     wechat_refund_fee_percent: number
 }
 
@@ -310,7 +311,7 @@ export const getRefundFeeGroups = async ({params, clientMode}: SolaSdkFunctionPa
 
 /** Sets who bears the service fee on a group's WeChat Pay refunds, from now on. Platform admins only. */
 export const updateRefundFeeMode = async ({params, clientMode}: SolaSdkFunctionParams<{
-    groupId: string, mode: 'none' | 'organizer' | 'buyer', authToken: string
+    groupId: string, mode: RefundFeeMode, authToken: string
 }>) => {
     return await request<RefundFeeGroup>(`/admin/refund_fees/${params.groupId}`, {
         method: 'PATCH',

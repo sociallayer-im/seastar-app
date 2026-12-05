@@ -1,28 +1,6 @@
-import {request, requestOrNull, Paginated} from '../request'
+import {request} from '../request'
 import {SolaSdkFunctionParams} from '../types'
 import {Place} from './types'
-
-/**
- * Typeahead search over place name/address.
- */
-export const searchPlace = async ({params: {query, authToken}, clientMode}: SolaSdkFunctionParams<{
-    query: string
-    authToken: string
-}>): Promise<Place[]> => {
-    return await request<Place[]>('/places/search', {
-        params: {query},
-        authToken,
-        clientMode,
-        noCache: true
-    })
-}
-
-export const getPlaceById = async ({params: {id, authToken}, clientMode}: SolaSdkFunctionParams<{
-    id: string
-    authToken: string
-}>): Promise<Place | null> => {
-    return await requestOrNull<Place>(`/places/${id}`, {authToken, clientMode, noCache: true})
-}
 
 /**
  * Find-or-create by name: POSTing an existing name returns the existing

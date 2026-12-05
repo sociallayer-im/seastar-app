@@ -102,6 +102,23 @@ export async function requestOrNull<T = any>(path: string, opts: RequestOptions 
     }
 }
 
+/**
+ * Authenticated GET returning the body as text (CSV exports). Not a plain
+ * link: the token travels in a header, so a bare <a href> would be
+ * unauthenticated.
+ */
+export async function requestText(path: string, authToken: string, clientMode?: ClientMode): Promise<string> {
+    const resp = await fetch(`${getSdkConfig(clientMode).api}/api/v1${path}`, {
+        headers: {Authorization: `Bearer ${authToken}`},
+        cache: 'no-store'
+    })
+    if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}))
+        throw new SolaApiError((data as any).error || `Request failed (${resp.status})`, resp.status)
+    }
+    return await resp.text()
+}
+
 /** soon's paginated envelope ({data, meta}) from render_collection. */
 export interface Paginated<T> {
     data: T[]

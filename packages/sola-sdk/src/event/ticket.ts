@@ -279,30 +279,6 @@ export const getPurchasedTicketItemsByProfileNameAndEventId = async ({params, cl
     }
 }
 
-/**
- * My orders for one event that are still awaiting payment.
- *
- * The page needs the ORDER, not just the fact that one exists: cancelling an
- * abandoned attempt takes its id, and `participants.payment_status` — which is
- * all the participant record carries — is a summary with no id in it.
- */
-export const getPendingTicketItemsByProfileNameAndEventId = async ({params, clientMode}: SolaSdkFunctionParams<{
-    profileName: string,
-    eventId: string,
-    authToken: string
-}>) => {
-    try {
-        return await request<TicketItem[]>('/tickets/list', {
-            params: {profile_handle: params.profileName, event_id: params.eventId, status: 'pending'},
-            authToken: params.authToken,
-            clientMode,
-            noCache: true
-        })
-    } catch {
-        return [] as TicketItem[]
-    }
-}
-
 // --- coupons ---
 
 export const getCouponByEventId = async ({params, clientMode}: SolaSdkFunctionParams<{
@@ -451,20 +427,6 @@ export const addGroupTicketItem = async ({params, clientMode}: SolaSdkFunctionPa
         authToken: params.authToken,
         clientMode
     })
-}
-
-export const listGroupTicketTypes = async ({params, clientMode}: SolaSdkFunctionParams<{
-    groupId: string // group nickname or TSID
-}>) => {
-    try {
-        return await request<Ticket[]>('/tickets/list_group_ticket_types', {
-            params: {group_id: params.groupId},
-            clientMode,
-            noCache: true
-        })
-    } catch {
-        return [] as Ticket[]
-    }
 }
 
 // (Stripe checkout/refund/key-management functions live in ../stripe — the

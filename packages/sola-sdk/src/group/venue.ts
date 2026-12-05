@@ -103,25 +103,3 @@ export const setVenueAvailability = async function ({params, clientMode}: SolaSd
         }
     })
 }
-
-/**
- * First event clashing with the given window (event editor pre-submit check)
- */
-export const getVenueConflict = async function ({params, clientMode}: SolaSdkFunctionParams<{
-    venueId: string,
-    startTime: string,
-    endTime: string,
-    excludeEventId?: string,
-    authToken: string
-}>) {
-    const data = await request<{event: any | null}>(`/venues/${params.venueId}/conflict`, {
-        clientMode,
-        authToken: params.authToken,
-        params: {
-            start_time: params.startTime,
-            end_time: params.endTime,
-            exclude_event_id: params.excludeEventId
-        }
-    })
-    return data.event
-}

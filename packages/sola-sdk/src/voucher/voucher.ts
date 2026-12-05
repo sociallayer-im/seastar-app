@@ -122,14 +122,3 @@ export const rejectVoucher = async ({params, clientMode}: SolaSdkFunctionParams<
         authToken: params.authToken
     })
 }
-
-/**
- * Revoke a voucher you sent (zeroes its remaining counter).
- */
-export const revokeVoucher = async ({params, clientMode}: SolaSdkFunctionParams<{voucherId: string, authToken: string}>) => {
-    return await request<Voucher>(`/vouchers/${params.voucherId}/revoke`, {
-        clientMode,
-        method: 'POST',
-        authToken: params.authToken
-    })
-}

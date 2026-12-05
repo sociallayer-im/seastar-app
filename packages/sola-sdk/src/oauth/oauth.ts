@@ -77,14 +77,6 @@ export const getMyOauthApplications = async ({params, clientMode}: SolaSdkFuncti
     })
 }
 
-export const getOauthApplication = async ({params, clientMode}: SolaSdkFunctionParams<{
-    id: string, authToken: string
-}>) => {
-    return await request<OauthApplication>(`/oauth/applications/${params.id}`, {
-        clientMode, authToken: params.authToken, noCache: true
-    })
-}
-
 /**
  * The returned client_secret is readable exactly here and in rotateOauthSecret.
  * Show it once; there is no endpoint that can return it again.
