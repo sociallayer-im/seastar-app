@@ -8,6 +8,9 @@ export interface Group {
     image_url: string | null
     logo_url: string | null
     created_at?: string
+    /** Who bears the service fee on a WeChat Pay refund. Set by platform admins only. */
+    wechat_refund_fee_mode?: 'none' | 'organizer' | 'buyer'
+    wechat_refund_fee_percent?: number
 }
 
 /**

@@ -121,6 +121,10 @@ export const cancelUnpaidItem = async ({params, clientMode}: SolaSdkFunctionPara
 /** One refund against an order (RefundBlueprint). Settles asynchronously, so
  *  `pending` is a normal steady state, not a transient one. */
 export interface TicketItemRefund {
+    /** Service fee kept on this refund (0 when none). */
+    fee_amount?: number
+    /** 'buyer': withheld from what the buyer was sent, on top of `amount`. */
+    fee_bearer?: 'organizer' | 'buyer' | null
     id: string
     amount: number
     currency: string
@@ -169,7 +173,20 @@ export interface TicketItemOrder extends TicketItem {
     ticket?: {id: string, title: string | null, ticket_type: string | null} | null
     /** Oldest first. Absent for a non-manager caller. */
     refunds?: TicketItemRefund[]
+    /**
+     * The terms a refund of this order would be made on right now (soon
+     * Ticketing::RefundTerms): 'none' keeps no fee, 'organizer' refunds the
+     * buyer in full and leaves the fee owed by the group, 'buyer' refunds
+     * the buyer less the fee. Absent on a backend without the rule.
+     */
+    refund_fee_mode?: RefundFeeMode
+    refund_fee_percent?: number
 }
+
+export type RefundFeeMode = 'none' | 'organizer' | 'buyer'
+
+/** The service fee a refund of `amount` (minor units) keeps — soon's rounding. */
+export const refundFeeOn = (amount: number, percent = 4) => amount - Math.floor(amount * (100 - percent) / 100)
 
 /**
  * Every order on an event — managers only; the backend 403s otherwise.

@@ -6,6 +6,7 @@ import {Input} from '@/components/shadcn/Input'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {useEffect, useState} from 'react'
 import {formatOrderAmount, getAuth} from '@/utils'
+import {refundFeeRuleText} from '@/utils/refund_fee'
 import {CLIENT_MODE} from '@/app/config'
 import {
     Withdrawal,
@@ -200,6 +201,10 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                         <BreakdownRow
                             label={lang['Withdrawal fee'].replace('{pct}', String(selectedGroup.fee_percent ?? ''))}
                             value={`− ${money(selectedGroup.fee_amount)}`}/>
+                        {!!selectedGroup.refund_fee_amount &&
+                            <BreakdownRow label={lang['Withdrawal refund fees']} value={`− ${money(selectedGroup.refund_fee_amount)}`}/>}
+                        {!!selectedGroup.held_amount &&
+                            <BreakdownRow label={lang['Withdrawal held']} value={`− ${money(selectedGroup.held_amount)}`}/>}
                         {!!selectedGroup.total_withdrawn &&
                             <BreakdownRow label={lang['Cumulative withdrawn']} value={`− ${money(selectedGroup.total_withdrawn)}`}/>}
                         {!!pendingAmount &&
@@ -216,6 +221,20 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                         {lang['Cumulative withdrawn']}: {money(selectedGroup.total_withdrawn)}
                     </div>
                 }
+
+                {hasBreakdown && <>
+                    {/* The two rules that decide this number and are not
+                        visible in it: when revenue unlocks, and what a refund
+                        costs. An organizer should not find either out from a
+                        balance that is lower than they expected. */}
+                    <div className="text-xs text-gray-500 mt-3">
+                        {lang['Withdrawal held note'].replace('{days}', String(selectedGroup.hold_days_without_event ?? 7))}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                        {refundFeeRuleText(lang, selectedGroup.refund_fee_mode, selectedGroup.fee_percent)}{' '}
+                        {lang['Refund fee rule set by platform']}
+                    </div>
+                </>}
 
                 {/* This balance is shared: any manager of this group sees and can
                     draw against the same pool, not a personal cut of it. */}

@@ -253,9 +253,13 @@ export interface TicketItem {
         status: 'available' | 'pending' | 'deadline_passed' | 'unavailable'
         deadline: string
         timezone: string
+        /** What the buyer will actually be sent. */
         amount: number
         currency: string
         payment_provider: string | null
+        /** Service fee withheld from the buyer under the group's rule (0 otherwise). */
+        fee_amount?: number
+        fee_percent?: number
     } | null
     id: string,
     status: string | null,

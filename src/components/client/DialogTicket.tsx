@@ -906,6 +906,15 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                         {lang['Open in WeChat to pay']}
                     </div>
                 }
+
+                {/* The group's rule puts the service fee on the buyer when a
+                    ticket is refunded. They are told before they pay — it is
+                    a condition of the sale, not a surprise at refund time. */}
+                {selectedPaymentType.chain === 'wechat' && eventDetail.group?.wechat_refund_fee_mode === 'buyer' &&
+                    <div className="mt-3 text-xs text-gray-500">
+                        {lang['Refund fee buyer notice'].replace('{pct}', String(eventDetail.group.wechat_refund_fee_percent ?? 4))}
+                    </div>
+                }
             </div>
         }
 

@@ -5,6 +5,7 @@ import {useEffect, useState} from 'react'
 import {Dictionary} from '@/lang'
 import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
 import {formatOrderAmount, getAuth} from '@/utils'
+import {refundFeeRuleText} from '@/utils/refund_fee'
 import {WithdrawalGroup, getWithdrawalGroups} from '@sola/sdk'
 import StripeKeysManager from '../StripeKeysManager'
 
@@ -73,7 +74,8 @@ function WechatSection({lang, handle}: { lang: Dictionary, handle: string }) {
 
     return <Section icon="/images/payment_icon/wechat_pay.svg" iconClass="rounded-sm"
                     title={lang['WeChat Pay']} summary={lang['WeChat Pay rail summary']}>
-        <div className="text-xs text-gray-500 mb-3">{lang['WeChat Pay organizer note']}</div>
+        <div className="text-xs text-gray-500 mb-1">{lang['WeChat Pay organizer note']}</div>
+        <div className="text-xs text-gray-500 mb-3">{lang['WeChat Pay hold note']}</div>
 
         {failed && <div className="text-xs text-red-500">{lang['Failed to load']}</div>}
         {groups?.length === 0 &&
@@ -83,6 +85,13 @@ function WechatSection({lang, handle}: { lang: Dictionary, handle: string }) {
             <div key={g.id} className="flex items-center justify-between gap-3 border-t border-gray-100 py-2 text-sm">
                 <div className="min-w-0">
                     <div className="truncate">{g.name}</div>
+                    {!!g.held_amount &&
+                        <div className="text-xs text-gray-500">
+                            {lang['Withdrawal held']}: {formatOrderAmount(g.held_amount, g.currency)}
+                        </div>}
+                    {/* Per group: the platform sets this rule group by group. */}
+                    {g.refund_fee_mode !== undefined &&
+                        <div className="text-xs text-gray-500">{refundFeeRuleText(lang, g.refund_fee_mode, g.fee_percent)}</div>}
                     {!!g.pending_amount &&
                         <div className="text-xs text-blue-700">
                             {lang['Awaiting settlement']}: {formatOrderAmount(g.pending_amount, g.currency)}

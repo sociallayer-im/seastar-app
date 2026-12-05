@@ -30,7 +30,8 @@ import {
 } from '@sola/sdk'
 import {cfImage, getAuth} from '@/utils'
 import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, PAYMENTS_ENABLED, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
-import {StripeSetting, getStripeSettings, getEventStripeSettings} from '@sola/sdk'
+import {StripeSetting, WithdrawalGroup, getStripeSettings, getEventStripeSettings, getWithdrawalGroups} from '@sola/sdk'
+import {refundFeeRuleText} from '@/utils/refund_fee'
 
 export interface TicketFormProps {
     state: { event: EventDraftType, setEvent: (event: EventDraftType) => void }
@@ -179,6 +180,7 @@ export default function TicketForm({
                     key={index}
                     index={index + 1}
                     eventId={event.id}
+                    groupId={event.group_id}
                     isGroupTicketEvent={!!event.is_group_ticket_event}
                     ticket={t}
                     tracks={tracks}
@@ -205,6 +207,7 @@ export interface TicketItemProps {
     lang: Dictionary
     timezone: string
     eventId?: string
+    groupId?: string | null
     ticket: TicketDraft
     onChange: (ticket: TicketDraft) => void,
     onRemove: () => void,
@@ -228,6 +231,7 @@ function TicketItem({
                         eventRoles,
                         timezone,
                         eventId,
+                        groupId,
                         isGroupTicketEvent
                     }: TicketItemProps) {
     const {selectBadgeClass} = useSelectBadgeClass()
@@ -421,6 +425,7 @@ function TicketItem({
                     errors={errors?.payment_methods}
                     lang={lang}
                     eventId={eventId}
+                    groupId={groupId}
                     paymentMethods={ticket.payment_methods || []}
                     onChange={(paymentMethods) => setTicketDraft({...ticketDraft, payment_methods: paymentMethods})}
                 />
@@ -703,6 +708,7 @@ export interface PaymentMethodForm {
     paymentMethods: PaymentMethod[]
     lang: Dictionary
     eventId?: string
+    groupId?: string | null
     onChange: (paymentMethods: PaymentMethod[]) => void
     checker?: { check: undefined | null | (() => boolean) }
     errors?: { price?: string, receiver_address?: string }[]
@@ -739,6 +745,20 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
         if (!STRIPE_ENABLED) return
         loadStripeSettings().catch(console.error).finally(() => setStripeLoaded(true))
     }, [props.eventId])
+
+    // The group's WeChat refund-fee rule, to show beside the WeChat price. It
+    // comes with the balances a manager may read — and only a manager can add
+    // WeChat Pay to a ticket, so that is exactly who needs it here. Anyone
+    // else (or an older backend) gets the general wording.
+    const [wechatGroup, setWechatGroup] = useState<WithdrawalGroup | null>(null)
+    useEffect(() => {
+        if (!WECHAT_PAY_ENABLED || !props.groupId) return
+        const authToken = getAuth()
+        if (!authToken) return
+        getWithdrawalGroups({params: {authToken}, clientMode: CLIENT_MODE})
+            .then(groups => setWechatGroup(groups.find(g => String(g.id) === String(props.groupId)) || null))
+            .catch(console.error)
+    }, [props.groupId])
 
     // Backfill the single-key preselection once the keys actually arrive:
     // picking it only at click time left the method keyless whenever the
@@ -1008,6 +1028,16 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                             }
                             <div className="text-xs text-gray-500 mt-2">{lang['WeChat Pay intro']}</div>
                             <div className="text-xs text-gray-500 mt-1">{lang['WeChat Pay organizer note']}</div>
+                            {/* What this price will cost the organizer later:
+                                when the money can be taken out, and what a
+                                refund of it keeps. Said here, where the price
+                                is being set, not first on the withdrawals page. */}
+                            <div className="text-xs text-amber-800 bg-amber-50 rounded-sm p-2 mt-2">
+                                <div>{lang['WeChat Pay hold note']}</div>
+                                <div className="mt-1">
+                                    {refundFeeRuleText(lang, wechatGroup?.refund_fee_mode, wechatGroup?.fee_percent)}
+                                </div>
+                            </div>
                         </div>
                     }
 

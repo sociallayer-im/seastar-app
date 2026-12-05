@@ -1,7 +1,7 @@
 'use client'
 
 import {useState} from 'react'
-import {refundTicketItem, TicketItemOrder} from '@sola/sdk'
+import {refundFeeOn, refundTicketItem, SolaApiError, TicketItemOrder} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
@@ -30,7 +30,9 @@ export default function DialogRefund({order, lang, close, onDone}: {
     const total = order.amount || 0
     const committed = (order.refunds || [])
         .filter(r => r.status === 'pending' || r.status === 'succeeded')
-        .reduce((sum, r) => sum + (r.amount || 0), 0)
+        // What a refund uses up of the order is what the buyer was sent plus
+        // any service fee withheld from them — not the payout alone.
+        .reduce((sum, r) => sum + (r.amount || 0) + (r.fee_bearer === 'buyer' ? (r.fee_amount || 0) : 0), 0)
     const remaining = Math.max(0, total - committed)
 
     // Minor units in the payload, major units in the box — the organizer types
@@ -44,6 +46,13 @@ export default function DialogRefund({order, lang, close, onDone}: {
     const amount = toMinor(amountInput)
     const valid = !isNaN(amount) && amount > 0 && amount <= remaining
     const isFull = valid && amount === remaining
+
+    // The group's refund-fee rule, as it applies to this order right now.
+    // Shown before the click: under it the buyer may receive less than the
+    // amount typed, or the group may still owe the fee on money it gave back.
+    const feeMode = order.refund_fee_mode || 'none'
+    const fee = valid && feeMode !== 'none' ? refundFeeOn(amount, order.refund_fee_percent) : 0
+    const payout = feeMode === 'buyer' ? amount - fee : amount
 
     const submit = async () => {
         if (!valid) {
@@ -68,7 +77,9 @@ export default function DialogRefund({order, lang, close, onDone}: {
             onDone()
             close()
         } catch (e: unknown) {
-            setError(e instanceof Error ? e.message : 'Refund failed')
+            setError(e instanceof SolaApiError && e.code === 'INSUFFICIENT_GROUP_BALANCE'
+                ? lang['Refund insufficient balance']
+                : e instanceof Error ? e.message : 'Refund failed')
             setBusy(false)
         }
     }
@@ -93,6 +104,19 @@ export default function DialogRefund({order, lang, close, onDone}: {
                onWheel={e => e.currentTarget.blur()}
                onChange={e => setAmountInput(e.target.value)}
                className="w-full"/>
+
+        {valid && fee > 0 &&
+            <div className="text-xs bg-amber-50 text-amber-800 rounded-sm p-2 mt-2">
+                <div className="flex justify-between font-semibold">
+                    <span>{lang['Refund buyer receives']}</span>
+                    <span>{formatOrderAmount(payout, order.currency)}</span>
+                </div>
+                <div className="mt-0.5">
+                    {lang[feeMode === 'buyer' ? 'Refund fee kept buyer' : 'Refund fee kept organizer']
+                        .replace('{fee}', formatOrderAmount(fee, order.currency))}
+                </div>
+            </div>
+        }
 
         <div className="text-sm mt-3 mb-1">{lang['Refund reason (optional)']}</div>
         <Input type="text"

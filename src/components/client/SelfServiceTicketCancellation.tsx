@@ -28,6 +28,11 @@ export default function SelfServiceTicketCancellation({order, title, lang}: {
     const refund = paid && (cancellation.payment_provider === 'stripe' || cancellation.payment_provider === 'wechat')
         ? `${formatOrderAmount(cancellation.amount, cancellation.currency)} · ${cancellation.payment_provider === 'wechat' ? 'WeChat Pay' : 'Stripe'}`
         : null
+    // Under the group's rule the buyer may get back less than they paid: say
+    // how much is withheld before they confirm, not on their bank statement.
+    const feeNote = refund && cancellation.fee_amount
+        ? lang['Refund fee deducted'].replace('{fee}', formatOrderAmount(cancellation.fee_amount, cancellation.currency))
+        : null
 
     const submit = async () => {
         if (submitting) return
@@ -52,13 +57,13 @@ export default function SelfServiceTicketCancellation({order, title, lang}: {
 
     return <div className="mb-3 rounded-lg border p-3 text-sm">
         <div className="font-semibold">{title}</div>
-        {refund && <div>{refund}</div>}
+        {refund && <div>{refund}{feeNote && <span className="text-amber-700"> ({feeNote})</span>}</div>}
         <div>{lang['Self-service cancellation deadline']} {deadline} ({cancellation.timezone})</div>
         {cancellation.status === 'available' ?
             <Button className="mt-2" type="button" variant="secondary" disabled={submitting}
                 onClick={() => showConfirmDialog({
                     lang, type: 'danger', title: label,
-                    content: [refund, lang['Cancel ticket confirmation']].filter(Boolean).join(' · '),
+                    content: [refund, feeNote, lang['Cancel ticket confirmation']].filter(Boolean).join(' · '),
                     onConfig: submit
                 })}>
                 {label}

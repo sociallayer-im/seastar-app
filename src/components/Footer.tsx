@@ -70,6 +70,7 @@ function Footer({lang, currProfile}: {lang: Dictionary, currProfile?: ProfileDet
             {isPlatformAdmin(currProfile) &&
                 <div className="flex-row-item-center justify-center sm:justify-start mt-2 text-sm">
                     <a href={'/admin/withdrawals'}>{lang['Admin: WeChat Pay Withdrawals']}</a>
+                    <a href={'/admin/refund-fees'} className="ml-3">{lang['Admin: Refund fee rules']}</a>
                 </div>
             }
             {JULUO_DEPLOYMENT &&

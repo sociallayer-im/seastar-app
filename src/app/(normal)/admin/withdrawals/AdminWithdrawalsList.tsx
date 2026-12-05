@@ -92,6 +92,7 @@ export default function AdminWithdrawalsList({lang, withdrawals, total, status, 
     return <div className="max-w-[860px] mx-auto">
         <div className="flex-row-item-center justify-between mb-4">
             <div className="text-xl font-semibold">{lang['WeChat Pay Withdrawals']} ({total})</div>
+            <a href="/admin/refund-fees" className="text-sm text-blue-600">{lang['Admin: Refund fee rules']}</a>
         </div>
 
         <div className="flex flex-row flex-wrap gap-2 mb-4">

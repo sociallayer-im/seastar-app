@@ -86,6 +86,14 @@ export interface WithdrawalBalance {
     refunding_amount?: number
     /** Refunded after it was withdrawn: made up from the group's next sales. */
     overdrawn_amount?: number
+    /** Paid for events that have not ended yet — the group's, not yet withdrawable. */
+    held_amount?: number
+    /** How long an order with no event is held after payment. */
+    hold_days_without_event?: number
+    /** Service fees the group owes on refunded orders ('organizer' rule). */
+    refund_fee_amount?: number
+    /** The group's refund-fee rule. */
+    refund_fee_mode?: 'none' | 'organizer' | 'buyer'
 }
 
 /** One group the caller manages, with its pooled WeChat balance. */
@@ -277,4 +285,37 @@ export const wechatCashierPrepay = async (apiBase: string, t: string, code: stri
     })
     const data = await resp.json().catch(() => ({})) as WechatCashierPrepay
     return resp.ok ? data : {...data, error: data.error || `Request failed (${resp.status})`}
+}
+
+/** A group and its refund-fee rule, for the platform-admin settings page. */
+export interface RefundFeeGroup {
+    id: string
+    name: string
+    nickname: string | null
+    wechat_refund_fee_mode: 'none' | 'organizer' | 'buyer'
+    wechat_refund_fee_percent: number
+}
+
+/** Groups that take WeChat Pay — or, with `q`, any group matching it. Platform admins only. */
+export const getRefundFeeGroups = async ({params, clientMode}: SolaSdkFunctionParams<{
+    authToken: string, q?: string, page?: number, limit?: number
+}>) => {
+    return await request<Paginated<RefundFeeGroup>>('/admin/refund_fees', {
+        clientMode,
+        authToken: params.authToken,
+        params: {q: params.q, page: params.page, limit: params.limit},
+        noCache: true
+    })
+}
+
+/** Sets who bears the service fee on a group's WeChat Pay refunds, from now on. Platform admins only. */
+export const updateRefundFeeMode = async ({params, clientMode}: SolaSdkFunctionParams<{
+    groupId: string, mode: 'none' | 'organizer' | 'buyer', authToken: string
+}>) => {
+    return await request<RefundFeeGroup>(`/admin/refund_fees/${params.groupId}`, {
+        method: 'PATCH',
+        body: {mode: params.mode},
+        authToken: params.authToken,
+        clientMode
+    })
 }
