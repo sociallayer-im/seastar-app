@@ -26,10 +26,6 @@ export default function HighLightEventBtn({ event, lang, className, onHighlighte
         e.preventDefault()
         const loading = showLoading()
         try {
-
-            // for test
-            // throw new Error('group membership required for Edge Esmeralda')
-
             const authToken = getAuth()
             await updateEvent({
                 params: {
