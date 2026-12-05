@@ -1,7 +1,7 @@
 import {getEvents, getGroupDetailByName} from '@sola/sdk'
 import {redirect} from 'next/navigation'
-import {getCurrProfile, getServerSideAuth} from '@/app/actions'
-import {analyzeGroupMembershipAndCheckProfilePermissions, pickSearchParam} from '@/utils'
+import {getServerSideAuth} from '@/app/actions'
+import {pickSearchParam} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'
 
 export type GroupEventMapParams = {
@@ -32,14 +32,6 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
 
     if (!groupDetail.map_enabled) redirect('/')
 
-    const currProfile = await getCurrProfile()
-    const {
-        isManager,
-        isOwner,
-        isMember,
-        isIssuer
-    } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
-
     // Signed in, each event carries is_attending / is_starred / is_owner.
     const events = await getEvents({
         params: {
@@ -55,12 +47,7 @@ export default async function GroupEventMapData({params, searchParams}: GroupEve
 
     return {
         groupDetail,
-        currProfile,
         events,
-        isManager,
-        isOwner,
-        isMember,
-        isIssuer,
         targetEventId,
     }
 }
