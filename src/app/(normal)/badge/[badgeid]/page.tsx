@@ -1,13 +1,9 @@
 import BadgePageData, {BadgePageDataProps} from "@/app/(normal)/badge/[badgeid]/data"
-import {cfImage, displayProfileName, getAvatar, awaitProps, AsyncProps} from '@/utils'
-import {Button} from "@/components/shadcn/Button"
-import dynamic from "next/dynamic"
-import Avatar from '@/components/Avatar'
+import {cfImage, awaitProps, AsyncProps} from '@/utils'
 import {selectLang} from '@/app/actions'
 import NoData from '@/components/NoData'
 import SwapBtn from '@/app/(normal)/badge/[badgeid]/SwapBtn'
-
-import DynamicShowTime from '@/app/(normal)/badge-class/[badgeclassid]/FormatTimeClientOnly'
+import {BadgeReceipt, CreatorLink} from '@/app/(normal)/badge-class/[badgeclassid]/BadgeParts'
 
 
 export default async function BadgePage(props: AsyncProps<BadgePageDataProps>) {
@@ -32,50 +28,13 @@ async function PublicBadge({badge, isOwner, groupCreator}: Awaited<ReturnType<ty
                 <div className="font-semibold text-2xl text-center">{badge.badge_class.title}</div>
 
                 <div className="grid grid-cols-1 gap-3 text-sm">
-                    {!!groupCreator ?
-                        <a href={`/group/${groupCreator.name}`}
-                           className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3">
-                            <div className="font-semibold">{lang['Creator']}</div>
-                            <Avatar className="mx-2" profile={groupCreator} size={24}/>
-                            <div>{displayProfileName(groupCreator)}</div>
-                        </a>
-                        : <a href={`/profile/${badge.creator.name}`}
-                             className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3">
-                            <div className="font-semibold">{lang['Creator']}</div>
-                            <Avatar className="mx-2" profile={badge.creator} size={24}/>
-                            <div>{displayProfileName(badge.creator)}</div>
-                        </a>
-                    }
+                    <CreatorLink lang={lang} creator={badge.creator} groupCreator={groupCreator}
+                                 className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3"/>
                 </div>
             </div>
 
             <div className="w-full max-w-[500px] mx-auto p-3 bg-secondary rounded-lg mb-3 text-sm mt-6">
-                <div className="mb-3">
-                    <div className={"font-semibold mb-1"}>{lang['Receiver']}</div>
-                    <a href={`/profile/${badge.owner.name}`}
-                       className="flex-row-item-center">
-                        <img
-                            className="w-6 h-6 rounded-full mr-2"
-                            src={cfImage(getAvatar(badge.owner.id, badge.owner.image_url), { width: 48, height: 48, fit: 'cover' })} alt=""/>
-                        {badge.owner.nickname || badge.owner.name}
-                    </a>
-                </div>
-
-                {!!badge.content &&
-                    <div className="mb-3">
-                        <div className={"font-semibold mb-1"}>{lang['Reason']}</div>
-                        <div className="flex-row-item-center">
-                            {badge.content}
-                        </div>
-                    </div>
-                }
-
-                <div>
-                    <div className={"font-semibold mb-1"}>{lang['Create Time']}</div>
-                    <div className="flex-row-item-center">
-                        <DynamicShowTime time={badge.created_at}/>
-                    </div>
-                </div>
+                <BadgeReceipt lang={lang} badge={badge}/>
             </div>
 
             {isOwner &&
@@ -101,20 +60,8 @@ async function PrivateBadge({groupCreator, badge}: Awaited<ReturnType<typeof Bad
                 <div className="font-semibold text-2xl text-center">🔒</div>
 
                 <div className="grid grid-cols-1 gap-3 text-sm">
-                    {!!groupCreator ?
-                        <a href={`/group/${groupCreator.name}`}
-                           className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3">
-                            <div className="font-semibold">{lang['Creator']}</div>
-                            <Avatar className="mx-2" profile={groupCreator} size={24}/>
-                            <div>{displayProfileName(groupCreator)}</div>
-                        </a>
-                        : <a href={`/profile/${badge.creator.name}`}
-                             className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3">
-                            <div className="font-semibold">{lang['Creator']}</div>
-                            <Avatar className="mx-2" profile={badge.creator} size={24}/>
-                            <div>{displayProfileName(badge.creator)}</div>
-                        </a>
-                    }
+                    <CreatorLink lang={lang} creator={badge.creator} groupCreator={groupCreator}
+                                 className="whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-3"/>
                 </div>
             </div>
 
