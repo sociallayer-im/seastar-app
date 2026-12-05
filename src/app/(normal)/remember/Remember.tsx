@@ -13,7 +13,6 @@ import {
     mintRemember,
     ProfileDetail, Profile, BadgeClass, Group,
 } from '@sola/sdk'
-// import DialogBindEmail from "./DialogBindEmail"
 import {Dictionary} from '@/lang'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -33,7 +32,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
     const {toast} = useToast()
     const {scanQrcode} = useScanQrcode()
     const [success, setSuccess] = useState(false)
-    // 1080
     const [voucherId, setVoucherId] = useState<null | string>(null)
     const [joinedUser, setJoinedUser] = useState<Profile[]>([])
     const [isJoinedOtherVoucherId, setIsJoinedOtherVoucherId] = useState<null | string>(null)
@@ -92,8 +90,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
             },
             clientMode: CLIENT_MODE
         })
-        // const str64 = window.btoa('0000' + res.id.toString())
-        // console.log('res', str64, window.atob(str64))
         setVoucherId(res.id)
     }
 

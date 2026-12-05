@@ -15,7 +15,6 @@ export default function MonthPagination({currStartDate, timezone, onChange}: Wee
         const nextWeek = dayjs.tz(currStartDate, timezone).add(1, 'month').format('YYYY-MM-DD')
         const url = new URL(location.href)
         url.searchParams.set('start_date', nextWeek)
-        // location.href = url.toString()
         onChange?.(Object.fromEntries(url.searchParams.entries()) as IframeSchedulePageSearchParams)
     }
 
@@ -23,7 +22,6 @@ export default function MonthPagination({currStartDate, timezone, onChange}: Wee
         const prevWeek = dayjs.tz(currStartDate, timezone).subtract(1, 'month').format('YYYY-MM-DD')
         const url = new URL(location.href)
         url.searchParams.set('start_date', prevWeek)
-        // location.href = url.toString()
         onChange?.(Object.fromEntries(url.searchParams.entries()) as IframeSchedulePageSearchParams)
     }
 
@@ -31,7 +29,6 @@ export default function MonthPagination({currStartDate, timezone, onChange}: Wee
         const nextWeek = dayjs.tz(dayjs(), timezone).format('YYYY-MM-DD')
         const url = new URL(location.href)
         url.searchParams.set('start_date', nextWeek)
-        // location.href = url.toString()
         onChange?.(Object.fromEntries(url.searchParams.entries()) as IframeSchedulePageSearchParams)
     }
 

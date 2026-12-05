@@ -16,7 +16,7 @@ export default async function SearchPageData({searchParams}: SearchPageProps) {
     const keyword = pickSearchParam(searchParams.keyword) || ''
     let tab = pickSearchParam(searchParams.tab)
 
-    if (!tab || !['badge', 'event', 'profile', 'group', 'badge'].includes(tab)) {
+    if (!tab || !['badge', 'event', 'profile', 'group'].includes(tab)) {
         tab = 'event'
     }
 

@@ -34,7 +34,6 @@ export default function CreateBadgeForm({
                                             lang,
                                             badgeType,
                                             returnPage,
-                                            groupSenderId,
                                             currProfile,
                                             availableGroupCreator
                                         }: CreateBadgeFormProps) {
@@ -50,7 +49,7 @@ export default function CreateBadgeForm({
         display: null,
         badge_type: badgeType,
         content: '',
-        group_id: groupSenderId || null
+        group_id: null
     })
 
     const [imgError, setImgError] = useState('')
