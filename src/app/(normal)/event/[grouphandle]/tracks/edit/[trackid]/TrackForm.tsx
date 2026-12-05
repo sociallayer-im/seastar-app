@@ -33,9 +33,6 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
     const [timeError, setTimeError] = useState('')
     const [members, setMembers] = useState<TrackMemberItem[]>(trackDetail.track_roles?.map(r => ({ profile: r.user, role: (r.role === 'admin' ? 'manager' : 'member') as 'manager' | 'member' })) || [])
 
-    useEffect(() => {
-    }, [draft, members])
-
     const handleSelectManager = () => {
         openModal({
             content: (close) =>
@@ -127,36 +124,22 @@ export default function TrackForm({ trackDetail, lang, groupDetail, onConfirm }:
 
             <div className="mb-4">
                 <div className="font-semibold mb-1">{lang['Visibility']}</div>
-                <div onClick={e => {
-                    setDraft({ ...draft, is_private: false })
-                }}
-                    className={`flex-row-item-center justify-between border cursor-pointer p-2  rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}>
-                    <div>
-                        <div className="text-sm font-semibold">Public</div>
-                        <div className="text-gray-500 text-xs font-normal">
-                            {lang['Everyone can view events in the program']}
+                {([
+                    [false, 'Public', lang['Everyone can view events in the program']],
+                    [true, 'Private', lang['Only people with access from a valid group pass and group managers can view these events.']]
+                ] as const).map(([isPrivate, title, intro]) =>
+                    <div key={title} onClick={() => setDraft({ ...draft, is_private: isPrivate })}
+                        className="flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100">
+                        <div>
+                            <div className="text-sm font-semibold">{title}</div>
+                            <div className="text-gray-500 text-xs font-normal">{intro}</div>
                         </div>
+                        {!!draft.is_private === isPrivate
+                            ? <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
+                            : <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
+                        }
                     </div>
-                    {!draft.is_private
-                        ? <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        : <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                    }
-                </div>
-                <div onClick={e => {
-                    setDraft({ ...draft, is_private: true })
-                }}
-                    className={`flex-row-item-center justify-between border cursor-pointer p-2  rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}>
-                    <div>
-                        <div className="text-sm font-semibold">Private</div>
-                        <div className="text-gray-500 text-xs font-normal">
-                            {lang['Only people with access from a valid group pass and group managers can view these events.']}
-                        </div>
-                    </div>
-                    {draft.is_private
-                        ? <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        : <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                    }
-                </div>
+                )}
             </div>
 
             <div className="mb-4">
