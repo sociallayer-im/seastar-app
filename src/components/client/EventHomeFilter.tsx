@@ -4,9 +4,8 @@ import {EventListFilterProps, GroupDetail, VenueDetail} from '@sola/sdk'
 import {Input} from '@/components/shadcn/Input'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import AddToCalendarAppBtn from '@/components/client/AddtoCalendarApp'
-import TracksFilter from '@/components/client/TracksFilter'
 import {Dictionary} from '@/lang'
-import {useMemo, useState} from 'react'
+import {useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import DialogEventHomeFilter from '@/components/client/DialogEventHomeFilter'
 
@@ -37,45 +36,14 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
     }
     return <>
         <div className="flex-row-item-center">
-            <a href="?collection=upcoming"
-               className={`relative mr-4${filterOpts.collection === 'upcoming' ? ' font-semibold text-2xl' : ''}`}>
-                {lang['Upcoming']}
-                {filterOpts.collection === 'upcoming' &&
-                    <img src="/images/title_hightlight.png"
-                         className="absolute left-0 top-0 translate-x-[-12px]"
-                         alt=""/>
-                }
-            </a>
-            <a href="?collection=past"
-               className={`relative mr-4${filterOpts.collection === 'past' ? ' font-semibold text-2xl' : ''}`}>
-                {lang['Past']}
-                {filterOpts.collection === 'past' &&
-                    <img src="/images/title_hightlight.png"
-                         className="absolute left-0 top-0 translate-x-[-12px]"
-                         alt=""/>
-                }
-            </a>
+            <FilterTab href="?collection=upcoming" label={lang['Upcoming']} active={filterOpts.collection === 'upcoming'}/>
+            <FilterTab href="?collection=past" label={lang['Past']} active={filterOpts.collection === 'past'}/>
             {isManager &&
-                <a href="?private_event=1"
-                   className={`relative mr-4${(filterOpts as EventListFilterProps & {private_event?: string}).private_event ? ' font-semibold text-2xl' : ''}`}>
-                    {lang['Private']}
-                    {!!(filterOpts as EventListFilterProps & {private_event?: string}).private_event &&
-                        <img src="/images/title_hightlight.png"
-                             className="absolute left-0 top-0 translate-x-[-12px]"
-                             alt=""/>
-                    }
-                </a>
+                <FilterTab href="?private_event=1" label={lang['Private']}
+                           active={!!(filterOpts as EventListFilterProps & {private_event?: string}).private_event}/>
             }
             {isManager &&
-                <a href="?collection=pending"
-                   className={`relative mr-4${filterOpts.collection === 'pending' ? ' font-semibold text-2xl' : ''}`}>
-                    {lang['Pending']}
-                    {filterOpts.collection === 'pending' &&
-                        <img src="/images/title_hightlight.png"
-                             className="absolute left-0 top-0 translate-x-[-12px]"
-                             alt=""/>
-                    }
-                </a>
+                <FilterTab href="?collection=pending" label={lang['Pending']} active={filterOpts.collection === 'pending'}/>
             }
         </div>
 
@@ -88,12 +56,7 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
                 onKeyUp={(e) => {
                     if (e.key === 'Enter') {
                         const keyword = e.currentTarget.value.trim()
-                        const url = new URL(window.location.href)
-                        if (keyword) {
-                            !!onFilterChange && onFilterChange({...filterOpts, search_title: keyword})
-                        } else {
-                            !!onFilterChange && onFilterChange({...filterOpts, search_title: undefined})
-                        }
+                        onFilterChange?.({...filterOpts, search_title: keyword || undefined})
                     }
                 }}
                 startAdornment={<i className="uil-search text-lg"/>}
@@ -112,22 +75,16 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
             </a>
             <AddToCalendarAppBtn groupHandle={groupDetail.name} lang={lang}/>
         </div>
-
-        {
-            // !!groupDetail.tracks.length &&
-            // <div className="my-2">
-            //     <TracksFilter
-            //         lang={lang}
-            //         onSelect={(trackIds) => {
-            //             if (trackIds && trackIds[0]) {
-            //                 !!onFilterChange && onFilterChange({...filterOpts, track_id: trackIds[0].toString()})
-            //             } else {
-            //                 !!onFilterChange && onFilterChange({...filterOpts, track_id: undefined})
-            //             }
-            //         }}
-            //         values={filterOpts.track_id ? [parseInt(filterOpts.track_id)] : undefined}
-            //         tracks={groupDetail.tracks}/>
-            // </div>
-        }
     </>
+}
+
+function FilterTab({href, label, active}: {href: string, label: string, active: boolean}) {
+    return <a href={href} className={`relative mr-4${active ? ' font-semibold text-2xl' : ''}`}>
+        {label}
+        {active &&
+            <img src="/images/title_hightlight.png"
+                 className="absolute left-0 top-0 translate-x-[-12px]"
+                 alt=""/>
+        }
+    </a>
 }
