@@ -1,4 +1,3 @@
-import {getAvatar} from "@/utils"
 import {GroupWithOwner} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
 import Link from 'next/link'

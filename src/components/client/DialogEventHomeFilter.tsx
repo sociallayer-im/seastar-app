@@ -1,4 +1,4 @@
-import {EventListFilterProps, GroupDetail, EventKind} from '@sola/sdk'
+import {EventListFilterProps, GroupDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {useEffect, useMemo, useState} from 'react'

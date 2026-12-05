@@ -1,7 +1,7 @@
 import {Command, EditorState, Plugin} from "prosemirror-state"
 import {EditorView} from "prosemirror-view"
 import {defaultMarkdownParser, defaultMarkdownSerializer, schema as markdownSchema} from "./markdown"
-import {lift, setBlockType, toggleMark, wrapIn} from "prosemirror-commands"
+import {toggleMark, wrapIn} from "prosemirror-commands"
 import {wrapInList} from "./schema-list"
 import {redo, undo} from "prosemirror-history"
 import {editorSetup} from "./setup"
@@ -19,6 +19,16 @@ export interface MenuItemForm {
     command: Command
     icon?: string
     hide?: boolean
+}
+
+// Whether an image node can be inserted at the selection.
+function canInsertImage(state: EditorState) {
+    const $from = state.selection.$from
+    for (let d = $from.depth; d >= 0; d--) {
+        const index = $from.index(d)
+        if ($from.node(d).canReplaceWith(index, index, markdownSchema.nodes.image)) return true
+    }
+    return false
 }
 
 export interface EditorRef {
@@ -62,18 +72,16 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
     const editorViewRef = useRef<any>(null)
     const [editorState, setEditorState] = useState<any>(null)
     const {uploadImage} = useUploadImage()
-    const {openModal, closeModal} = useModal()
+    const {openModal} = useModal()
     const [editorMenuCommand, setEditorMenuCommand] = useState<{
         markerMenu: MenuItemForm[],
         listMenu: MenuItemForm[],
         insertMenu: MenuItemForm[],
-        historyMenu: MenuItemForm[],
-        otherMenu: MenuItemForm[]
+        historyMenu: MenuItemForm[]
     }>({
         markerMenu: [],
         listMenu: [],
         insertMenu: [],
-        otherMenu: [],
         historyMenu: []
     })
     const editorId = Math.random().toString(36).substring(7)
@@ -131,7 +139,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                     title: 'Link',
                     icon: 'editor-icon-link',
                     command: (editorState, dispatch, editorView) => {
-                        const {from, $from, to, empty} = editorState.selection
+                        const {from, to, empty} = editorState.selection
                         let isInLink: undefined | boolean = false
                         if (empty) {
                             const node = editorState.doc.nodeAt(from)
@@ -140,9 +148,11 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                         const enable = !isInLink && !editorState.doc.rangeHasMark(from, to, markdownSchema.marks.link)
                         if (enable && dispatch) {
                             openModal({
-                                content: (close) => <DialogInsertLink
+                                content: (close) => <DialogInsertUrl
+                                    heading="Insert Link" urlLabel="Link" textLabel="Text (Optional)"
                                     close={close}
-                                    onConfig={(href, title) => {
+                                    onConfig={(href, text) => {
+                                        const title = text || href
                                         if (!empty) {
                                             toggleMark(markdownSchema.marks.link, {
                                                 href,
@@ -170,16 +180,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                     title: 'Upload Image',
                     hide: true,
                     command: (state, dispatch, view) => {
-                        const canInsert = () => {
-                            const $from = state.selection.$from
-                            for (let d = $from.depth; d >= 0; d--) {
-                                const index = $from.index(d)
-                                if ($from.node(d).canReplaceWith(index, index, markdownSchema.nodes.image)) return true
-                            }
-                            return false
-                        }
-
-                        const available = canInsert()
+                        const available = canInsertImage(state)
 
                         if (view && dispatch && available) {
                             uploadImage().then((url) => {
@@ -200,20 +201,12 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                     name: 'Url Image',
                     title: 'Url Image',
                     command: (state, dispatch, view) => {
-                        const canInsert = () => {
-                            const $from = state.selection.$from
-                            for (let d = $from.depth; d >= 0; d--) {
-                                const index = $from.index(d)
-                                if ($from.node(d).canReplaceWith(index, index, markdownSchema.nodes.image)) return true
-                            }
-                            return false
-                        }
-
-                        const available = canInsert()
+                        const available = canInsertImage(state)
 
                         if (view && dispatch && available) {
                             openModal({
-                                content: (close) => <DialogInsertImage
+                                content: (close) => <DialogInsertUrl
+                                    heading="Insert Image" urlLabel="Url" textLabel="Tittle (Optional)"
                                     onConfig={(src: string, title: string) => {
                                         const attr = {
                                             src,
@@ -253,49 +246,6 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                 }
             ]
 
-            const otherMenu: MenuItemForm[] = [
-                {hide: true, name: 'Code', title: 'Code', command: toggleMark(markdownSchema.marks.code)},
-                {
-                    hide: true,
-                    name: 'Code Block',
-                    title: 'CodeBlock',
-                    command: setBlockType(markdownSchema.nodes.code_block)
-                },
-                {
-                    hide: true,
-                    name: 'Plant Text',
-                    title: 'PlantText',
-                    command: setBlockType(markdownSchema.nodes.paragraph)
-                },
-                {hide: true, name: 'Lift out', title: 'Lift out of enclosing block', command: lift},
-                {
-                    hide: true,
-                    name: 'Video', title: 'Video', command: (state, dispatch, view) => {
-                        const canInsert = () => {
-                            const $from = state.selection.$from
-                            for (let d = $from.depth; d >= 0; d--) {
-                                const index = $from.index(d)
-                                if ($from.node(d).canReplaceWith(index, index, markdownSchema.nodes.image)) return true
-                            }
-                            return false
-                        }
-
-                        const available = canInsert()
-
-                        if (view && dispatch && available) {
-                            const attr = {
-                                src: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Schlossbergbahn.webm',
-                            }
-                            dispatch && dispatch(state.tr.replaceSelectionWith(markdownSchema.nodes.video.createAndFill(attr)!))
-                            view && view.focus()
-                            return true
-                        } else {
-                            return available
-                        }
-                    }
-                }
-            ]
-
             if (editorViewRef.current) {
                 editorViewRef.current.update({
                     state: EditorState.create({
@@ -318,8 +268,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                 markerMenu,
                 listMenu,
                 insertMenu,
-                historyMenu,
-                otherMenu
+                historyMenu
             })
         }
     }
@@ -340,51 +289,32 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
         }
     }))
 
-    const uploadImgCommend = () => {
-        const targetCommand = editorMenuCommand.insertMenu.find(i => i.name === 'Upload Image')
+    const runInsertCommand = (name: 'Upload Image' | 'Url Image') => {
+        const targetCommand = editorMenuCommand.insertMenu.find(i => i.name === name)
         if (!!targetCommand && targetCommand.command(editorState, undefined, editorViewRef.current)) {
             targetCommand.command(editorState, editorViewRef.current?.dispatch, editorViewRef.current)
         }
     }
 
-    const urlImgCommend = () => {
-        const targetCommand = editorMenuCommand.insertMenu.find(i => i.name === 'Url Image')
-        if (!!targetCommand && targetCommand.command(editorState, undefined, editorViewRef.current)) {
-            targetCommand.command(editorState, editorViewRef.current?.dispatch, editorViewRef.current)
-        }
-    }
+    const renderMenu = (items: MenuItemForm[]) => items.filter(item => !item.hide).map((item, index) => {
+        return <MenuButton menuItemForm={item} key={index}
+                           editorView={editorViewRef.current || undefined}
+                           editorState={editorState || undefined}/>
+    })
 
     return <div className={styles['editor-wrapper']}>
         <div className={'menubar'}>
-            {editorMenuCommand.markerMenu.length > 0 &&
-                editorMenuCommand.markerMenu.filter(item => !item.hide).map((item, index) => {
-                    return <MenuButton menuItemForm={item} key={index}
-                                       editorView={editorViewRef.current || undefined}
-                                       editorState={editorState || undefined}/>
-                })
-            }
+            {renderMenu(editorMenuCommand.markerMenu)}
             <span className={'split'}/>
-            {editorMenuCommand.listMenu.length > 0 &&
-                editorMenuCommand.listMenu.filter(item => !item.hide).map((item, index) => {
-                    return <MenuButton menuItemForm={item} key={index}
-                                       editorView={editorViewRef.current || undefined}
-                                       editorState={editorState || undefined}/>
-                })
-            }
+            {renderMenu(editorMenuCommand.listMenu)}
 
             <span className={'split'}/>
-            {editorMenuCommand.insertMenu.length > 0 &&
-                editorMenuCommand.insertMenu.filter(item => !item.hide).map((item, index) => {
-                    return <MenuButton menuItemForm={item} key={index}
-                                       editorView={editorViewRef.current || undefined}
-                                       editorState={editorState || undefined}/>
-                })
-            }
+            {renderMenu(editorMenuCommand.insertMenu)}
 
             <DropdownMenu
                 options={[{id: 'upload', label: 'Upload'}, {id: 'url', label: 'Url'}]}
                 onSelect={(opt) => {
-                    opt[0]?.id === 'upload' ? uploadImgCommend() : urlImgCommend()
+                    runInsertCommand(opt[0]?.id === 'upload' ? 'Upload Image' : 'Url Image')
                 }}
                 renderOption={(opt) => <div>{opt.label}</div>}
                 valueKey={'id'}>
@@ -392,13 +322,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
             </DropdownMenu>
 
             <span className={'split'}/>
-            {editorMenuCommand.historyMenu.length > 0 &&
-                editorMenuCommand.historyMenu.filter(item => !item.hide).map((item, index) => {
-                    return <MenuButton menuItemForm={item} key={index}
-                                       editorView={editorViewRef.current || undefined}
-                                       editorState={editorState || undefined}/>
-                })
-            }
+            {renderMenu(editorMenuCommand.historyMenu)}
         </div>
         <div ref={containerRef} id={editorId}
              className={'editor'}
@@ -406,67 +330,32 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
     </div>
 }
 
-function DialogInsertImage(props: { close?: () => any, onConfig?: (src: string, title: string) => any }) {
-    const [src, setSrc] = useState<string>('')
-    const [title, setTitle] = useState<string>('')
+// The URL + optional text dialog behind "Insert Link" and "Url Image".
+function DialogInsertUrl(props: {
+    heading: string,
+    urlLabel: string,
+    textLabel: string,
+    close?: () => any,
+    onConfig?: (url: string, text: string) => any
+}) {
+    const [url, setUrl] = useState<string>('')
+    const [text, setText] = useState<string>('')
     const [errMsg, setErrMsg] = useState<string>('')
 
     return <div className={styles['dialog-insert-link']}>
-        <div className={styles['title']}>Insert Image</div>
-        <div className={styles['sub-title']}>Url</div>
-        <Input autoFocus value={src}
+        <div className={styles['title']}>{props.heading}</div>
+        <div className={styles['sub-title']}>{props.urlLabel}</div>
+        <Input autoFocus value={url}
                className="w-full"
                onChange={e => {
-                   setSrc(e.target.value)
+                   setUrl(e.target.value)
                }}/>
         <div className={styles['err']}>{errMsg}</div>
-
-        <div className={styles['sub-title']}>Tittle (Optional)</div>
-        <Input value={title}
+        <div className={styles['sub-title']}>{props.textLabel}</div>
+        <Input value={text}
                className="w-full"
                onChange={e => {
-                   setTitle(e.target.value)
-               }}/>
-
-        <div className={styles['btns']}>
-            <Button
-                variant={"secondary"}
-                onClick={() => {
-                props.close && props.close()
-            }}>Cancel</Button>
-            <Button
-                disabled={!src}
-                variant="primary" onClick={() => {
-                if (!src.startsWith('https://') && !src.startsWith('http://')) {
-                    setErrMsg('Invalid url')
-                } else {
-                    setErrMsg('')
-                    props.onConfig && props.onConfig(src, title)
-                }
-            }}>Confirm</Button>
-        </div>
-    </div>
-}
-
-function DialogInsertLink(props: { close?: () => any, onConfig?: (href: string, title: string) => any }) {
-    const [href, setHref] = useState<string>('')
-    const [title, setTitle] = useState<string>('')
-    const [errMsg, setErrMsg] = useState<string>('')
-
-    return <div className={styles['dialog-insert-link']}>
-        <div className={styles['title']}>Insert Link</div>
-        <div className={styles['sub-title']}>Link</div>
-        <Input autoFocus value={href}
-               className="w-full"
-               onChange={e => {
-                   setHref(e.target.value)
-               }}/>
-        <div className={styles['err']}>{errMsg}</div>
-        <div className={styles['sub-title']}>Text (Optional)</div>
-        <Input value={title}
-               className="w-full"
-               onChange={e => {
-                   setTitle(e.target.value)
+                   setText(e.target.value)
                }}/>
         <div className={styles['btns']}>
             <Button
@@ -475,13 +364,13 @@ function DialogInsertLink(props: { close?: () => any, onConfig?: (href: string, 
                 props.close && props.close()
             }}>Cancel</Button>
             <Button
-                disabled={!href}
+                disabled={!url}
                 variant="primary" onClick={() => {
-                if (!href.startsWith('https://') && !href.startsWith('http://')) {
+                if (!url.startsWith('https://') && !url.startsWith('http://')) {
                     setErrMsg('Invalid url')
                 } else {
                     setErrMsg('')
-                    props.onConfig && props.onConfig(href, title || href)
+                    props.onConfig && props.onConfig(url, text)
                 }
             }}>Confirm</Button>
         </div>

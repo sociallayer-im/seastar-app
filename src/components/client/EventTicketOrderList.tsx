@@ -2,14 +2,14 @@
 
 import {displayProfileName, formatOrderAmount} from '@/utils'
 import {Dictionary} from '@/lang'
-import {EventDetail, EventOrderSummaryEntry, TicketItemOrder} from '@sola/sdk'
+import {EventOrderSummaryEntry, TicketItemOrder} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useModal from '@/components/client/Modal/useModal'
 import DialogRefund from '@/components/client/DialogRefund'
-import {CLIENT_MODE, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
+import {STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
 
 // Which fiat rails this deployment can refund through. Refunding needs the
 // rail's own API, so the button has to follow the deployment, not just the

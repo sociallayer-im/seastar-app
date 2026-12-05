@@ -17,7 +17,7 @@ export default function AddToCalendarAppBtn({groupHandle, lang}: { groupHandle: 
 
     const showAddToCalendarDialog = () => {
         openModal({
-            content: (close) => <DialogAddToCalendar
+            content: () => <DialogAddToCalendar
                 lang={lang}
                 urls={urls}/>
         })

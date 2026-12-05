@@ -33,11 +33,22 @@ export default function AddSingleEventToCalendarAppBtn({event, lang, className}:
     </Button>
 }
 
+const CALENDAR_LINKS = {google_calendar: google, outlook, office365, yahoo, ics}
+
+const CALENDAR_BUTTONS: [string, keyof typeof CALENDAR_LINKS][] = [
+    ['Google Calendar', 'google_calendar'],
+    ['Apple Calendar', 'ics'],
+    ['Yahoo', 'yahoo'],
+    ['Outlook.com', 'outlook'],
+    ['Office365', 'office365'],
+    ['ICS file', 'ics'],
+]
+
 function DialogAddSingleEventToCalendarApp({event, lang, close}: {
     event: EventDetail,
     lang: Dictionary, close: () => void
 }) {
-    const toLing = (type: string) => {
+    const toLing = (type: keyof typeof CALENDAR_LINKS) => {
         const eventInfo = {
             title: event.title,
             description: to_plain_text(event.content || '').replace(/\n/g, ' '),
@@ -47,18 +58,7 @@ function DialogAddSingleEventToCalendarApp({event, lang, close}: {
             url: window.location.origin + `/event/detail/${event.id}`,
         } as CalendarEvent
 
-        let url = ''
-        if (type === 'google_calendar') {
-            url = google(eventInfo)
-        } else if (type === 'outlook') {
-            url = outlook(eventInfo)
-        } else if (type === 'office365') {
-            url = office365(eventInfo)
-        } else if (type === 'yahoo') {
-            url = yahoo(eventInfo)
-        } else if (type === 'ics') {
-            url = ics(eventInfo)
-        }
+        const url = CALENDAR_LINKS[type](eventInfo)
 
         const a = document.createElement('a')
         a.href = url
@@ -75,24 +75,11 @@ function DialogAddSingleEventToCalendarApp({event, lang, close}: {
             <i className="uil-times-circle text-xl cursor-pointer" onClick={close}/>
         </div>
         <div className="grid grid-cols-1 gap-1">
-            <Button variant={'secondary'} onClick={e => {
-                toLing('google_calendar')
-            }}>Google Calendar</Button>
-            <Button variant={'secondary'} onClick={e => {
-                toLing('ics')
-            }}>Apple Calendar</Button>
-            <Button variant={'secondary'} onClick={e => {
-                toLing('yahoo')
-            }}>Yahoo</Button>
-            <Button variant={'secondary'} onClick={e => {
-                toLing('outlook')
-            }}>Outlook.com</Button>
-            <Button variant={'secondary'} onClick={e => {
-                toLing('office365')
-            }}>Office365</Button>
-            <Button variant={'secondary'} onClick={e => {
-                toLing('ics')
-            }}>ICS file</Button>
+            {CALENDAR_BUTTONS.map(([label, type]) =>
+                <Button key={label} variant={'secondary'} onClick={() => {
+                    toLing(type)
+                }}>{label}</Button>
+            )}
         </div>
     </div>
 }

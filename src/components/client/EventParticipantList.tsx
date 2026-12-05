@@ -3,7 +3,7 @@
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 
 import React from 'react'
-import {getAuth, shortWalletAddress} from '@/utils'
+import {getAuth} from '@/utils'
 import {Dictionary} from '@/lang'
 import {cancelAttendEvent, EventDetail, EventForm, ProfileDetail, Participant, checkInEventForParticipant, approveParticipant, rejectParticipant, getEventForm, getFormSubmission, listFormSubmissions, updateMyFormSubmission, FormSubmission, getEventParticipants} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
@@ -176,7 +176,12 @@ export default function EventParticipantList({
         })
     }
 
-    const handleViewApplication = async (participant: Participant) => {
+    // Fetches a participant's form submission and the event form, then hands
+    // them to `open`; the loading overlay covers the fetch.
+    const withApplication = async (
+        participant: Participant,
+        open: (submission: Awaited<ReturnType<typeof getFormSubmission>>, form: Awaited<ReturnType<typeof getEventForm>>, authToken: string | null | undefined) => void
+    ) => {
         if (!eventDetail.form_id) return
         const authToken = getAuth()
         const loading = showLoading()
@@ -190,76 +195,62 @@ export default function EventParticipantList({
                 getEventForm({params: {eventId: eventDetail.id, authToken: authToken!}, clientMode: CLIENT_MODE})
             ])
             closeModal(loading)
-            openModal({
-                content: (close) => (
-                    <ApplicationAnswersDialog
-                        lang={lang}
-                        close={close!}
-                        submission={submission || null}
-                        form={form}
-                        participant={participant}
-                        onApprove={async () => { close?.(); await handleApproveParticipant(participant) }}
-                        onReject={async () => { close?.(); await handleRejectParticipant(participant) }}
-                    />
-                )
-            })
+            open(submission, form, authToken)
         } catch (e) {
             closeModal(loading)
             console.error(e)
         }
     }
 
-    const handleViewMyApplication = async (participant: Participant) => {
-        if (!eventDetail.form_id) return
-        const authToken = getAuth()
-        const loading = showLoading()
-        try {
-            const userId = participant.user.id
-            const [submission, form] = await Promise.all([
-                getFormSubmission({
-                    params: {eventId: eventDetail.id, userId, authToken: authToken!},
-                    clientMode: CLIENT_MODE
-                }),
-                getEventForm({params: {eventId: eventDetail.id, authToken: authToken!}, clientMode: CLIENT_MODE})
-            ])
-            closeModal(loading)
-            openModal({
-                content: (close) => (
-                    <MyApplicationDialog
-                        lang={lang}
-                        close={close!}
-                        submission={submission}
-                        form={form}
-                        participant={participant}
-                        isPending={participant.status === 'pending'}
-                        onUpdate={async (answers) => {
-                            close?.()
-                            const updLoading = showLoading()
-                            try {
-                                // Was attendEventWithoutTicket — participants#create,
-                                // which refuses anyone already participating, so this
-                                // dialog's Save has always come back "User can only
-                                // participate once per event" and changed nothing.
-                                await updateMyFormSubmission({
-                                    params: {eventId: eventDetail.id, authToken: authToken!, formAnswers: answers},
-                                    clientMode: CLIENT_MODE
-                                })
-                                toast({description: lang['Response recorded'], variant: 'success'})
-                                refresh()
-                            } catch (e: unknown) {
-                                toast({description: e instanceof Error ? e.message : 'Failed to update', variant: 'destructive'})
-                            } finally {
-                                closeModal(updLoading)
-                            }
-                        }}
-                    />
-                )
-            })
-        } catch (e) {
-            closeModal(loading)
-            console.error(e)
-        }
-    }
+    const handleViewApplication = (participant: Participant) => withApplication(participant, (submission, form) => {
+        openModal({
+            content: (close) => (
+                <ApplicationAnswersDialog
+                    lang={lang}
+                    close={close!}
+                    submission={submission || null}
+                    form={form}
+                    participant={participant}
+                    onApprove={async () => { close?.(); await handleApproveParticipant(participant) }}
+                    onReject={async () => { close?.(); await handleRejectParticipant(participant) }}
+                />
+            )
+        })
+    })
+
+    const handleViewMyApplication = (participant: Participant) => withApplication(participant, (submission, form, authToken) => {
+        openModal({
+            content: (close) => (
+                <MyApplicationDialog
+                    lang={lang}
+                    close={close!}
+                    submission={submission}
+                    form={form}
+                    isPending={participant.status === 'pending'}
+                    onUpdate={async (answers) => {
+                        close?.()
+                        const updLoading = showLoading()
+                        try {
+                            // Was attendEventWithoutTicket — participants#create,
+                            // which refuses anyone already participating, so this
+                            // dialog's Save has always come back "User can only
+                            // participate once per event" and changed nothing.
+                            await updateMyFormSubmission({
+                                params: {eventId: eventDetail.id, authToken: authToken!, formAnswers: answers},
+                                clientMode: CLIENT_MODE
+                            })
+                            toast({description: lang['Response recorded'], variant: 'success'})
+                            refresh()
+                        } catch (e: unknown) {
+                            toast({description: e instanceof Error ? e.message : 'Failed to update', variant: 'destructive'})
+                        } finally {
+                            closeModal(updLoading)
+                        }
+                    }}
+                />
+            )
+        })
+    })
 
     const downloadCSV = async () => {
         const loading = showLoading()
@@ -455,12 +446,11 @@ export default function EventParticipantList({
     </div>
 }
 
-function MyApplicationDialog({lang, close, submission, form, participant, isPending, onUpdate}: {
+function MyApplicationDialog({lang, close, submission, form, isPending, onUpdate}: {
     lang: Dictionary
     close: () => void
     submission: FormSubmission | null
     form: EventForm | null
-    participant: Participant
     isPending: boolean
     onUpdate: (answers: Array<{field_id: string, value: string}>) => Promise<void>
 }) {

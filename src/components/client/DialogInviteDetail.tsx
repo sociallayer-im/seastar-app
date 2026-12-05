@@ -1,6 +1,6 @@
 'use client'
 
-import { acceptInvite, InviteDetail, rejectInvite, acceptCodeInvite, GroupTicket } from '@sola/sdk'
+import { acceptInvite, InviteDetail, acceptCodeInvite, GroupTicket } from '@sola/sdk'
 import { Dictionary } from '@/lang'
 import Avatar from '@/components/Avatar'
 import { displayProfileName, getAuth } from '@/utils'
@@ -107,31 +107,6 @@ export default function DialogInviteDetail({ inviteDetail, isManager, lang, clos
         toast({
             title: 'Link Copied'
         })
-    }
-
-    const handleReject = async () => {
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            if (!authToken) {
-                closeModal(loading)
-                setError('Please login first')
-                return
-            }
-
-            await rejectInvite({
-                params: {
-                    groupId: inviteDetail.group.id, inviteId: inviteDetail.id, authToken
-                },
-                clientMode: CLIENT_MODE
-            })
-            closeModal(loading)
-            close?.()
-        } catch (e) {
-            closeModal(loading)
-            console.error(e)
-            setError(e instanceof Error ? e.message : 'Reject invite failed')
-        }
     }
 
 

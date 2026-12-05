@@ -1,7 +1,6 @@
 'use client'
 
 import {Button} from '@/components/shadcn/Button'
-import {Dictionary} from '@/lang'
 import {ShowConfirmDialogProps} from '@/hooks/useConfirmDialog'
 
 export default function DialogConfirm({lang, title, content, onConfig, onCanceled, type='danger',hiddenCancelBtn,  close}: ShowConfirmDialogProps & {close: () => void}) {

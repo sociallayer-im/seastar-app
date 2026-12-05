@@ -7,7 +7,6 @@ import { useToast } from '@/components/shadcn/Toast/use-toast'
 import { getAuth } from '@/utils'
 import { EventDraftType, updateEvent, Event, Ticket } from '@sola/sdk'
 import { CLIENT_MODE } from '@/app/config'
-import useConfirmDialog from '@/hooks/useConfirmDialog'
 import { useState } from 'react'
 
 export default function HighLightEventBtn({ event, lang, className, onHighlighted, compact }: {
@@ -19,7 +18,6 @@ export default function HighLightEventBtn({ event, lang, className, onHighlighte
 }) {
     const { showLoading, closeModal } = useModal()
     const { toast } = useToast()
-    const { showConfirmDialog } = useConfirmDialog()
 
     const [highlighted, setHighlighted] = useState(event.pinned)
 
@@ -28,10 +26,6 @@ export default function HighLightEventBtn({ event, lang, className, onHighlighte
         e.preventDefault()
         const loading = showLoading()
         try {
-
-            // for test
-            // throw new Error('group membership required for Edge Esmeralda')
-
             const authToken = getAuth()
             await updateEvent({
                 params: {

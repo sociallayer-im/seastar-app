@@ -27,8 +27,7 @@ import {
     clientToSignIn,
     displayMethodPrice,
     formatEventTime,
-    getAuth,
-    shortWalletAddress
+    getAuth
 } from '@/utils'
 import {useEffect, useMemo, useState} from 'react'
 import {useRouter} from 'next/navigation'
@@ -397,8 +396,7 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
         }
         const loading = showLoading()
         try {
-            const authToken = getAuth()
-            const {coupon, price} = await validateCoupon({
+            const {price} = await validateCoupon({
                 params: {
                     authToken: getAuth(),
                     coupon: promoCode,

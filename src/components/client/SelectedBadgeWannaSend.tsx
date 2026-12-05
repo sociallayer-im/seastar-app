@@ -18,7 +18,6 @@ export interface SelectedBadgeWannaSendProps {
     lang: Dictionary
     toProfileHandle?: string
     profileDetail?: ProfileDetail
-    returnPage?: string
     group?: Group
     className?: string
 }
@@ -29,7 +28,6 @@ export default function SelectedBadgeWannaSend({
                                                    group,
                                                    children,
                                                    toProfileHandle,
-                                                   returnPage,
                                                    className
                                                }: SelectedBadgeWannaSendProps) {
 
@@ -61,7 +59,6 @@ export default function SelectedBadgeWannaSend({
                 profileBadgeClasses,
                 groupBadgeClasses,
                 toProfileHandle,
-                returnPage,
                 group,
                 onSelect: (b) => {
                     let sendBadgeUrl = `/badge-class/${b.id}/send-badge`

@@ -11,7 +11,6 @@ export default function ModalWrapper({clickOutsideToClose = true, ...props}: {
         if (!!contentRef.current) {
             setTimeout(() => {
                 contentRef.current?.classList.add('opacity-100!')
-                // contentRef.current?.classList.add('scale-100!')
             }, 100)
         }
     }, [])

@@ -4,14 +4,10 @@ import {baseKeymap} from "prosemirror-commands"
 import {Plugin} from "prosemirror-state"
 import {dropCursor} from "prosemirror-dropcursor"
 import {gapCursor} from "prosemirror-gapcursor"
-import {MenuElement} from "prosemirror-menu"
 import {Schema} from "prosemirror-model"
 
-import {buildMenuItems} from "./menu"
 import {buildKeymap} from "./keymap"
 import {buildInputRules} from "./inputrules"
-
-export {buildMenuItems, buildKeymap, buildInputRules}
 
 /// Create an array of plugins pre-configured for the given schema.
 /// The resulting array will include the following plugins:
@@ -32,8 +28,7 @@ export {buildMenuItems, buildKeymap, buildInputRules}
 ///
 ///  * The gap cursor plugin
 ///
-///  * A custom plugin that adds a `menuContent` prop for the
-///    prosemirror-menu wrapper, and a CSS class that enables the
+///  * A custom plugin that adds a CSS class that enables the
 ///    additional styling defined in `style/style.css` in this package
 ///
 /// Probably only useful for quickly setting up a passable
@@ -46,17 +41,8 @@ export function editorSetup(options: {
   /// Can be used to [adjust](#example-setup.buildKeymap) the key bindings created.
   mapKeys?: {[key: string]: string | false}
 
-  /// Set to false to disable the menu bar.
-  menuBar?: boolean
-
   /// Set to false to disable the history plugin.
   history?: boolean
-
-  /// Set to false to make the menu bar non-floating.
-  floatingMenu?: boolean
-
-  /// Can be used to override the menu content.
-  menuContent?: MenuElement[][]
 }) {
     const plugins = [
         buildInputRules(options.schema),
@@ -65,9 +51,6 @@ export function editorSetup(options: {
         dropCursor(),
         gapCursor()
     ]
-    // if (options.menuBar !== false)
-    //   plugins.push(menuBar({floating: options.floatingMenu !== false,
-    //                         content: options.menuContent || buildMenuItems(options.schema).fullMenu}))
     if (options.history !== false)
         plugins.push(history())
 

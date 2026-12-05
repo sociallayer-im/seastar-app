@@ -3,7 +3,7 @@ import DropdownMenu, {DropdownTrigger} from "@/components/client/DropdownMenu"
 import {useCallback, useEffect, useMemo, useState} from "react"
 import {debounce} from '@/utils/debounce'
 import {useMapsLibrary} from '@vis.gl/react-google-maps'
-import {MarkerDraft, VenueDetail} from '@sola/sdk'
+import {VenueDetail} from '@sola/sdk'
 import {LegacyVenueLocation} from '@/utils'
 
 type VenueDraft = VenueDetail & LegacyVenueLocation
