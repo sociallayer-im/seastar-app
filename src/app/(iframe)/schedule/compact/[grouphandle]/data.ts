@@ -1,7 +1,6 @@
 import dayjs from "@/libs/dayjs"
 import {IframeSchedulePageData, IframeSchedulePageDataEvent, IframeSchedulePageSearchParams} from "@/app/(iframe)/schedule/utils"
 import { GroupDetail } from "@sola/sdk"
-import { getInterval, pickSearchParam } from "@/utils"
 
 
 export interface IframeSchedulePageDataEventDetail extends IframeSchedulePageDataEvent {
@@ -20,6 +19,8 @@ interface CalculateGridPositionProps {
      *  soon's own Cache-Control govern via standard HTTP caching. Leave
      *  default (true) for the server-rendered initial load. */
     noCache?: boolean
+    /** The venue view shares this loader. */
+    view?: 'compact' | 'venue'
 }
 
 export async function calculateGridPosition({
@@ -27,28 +28,26 @@ export async function calculateGridPosition({
     searchParams,
     currPath,
     authToken,
-    noCache
+    noCache,
+    view = 'compact'
 }: CalculateGridPositionProps) {
-    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view: 'compact', noCache})
+    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view, noCache})
     const timezone = groupDetail.timezone || 'UTC'
+    const current = dayjs.tz(data.currDate, timezone)
 
-    let dayEvents = [] as IframeSchedulePageDataEventDetail[]
-    data.events.forEach(event => {
-        const current = dayjs.tz(data.currDate, timezone)
+    const dayEvents: IframeSchedulePageDataEventDetail[] = data.events.map(event => {
         const start = dayjs.tz(new Date(event.start_time).getTime(), timezone)
         const end = dayjs.tz(new Date(event.end_time).getTime(), timezone)
-        const isAllDay = start.isBefore(current, 'day') && end.isAfter(current, 'day')
-
-        dayEvents.push({
+        return {
             ...event,
-            isAllDay,
+            isAllDay: start.isBefore(current, 'day') && end.isAfter(current, 'day'),
             timeStr: start.format('HH:mm'),
             endTimeStr: end.format('HH:mm')
-        })
+        }
     })
 
     // sort event, if is an all day event, put it at the first
-    dayEvents = dayEvents.sort((a, b) => {
+    dayEvents.sort((a, b) => {
         if (a.isAllDay) {
             return -1
         } else if (b.isAllDay) {

@@ -1,7 +1,7 @@
-import dayjs, {DayjsType} from "@/libs/dayjs"
+import dayjs from "@/libs/dayjs"
 import { GroupDetail } from "@sola/sdk"
-import { IframeSchedulePageData, IframeSchedulePageSearchParams, IframeSchedulePageDataEvent } from "../../utils"
-import { getInterval, pickSearchParam } from "@/utils"
+import { IframeSchedulePageData, IframeSchedulePageSearchParams, IframeSchedulePageDataEvent, scheduleDays } from "../../utils"
+import { pickSearchParam } from "@/utils"
 
 
 export interface IframeSchedulePageDataEventDetail extends IframeSchedulePageDataEvent {
@@ -28,21 +28,12 @@ export async function calculateGridPosition({
     const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view: 'week', noCache})
     const timezone = groupDetail.timezone || 'UTC'
 
-    const startDate = pickSearchParam(searchParams.start_date)
-    const {start, end} = getInterval(startDate, 'week', groupDetail.timezone || undefined)
-    
-    const interval: DayjsType[] = []
-    let current = dayjs.tz(start, groupDetail.timezone!)
-    while (current.isSameOrBefore(dayjs.tz(end, groupDetail.timezone!))) {
-        interval.push(current.endOf('day'))
-        current = current.add(1, 'day')
-    }
-    const days = interval
+    const interval = scheduleDays(pickSearchParam(searchParams.start_date), 'week', groupDetail.timezone!)
     const dayEvents = [[], [], [], [], [], [], []] as IframeSchedulePageDataEvent[][]
     data.events.forEach(event => {
         const start = dayjs.tz(new Date(event.start_time).getTime(), timezone)
         const end = dayjs.tz(new Date(event.end_time).getTime(), timezone)
-        const dayIndex = days.findIndex((day) => {
+        const dayIndex = interval.findIndex((day) => {
             return day.isBetween(start, end, 'day', '[]')
         })
 

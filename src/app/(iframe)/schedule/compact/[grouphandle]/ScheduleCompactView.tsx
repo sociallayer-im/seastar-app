@@ -1,7 +1,7 @@
 'use client'
 
 import { GroupDetail } from "@sola/sdk"
-import { IframeSchedulePageDataType, IframeSchedulePageSearchParams } from "@/app/(iframe)/schedule/utils"
+import { IframeSchedulePageDataType, IframeSchedulePageSearchParams, scheduleDays, replaceUrlSearchParams, scheduleFilterLabels } from "@/app/(iframe)/schedule/utils"
 import { Dictionary } from "@/lang"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import ShareScheduleBtn from "@/components/client/ShareScheduleBtn"
@@ -10,8 +10,7 @@ import FilterBtn from "../../FilterBtn"
 import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
 import JoinedFilterBtn from "../../JoinedFilterBtn"
 import { useMemo, useState } from "react"
-import { getAuth, getInterval, withLocale, datePattern} from "@/utils"
-import dayjs from "@/libs/dayjs"
+import { getAuth, withLocale, datePattern} from "@/utils"
 import ListPagination from "./ListPagination"
 import CompactViewEventItem from "./CompactViewEventItem"
 import useModal from "@/components/client/Modal/useModal"
@@ -30,18 +29,10 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
     const [events, setEvents] = useState<IframeSchedulePageDataEventDetail[]>(initialEvents)
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
     
-    const interval = useMemo(() => {
-        const {start, end} = getInterval(data.currDate, 'compact', groupDetail.timezone || undefined)
-        const interval = []
-        let current = dayjs.tz(start, groupDetail.timezone!)
-        while (current.isSameOrBefore(dayjs.tz(end, groupDetail.timezone!))) {
-            interval.push(current.endOf('day'))
-            current = current.add(1, 'day')
-        }
-        return interval
-    }, [data.currDate])
+    const interval = useMemo(() => scheduleDays(data.currDate, 'compact', groupDetail.timezone!), [data.currDate])
 
     const {closeModal, showLoading} = useModal()
+    const labels = scheduleFilterLabels(lang)
     const {toast} = useToast()
    
     const handleFilterChange = async (searchParams: IframeSchedulePageSearchParams) => {
@@ -59,11 +50,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
             })
             setData(data)
             setEvents(events)
-            const newSearchParams = new URLSearchParams()
-            Object.entries(searchParams).forEach(([key, value]) => {
-                newSearchParams.set(key, value)
-            })
-            window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
+            replaceUrlSearchParams(searchParams)
         } catch (error) {
             console.error(error)
             toast({
@@ -114,20 +101,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                     onChange={handleFilterChange}
                     isFiltered={data.isFiltered}
                     filters={data.filters}
-                    labels={{
-                        filter: lang['Filter'],
-                        filterDialog: {
-                            filters: lang['Filters'],
-                            tags: lang['Tags'],
-                            venues: lang['Venues'],
-                            tracks: lang['Tracks'],
-                            joined: lang['Joined'],
-                            recurring: lang['Repeating Events'],
-                            multiDay: lang['Multi-day Events'],
-                            cancel: lang['Cancel'],
-                            showEvents: lang['Show Events']
-                        }
-                    }}
+                    labels={labels}
                     list={{
                         tags: data.tags,
                         venues: data.venues,
@@ -153,20 +127,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                     compact={true}
                     isFiltered={data.isFiltered}
                     filters={data.filters}
-                    labels={{
-                        filter: lang['Filter'],
-                        filterDialog: {
-                            filters: lang['Filters'],
-                            tags: lang['Tags'],
-                            venues: lang['Venues'],
-                            tracks: lang['Tracks'],
-                            joined: lang['Joined'],
-                            recurring: lang['Repeating Events'],
-                            multiDay: lang['Multi-day Events'],
-                            cancel: lang['Cancel'],
-                            showEvents: lang['Show Events']
-                        }
-                    }}
+                    labels={labels}
                     list={{
                         tags: data.tags,
                         venues: data.venues,

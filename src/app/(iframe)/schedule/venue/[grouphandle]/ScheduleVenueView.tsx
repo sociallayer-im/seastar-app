@@ -1,9 +1,9 @@
 'use client'
 
 import { GroupDetail, search, VenueDetail } from "@sola/sdk"
-import { IframeSchedulePageDataType } from "@/app/(iframe)/schedule/utils"
+import { IframeSchedulePageDataType, replaceUrlSearchParams } from "@/app/(iframe)/schedule/utils"
 import { Dictionary } from "@/lang"
-import { IframeSchedulePageDataEventDetail, calculateGridPosition } from "./data"
+import { IframeSchedulePageDataEventDetail, calculateGridPosition } from "../../compact/[grouphandle]/data"
 import dayjs from "@/libs/dayjs"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import VenueViewEventItem from "./VenueViewEventItem"
@@ -149,15 +149,12 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
                 currPath: window.location.pathname,
                 // Browser-side fetch, never touched by Next.js's server fetch
                 // cache — safe to let soon's own Cache-Control govern.
-                noCache: false
+                noCache: false,
+                view: 'venue'
             })
             setData(data)
             setEvents(events)
-            const newSearchParams = new URLSearchParams()
-            Object.entries(searchParams).forEach(([key, value]) => {
-                newSearchParams.set(key, value)
-            })
-            window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
+            replaceUrlSearchParams(searchParams)
         } catch (error) {
             console.error(error)
             toast({

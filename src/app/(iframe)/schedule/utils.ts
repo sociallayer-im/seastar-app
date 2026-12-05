@@ -1,5 +1,7 @@
-import dayjs from "@/libs/dayjs"
+import dayjs, {DayjsType} from "@/libs/dayjs"
 import {getInterval, pickSearchParam} from "@/utils"
+import type {Dictionary} from "@/lang"
+import type {ScheduleFilterLabels} from "./ScheduleFilter"
 import {GroupDetail, Track, EventRole, Profile, EventWithJoinStatus, EventTrackRef, EventVenueRef} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {Venue, getEvents} from '@sola/sdk'
@@ -203,29 +205,17 @@ export async function IframeSchedulePageData({   searchParams,
     const intervelStart = dayjs.tz(start, groupDetail.timezone!).startOf('day')
     const intervelEnd = dayjs.tz(end, groupDetail.timezone!).endOf('day')
 
-    let weeklyUrl = `/schedule/week/${groupName}${searchParamsToString(searchParams)}`
-    let dailyUrl = `/schedule/day/${groupName}${searchParamsToString(searchParams)}`
-    if (view === 'week' && dayjs.tz(new Date(), groupDetail.timezone!).isBetween(intervelStart, intervelEnd, 'day', '[]')) {
-        // if current date is in the interval, set the daily view to the current date
-        dailyUrl = `/schedule/day/${groupName}${searchParamsToString(searchParams, ['start_date'])}`
-    }
-    let listingUrl = `/schedule/list/${groupName}${searchParamsToString(searchParams)}`
-    let compactUrl = `/schedule/compact/${groupName}${searchParamsToString(searchParams)}`
-    let venueUrl = `/schedule/venue/${groupName}`
-
-
     const isIframe = !currPath?.includes('/event/')
-    if (!isIframe) {
-        // if not in iframe
-        weeklyUrl = `/event/${groupName}/schedule/week${searchParamsToString(searchParams)}`
-        dailyUrl = `/event/${groupName}/schedule/day${searchParamsToString(searchParams)}`
-        if (view === 'week' && dayjs.tz(new Date(), groupDetail.timezone!).isBetween(intervelStart, intervelEnd, 'day', '[]')) {
-            dailyUrl = `/event/${groupName}/schedule/day${searchParamsToString(searchParams, ['start_date'])}`
-        }
-        listingUrl = `/event/${groupName}/schedule/list${searchParamsToString(searchParams)}`
-        compactUrl = `/event/${groupName}/schedule/compact${searchParamsToString(searchParams)}`
-        venueUrl = `/schedule/venue/${groupName}`
-    }
+    const viewPath = (v: string) => isIframe ? `/schedule/${v}/${groupName}` : `/event/${groupName}/schedule/${v}`
+    const query = searchParamsToString(searchParams)
+    const weeklyUrl = viewPath('week') + query
+    // if current date is in the week, open the daily view on the current date
+    const dailyUrl = viewPath('day') + (view === 'week' && dayjs.tz(new Date(), groupDetail.timezone!).isBetween(intervelStart, intervelEnd, 'day', '[]')
+        ? searchParamsToString(searchParams, ['start_date'])
+        : query)
+    const listingUrl = viewPath('list') + query
+    const compactUrl = viewPath('compact') + query
+    const venueUrl = `/schedule/venue/${groupName}`
 
     const isMultiDay = (event: IframeSchedulePageDataEvent) => {
         const tz = groupDetail.timezone || 'UTC'
@@ -256,10 +246,7 @@ export async function IframeSchedulePageData({   searchParams,
            })
            if (upcomingEvents.length > 0) {
              const newStartDate = dayjs.tz(new Date(upcomingEvents[0].start_time).getTime(), groupDetail.timezone || 'UTC').format('YYYY-MM-DD')
-             const redirectUrl = isIframe 
-             ?  `/schedule/${view}/${groupName}?start_date=${newStartDate}`
-             : `/event/${groupName}/schedule/${view}?start_date=${newStartDate}`
-             redirect(redirectUrl)
+             redirect(`${viewPath(view)}?start_date=${newStartDate}`)
            }
         }
 
@@ -297,5 +284,43 @@ export async function IframeSchedulePageData({   searchParams,
         eventHomeUrl,
         venueUrl,
         isIframe
+    }
+}
+/** End-of-day of each day `view` covers around `currDate`, in `timezone`. */
+export function scheduleDays(currDate: string | undefined, view: IframeSchedulePageDataProps['view'], timezone: string) {
+    const {start, end} = getInterval(currDate, view, timezone || undefined)
+    const last = dayjs.tz(end, timezone)
+    const days: DayjsType[] = []
+    let current = dayjs.tz(start, timezone)
+    while (current.isSameOrBefore(last)) {
+        days.push(current.endOf('day'))
+        current = current.add(1, 'day')
+    }
+    return days
+}
+
+/** Mirror the schedule's search params into the address bar without navigating. */
+export function replaceUrlSearchParams(searchParams: IframeSchedulePageSearchParams) {
+    const newSearchParams = new URLSearchParams()
+    Object.entries(searchParams).forEach(([key, value]) => {
+        newSearchParams.set(key, value)
+    })
+    window.history.replaceState({}, '', `${window.location.pathname}?${newSearchParams.toString()}`)
+}
+
+export function scheduleFilterLabels(lang: Dictionary): {filter: string, filterDialog: ScheduleFilterLabels} {
+    return {
+        filter: lang['Filter'],
+        filterDialog: {
+            filters: lang['Filters'],
+            tags: lang['Tags'],
+            venues: lang['Venues'],
+            tracks: lang['Tracks'],
+            joined: lang['Joined'],
+            recurring: lang['Repeating Events'],
+            multiDay: lang['Multi-day Events'],
+            cancel: lang['Cancel'],
+            showEvents: lang['Show Events']
+        }
     }
 }
