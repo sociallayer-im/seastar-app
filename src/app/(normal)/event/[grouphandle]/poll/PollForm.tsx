@@ -12,6 +12,7 @@ import {getAuth} from '@/utils'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import dayjs from '@/libs/dayjs'
+import FilterChip from '@/app/(normal)/event/[grouphandle]/FilterChip'
 
 /**
  * Create and edit share one form. On edit, whatever the server has locked
@@ -134,9 +135,9 @@ export default function PollForm({lang, group, poll}: {
         <label className="text-sm text-gray-500 block mt-4">{lang['Poll Type']}</label>
         <div className="flex-row-item-center gap-2 mt-1 flex-wrap">
             {(['single', 'multiple', 'number'] as PollType[]).map(t =>
-                <Chip key={t} active={pollType === t} disabled={locked} onClick={() => setPollType(t)}>
+                <FilterChip key={t} active={pollType === t} disabled={locked} onClick={() => setPollType(t)}>
                     {t === 'single' ? lang['Single choice'] : t === 'multiple' ? lang['Multiple choice'] : lang['Score']}
-                </Chip>
+                </FilterChip>
             )}
         </div>
 
@@ -173,12 +174,12 @@ export default function PollForm({lang, group, poll}: {
 
         <label className="text-sm text-gray-500 block mt-4">{lang['Who can vote']}</label>
         <div className="flex-row-item-center gap-2 mt-1 flex-wrap">
-            <Chip active={eligibility === 'members'} disabled={locked} onClick={() => setEligibility('members')}>
+            <FilterChip active={eligibility === 'members'} disabled={locked} onClick={() => setEligibility('members')}>
                 {lang['Members of this group']}
-            </Chip>
-            <Chip active={eligibility === 'custom'} disabled={locked} onClick={() => setEligibility('custom')}>
+            </FilterChip>
+            <FilterChip active={eligibility === 'custom'} disabled={locked} onClick={() => setEligibility('custom')}>
                 {lang['Selected groups or teams']}
-            </Chip>
+            </FilterChip>
         </div>
         {eligibility === 'custom' &&
             <div className="mt-2 rounded-lg border border-gray-200 p-3 text-sm">
@@ -243,14 +244,4 @@ export default function PollForm({lang, group, poll}: {
             {editing ? lang['Save'] : lang['Create Poll']}
         </Button>
     </div>
-}
-
-function Chip({active, disabled, onClick, children}: {
-    active: boolean, disabled?: boolean, onClick: () => void, children: React.ReactNode
-}) {
-    return <button onClick={onClick} disabled={disabled}
-        className={`shrink-0 text-sm rounded-full px-3 py-1 border duration-200 disabled:opacity-50 ${
-            active ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:border-gray-400'}`}>
-        {children}
-    </button>
 }

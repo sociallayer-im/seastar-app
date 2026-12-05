@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {Dictionary} from '@/lang'
@@ -19,6 +19,8 @@ import ProjectCover from './ProjectCover'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
 import {hackathonPhase} from '../../HackathonPanel'
+import FilterChip from '@/app/(normal)/event/[grouphandle]/FilterChip'
+import usePagedList from '@/app/(normal)/event/[grouphandle]/usePagedList'
 
 const DynamicLocalTime = dynamic(() => import('@/components/client/LocalTime'), {ssr: false})
 
@@ -148,28 +150,13 @@ export default function HackathonDetail({lang, groupDetail, hackathon: initial, 
 }
 
 function ProjectWall({lang, hackathon, base}: {lang: Dictionary, hackathon: HackathonDetailType, base: string}) {
-    const [items, setItems] = useState<HackathonProject[]>([])
     const [trackId, setTrackId] = useState<string | undefined>(undefined)
     const [recruiting, setRecruiting] = useState(false)
     const [sort, setSort] = useState<'stars' | 'newest'>('newest')
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(false)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        let cancelled = false
-        setLoading(true)
-        getHackathonProjects({
-            params: {hackathonId: hackathon.id, trackId, recruiting, sort, page, limit: PAGE_SIZE, authToken: getAuth()},
-            clientMode: CLIENT_MODE
-        }).then(res => {
-            if (cancelled) return
-            setItems(prev => page === 1 ? res.data : [...prev, ...res.data])
-            setHasMore(res.meta.page < res.meta.total_pages)
-        }).catch(() => { if (!cancelled && page === 1) setItems([]) })
-            .finally(() => { if (!cancelled) setLoading(false) })
-        return () => { cancelled = true }
-    }, [hackathon.id, trackId, recruiting, sort, page])
+    const {items, page, setPage, hasMore, loading} = usePagedList<HackathonProject>(page => getHackathonProjects({
+        params: {hackathonId: hackathon.id, trackId, recruiting, sort, page, limit: PAGE_SIZE, authToken: getAuth()},
+        clientMode: CLIENT_MODE
+    }), [hackathon.id, trackId, recruiting, sort])
 
     const reset = () => setPage(1)
     const trackOf = (id: string | null) => hackathon.tracks.find(t => t.id === id)
@@ -178,16 +165,16 @@ function ProjectWall({lang, hackathon, base}: {lang: Dictionary, hackathon: Hack
         <div className="flex-row-item-center justify-between flex-wrap gap-2 mb-3">
             <div className="font-semibold">{lang['Projects']} · {hackathon.projects_count}</div>
             <div className="flex-row-item-center gap-2 flex-wrap">
-                <Chip active={sort === 'newest'} onClick={() => { setSort('newest'); reset() }}>{lang['Newest']}</Chip>
-                <Chip active={sort === 'stars'} onClick={() => { setSort('stars'); reset() }}>{lang['Most starred']}</Chip>
-                <Chip active={recruiting} onClick={() => { setRecruiting(!recruiting); reset() }}>{lang['Recruiting']}</Chip>
+                <FilterChip active={sort === 'newest'} onClick={() => { setSort('newest'); reset() }}>{lang['Newest']}</FilterChip>
+                <FilterChip active={sort === 'stars'} onClick={() => { setSort('stars'); reset() }}>{lang['Most starred']}</FilterChip>
+                <FilterChip active={recruiting} onClick={() => { setRecruiting(!recruiting); reset() }}>{lang['Recruiting']}</FilterChip>
             </div>
         </div>
         {!!hackathon.tracks.length &&
             <div className="flex-row-item-center gap-2 flex-wrap mb-3">
-                <Chip active={!trackId} onClick={() => { setTrackId(undefined); reset() }}>{lang['All Tracks']}</Chip>
+                <FilterChip active={!trackId} onClick={() => { setTrackId(undefined); reset() }}>{lang['All Tracks']}</FilterChip>
                 {hackathon.tracks.map(t =>
-                    <Chip key={t.id} active={trackId === t.id} onClick={() => { setTrackId(t.id); reset() }}>{t.title}</Chip>)}
+                    <FilterChip key={t.id} active={trackId === t.id} onClick={() => { setTrackId(t.id); reset() }}>{t.title}</FilterChip>)}
             </div>}
 
         {!items.length && !loading
@@ -222,12 +209,4 @@ function ProjectWall({lang, hackathon, base}: {lang: Dictionary, hackathon: Hack
                 {lang['Load More']}
             </Button>}
     </div>
-}
-
-function Chip({active, onClick, children}: {active: boolean, onClick: () => void, children: React.ReactNode}) {
-    return <button onClick={onClick}
-        className={`shrink-0 text-sm rounded-full px-3 py-1 border duration-200 ${
-            active ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:border-gray-400'}`}>
-        {children}
-    </button>
 }
