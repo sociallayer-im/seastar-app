@@ -72,7 +72,10 @@ export async function request<T = any>(path: string, opts: RequestOptions = {}):
         method: opts.method || 'GET',
         headers,
         body,
-        ...(opts.noCache ? {cache: 'no-store' as const} : {})
+        // A signed-in response is about that viewer (current_membership,
+        // is_attending, ...). Never let any fetch cache — the server's or the
+        // browser's — hold one and hand it to a later request.
+        ...(opts.noCache || opts.authToken ? {cache: 'no-store' as const} : {})
     })
 
     if (resp.status === 204) return undefined as T

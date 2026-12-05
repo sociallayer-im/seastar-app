@@ -744,15 +744,27 @@ export const analyzeGroupMembershipAndCheckProfilePermissions = (groupDetail: Gr
     }
 }
 
+// The event roles that may edit an event — soon's EventPolicy::EDITOR_ROLES.
+export const EVENT_EDITOR_ROLES = ['group_host', 'custom_host', 'co_host', 'speaker']
+
+/**
+ * Whether the viewer may edit (operate) an event. The event detail carries the
+ * API's own answer (can_edit); lists don't, so this falls back to the same
+ * rule: the creator, a group manager/owner, or an editor role. The fallback
+ * can't see roles matched by email or private-track passes — the API decides.
+ */
+export const canOperateEvent = (eventDetail: EventDetail, isGroupManager: boolean, profile?: Profile | null) => {
+    if (!profile) return false
+    if (typeof eventDetail.can_edit === 'boolean') return eventDetail.can_edit
+    return isGroupManager
+        || eventDetail.owner?.id === profile.id
+        || !!eventDetail.event_roles?.some(role => EVENT_EDITOR_ROLES.includes(role.role) && role.item_id === profile.id)
+}
+
 export const checkEventPermissionsForProfile = (eventDetail: EventDetail, groupDetail: GroupDetail, profile?: Profile | null) => {
     const { canJoinEvent, isManager, isOwner } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, profile)
 
-    const isEventOperator = !!profile
-        && (isManager
-            || isOwner
-            || eventDetail.event_roles?.some(role => role.role === 'co_host' && role.item_id === profile.id)
-            || eventDetail.event_roles?.some(role => role.role === 'speaker' && role.item_id === profile.id)
-        )
+    const isEventOperator = canOperateEvent(eventDetail, isManager || isOwner, profile)
 
     // soon: a participant row with status attending/pending is a spot; paid
     // tickets are only attending once payment_status succeeds; check-in is the

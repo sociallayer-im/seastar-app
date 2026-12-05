@@ -1,5 +1,6 @@
 import {
     analyzeGroupMembershipAndCheckProfilePermissions,
+    canOperateEvent,
     checkProcess,
 } from "@/utils"
 import {redirect} from "next/navigation"
@@ -153,13 +154,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     const isEventCreator = !!eventDetail.owner && eventDetail.owner.id === currProfile?.id
 
     // check if the current user is an operator of the event, operator can edit the event
-    const isEventOperator = !!currProfile
-        && (isGroupManager
-            || isEventCreator
-            || eventDetail.event_roles?.some(role => role.role === 'co_host' && role.item_id === currProfile.id)
-            || eventDetail.event_roles?.some(role => role.role === 'speaker' && role.item_id === currProfile.id)
-            || eventDetail.event_roles?.some(role => role.role === 'custom_host' && role.item_id === currProfile.id)
-        )
+    const isEventOperator = canOperateEvent(eventDetail, isGroupManager, currProfile)
 
 
     const showParticipants = !eventDetail?.tickets?.length || isEventOperator

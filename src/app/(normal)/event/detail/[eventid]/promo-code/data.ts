@@ -2,7 +2,7 @@ import {getCouponByEventId, getEventDetailById, getGroupDetailById} from '@sola/
 import {CLIENT_MODE} from '@/app/config'
 import {redirect} from 'next/navigation'
 import {getCurrProfile, getServerSideAuth} from '@/app/actions'
-import {analyzeGroupMembershipAndCheckProfilePermissions} from '@/utils'
+import {analyzeGroupMembershipAndCheckProfilePermissions, canOperateEvent} from '@/utils'
 
 export interface PromoCodePageParams {
     eventid: string;
@@ -15,8 +15,9 @@ export interface PromoCodePageProps {
 export default async function PromoCodePageData({params}: PromoCodePageProps) {
     const {eventid} = params
 
+    // Signed in, so the detail carries can_edit.
     const eventDetail = await getEventDetailById({
-        params: {eventId: eventid},
+        params: {eventId: eventid, authToken: (await getServerSideAuth()) || undefined, includeParticipants: false},
         clientMode: CLIENT_MODE
     })
 
@@ -42,14 +43,7 @@ export default async function PromoCodePageData({params}: PromoCodePageProps) {
         isManager: isGroupManager,
     } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
-    const isEventCreator = eventDetail.owner.id === currProfile?.id
-
-    const isEventOperator = !!currProfile
-        && (isGroupManager
-            || isEventCreator
-            || eventDetail.event_roles?.some(role => role.role === 'co_host' && role.item_id === currProfile.id)
-            || eventDetail.event_roles?.some(role => role.role === 'speaker' && role.item_id === currProfile.id)
-        )
+    const isEventOperator = canOperateEvent(eventDetail, isGroupManager, currProfile)
 
     if (!isEventOperator) {
         redirect(`/event/detail/${eventDetail.id}`)

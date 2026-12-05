@@ -83,6 +83,10 @@ export interface EventDetail extends Event {
      *  the request carried a token, so it survives `participants` being left
      *  out. Undefined for an anonymous request. */
     current_participant?: Participant | null
+    /** Event detail only, signed-in: whether the viewer may edit this event —
+     *  the API's own rule (EventPolicy#update?). Prefer it to rebuilding the
+     *  rule from memberships and roles. */
+    can_edit?: boolean
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
     activity_history_categories?: string[] | null
