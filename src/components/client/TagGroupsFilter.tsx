@@ -33,10 +33,6 @@ export default function TagGroupsFilterProps({tags, values, onSelected, multiple
         }
     }
 
-    const handleGroupSelect = (groupTags: string[]) => {
-        onSelected?.(groupTags)
-    }
-
     // 找到包含当前标签的组
     const findGroupForTag = (tag: string) => {
         return edgeTagsGroups.find(group => group.tags.includes(tag))

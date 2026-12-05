@@ -1,7 +1,6 @@
 'use client'
 
 import {Button} from '@/components/shadcn/Button'
-import {getLabelColor} from '@/utils/label_color'
 import {Dictionary} from '@/lang'
 
 export interface TagsFilterProps {
@@ -37,7 +36,7 @@ export default function TagsFilter({tags, values, onSelected, multiple, lang, al
                 </div>
             </Button>
         }
-        {tags.filter((t, index) => !t.startsWith(':'))
+        {tags.filter(t => !t.startsWith(':'))
             .map((t, index) => {
                 const selected = values?.includes(t)
                 

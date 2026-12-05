@@ -1,7 +1,6 @@
 'use client'
 
 import {Button} from '@/components/shadcn/Button'
-import {getLabelColor} from '@/utils/label_color'
 import {Track} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 

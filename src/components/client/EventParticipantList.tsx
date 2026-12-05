@@ -3,7 +3,7 @@
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 
 import React from 'react'
-import {getAuth, shortWalletAddress} from '@/utils'
+import {getAuth} from '@/utils'
 import {Dictionary} from '@/lang'
 import {cancelAttendEvent, EventDetail, EventForm, ProfileDetail, Participant, checkInEventForParticipant, approveParticipant, rejectParticipant, getEventForm, getFormSubmission, listFormSubmissions, updateMyFormSubmission, FormSubmission, getEventParticipants} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
@@ -230,7 +230,6 @@ export default function EventParticipantList({
                         close={close!}
                         submission={submission}
                         form={form}
-                        participant={participant}
                         isPending={participant.status === 'pending'}
                         onUpdate={async (answers) => {
                             close?.()
@@ -455,12 +454,11 @@ export default function EventParticipantList({
     </div>
 }
 
-function MyApplicationDialog({lang, close, submission, form, participant, isPending, onUpdate}: {
+function MyApplicationDialog({lang, close, submission, form, isPending, onUpdate}: {
     lang: Dictionary
     close: () => void
     submission: FormSubmission | null
     form: EventForm | null
-    participant: Participant
     isPending: boolean
     onUpdate: (answers: Array<{field_id: string, value: string}>) => Promise<void>
 }) {

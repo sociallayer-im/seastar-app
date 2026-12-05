@@ -85,7 +85,7 @@ function FeatureItem(props: { popupCity: PopupCity, priority?: boolean }) {
 }
 
 function getDominantColor(imgUrl: string): Promise<string> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         const img = new Image()
         img.crossOrigin = 'Anonymous'
         img.src = imgUrl
