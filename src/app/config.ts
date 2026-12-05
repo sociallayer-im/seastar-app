@@ -102,6 +102,16 @@ export const MESSAGES = process.env.NEXT_PUBLIC_MESSAGES === 'true'
 // actually-installed merchant are authoritative; this only hides UI.
 export const WECHAT_PAY_ENABLED = process.env.NEXT_PUBLIC_WECHAT_PAY_ENABLED === 'true'
 
+// Hosted JSAPI cashier (soon WechatCashier), two halves of one flow:
+// - WECHAT_CASHIER, on a site whose domain is NOT registered with the WeChat
+//   official account (sola.day): WeChat Pay goes through a signed link to the
+//   cashier page — opened directly inside WeChat, or scanned as a QR code
+//   from any other browser — instead of paying on this page.
+// - WECHAT_CASHIER_API, on the site that HOSTS the cashier page (soda.fan):
+//   the API that owns the orders it collects for. Unset, /wechat-pay is a 404.
+export const WECHAT_CASHIER = process.env.NEXT_PUBLIC_WECHAT_CASHIER === 'true'
+export const WECHAT_CASHIER_API = process.env.NEXT_PUBLIC_WECHAT_CASHIER_API || ''
+
 // The next two are opt-OUT, unlike the flags above. Both features have always
 // been unconditionally on, and .env.production is gitignored — an opt-in flag
 // would make them vanish from SG the first time someone builds without that

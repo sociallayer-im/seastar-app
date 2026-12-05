@@ -210,3 +210,47 @@ export const updateWithdrawalStatus = async ({params, clientMode}: SolaSdkFuncti
         clientMode
     })
 }
+
+/**
+ * Hosted JSAPI cashier (soon WechatCashier). For a deployment whose own domain
+ * is not registered with the WeChat official account (sola.day): the backend
+ * signs a short-lived link to the cashier page on a registered domain
+ * (soda.fan), opened inside WeChat or scanned as a QR code.
+ */
+export const createWechatCashier = async ({params, clientMode}: SolaSdkFunctionParams<{
+    ticketItemId: string,
+    authToken: string
+}>) => {
+    return await request<{ cashier_url: string, expires_in: number }>(
+        `/tickets/${encodeURIComponent(params.ticketItemId)}/wechat_cashier`, {
+            method: 'POST',
+            authToken: params.authToken,
+            clientMode
+        })
+}
+
+export interface WechatCashierPrepay {
+    pay_params?: WechatPayParams
+    return_url?: string
+    error?: string
+    code?: string
+}
+
+/**
+ * Called BY the cashier page, against the API that owns the order — which is
+ * not this deployment's own API, so it takes the base URL explicitly instead
+ * of going through `request`. No session: the signed token `t` is the
+ * credential, and `code` is the 网页授权 code the backend redeems for the
+ * payer's openid. Resolves with the error body instead of throwing, because
+ * the page acts on its `code` and `return_url`.
+ */
+export const wechatCashierPrepay = async (apiBase: string, t: string, code: string): Promise<WechatCashierPrepay> => {
+    const resp = await fetch(`${apiBase.replace(/\/$/, '')}/api/v1/wechat_cashier/prepay`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({t, code}),
+        cache: 'no-store'
+    })
+    const data = await resp.json().catch(() => ({})) as WechatCashierPrepay
+    return resp.ok ? data : {...data, error: data.error || `Request failed (${resp.status})`}
+}

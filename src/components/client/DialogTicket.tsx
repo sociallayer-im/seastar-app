@@ -38,7 +38,8 @@ import DropdownMenu from '@/components/client/DropdownMenu'
 import {Input} from '@/components/shadcn/Input'
 import {Button} from '@/components/shadcn/Button'
 import useModal from '@/components/client/Modal/useModal'
-import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
+import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, STRIPE_ENABLED, WECHAT_CASHIER, WECHAT_PAY_ENABLED} from '@/app/config'
+import WechatCashierQr, {startWechatCashier} from '@/components/client/WechatCashierQr'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Switch} from '@/components/shadcn/Switch'
 import FormFieldsInput, {FormValues, validateFormValues} from '@/components/client/FormFieldsInput'
@@ -88,7 +89,11 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
      * disables the button (invisible for one tick) and shows nothing.
      */
     const [wechatPayReady, setWechatPayReady] = useState<boolean | null>(null)
-    useEffect(() => { setWechatPayReady(isMobileWechatBrowser()) }, [])
+    // Through the hosted cashier any browser can pay: outside WeChat the
+    // buyer scans a QR code with it instead.
+    useEffect(() => { setWechatPayReady(WECHAT_CASHIER || isMobileWechatBrowser()) }, [])
+    /** The cashier link being shown as a QR code, while we wait for the scan. */
+    const [cashierQr, setCashierQr] = useState<{url: string, expiresIn: number, ticketItemId: string} | null>(null)
 
     const router = useRouter()
 
@@ -538,6 +543,11 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
      * 'fail' it cancels nothing: a failed sheet is not proof no money moved.
      */
     const payWithWechat = async (ticketItem: TicketItem) => {
+        if (WECHAT_CASHIER) {
+            const started = await startWechatCashier(ticketItem.id)
+            if ('url' in started) setCashierQr({...started, ticketItemId: ticketItem.id})
+            return
+        }
         // Unreachable via handlePay, which checks first — kept because the
         // environment can change under a long-lived dialog, and reaching it
         // with an order in hand must not strand that order.
@@ -945,6 +955,21 @@ export default function DialogTicket({ticket, lang, currProfile, close, eventDet
                 <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full"/>
                 {lang['Payment processing']}
             </div>
+        }
+
+        {cashierQr && !!currProfile &&
+            <WechatCashierQr lang={lang} url={cashierQr.url} expiresIn={cashierQr.expiresIn}
+                             eventId={eventDetail.id} profileName={currProfile.id} ticketItemId={cashierQr.ticketItemId}
+                             onPaid={() => settleInPlace()}
+                             onExpired={() => {
+                                 // Not a failure: the order is still payable from the
+                                 // event page ("Continue payment"), and if the scan
+                                 // went through the callback settles it anyway.
+                                 setCashierQr(null)
+                                 setPaymentError(lang['WeChat Pay QR expired'])
+                                 setBuying(false)
+                                 router.refresh()
+                             }}/>
         }
 
         {!!ticket.payment_methods?.length && !!currProfile && !soldOut && !stopSelling && !pendingTicketItem && !confirming &&

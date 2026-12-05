@@ -5,7 +5,8 @@ import {Dictionary} from '@/lang'
 import {groupPassDates} from "@/utils/groupPasses"
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 import {Button} from '@/components/shadcn/Button'
-import {CLIENT_MODE} from '@/app/config'
+import {CLIENT_MODE, WECHAT_CASHIER} from '@/app/config'
+import WechatCashierQr, {startWechatCashier} from '@/components/client/WechatCashierQr'
 import {invokeWechatPay, isMobileWechatBrowser} from '@/utils/wechat_pay'
 import {useState} from 'react'
 import {useRouter} from 'next/navigation'
@@ -37,6 +38,7 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
     const waitlistEntry = eventDetail.ticket_waitlist?.current_entry
     const [resuming, setResuming] = useState<string | null>(null)
     const [error, setError] = useState<{id: string, message: string} | null>(null)
+    const [cashierQr, setCashierQr] = useState<{url: string, expiresIn: number, ticketItemId: string} | null>(null)
     const cancellationStarted = ['cancelling', 'cancelled'].includes(eventDetail.status || '')
     const locked = cancellationStarted || attended || paymentPending || pendingOrders.length > 0 || groupPassDenied
 
@@ -68,6 +70,11 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
             if (order.chain === 'stripe') {
                 const {checkout_url} = await createStripeCheckoutSession(request)
                 window.location.assign(checkout_url)
+                return
+            }
+            if (WECHAT_CASHIER) {
+                const started = await startWechatCashier(order.id)
+                if ('url' in started) setCashierQr({...started, ticketItemId: order.id})
                 return
             }
             if (!isMobileWechatBrowser()) throw new Error(lang['Open in WeChat to pay'])
@@ -147,6 +154,14 @@ export default function TicketList({eventDetail, lang, currProfile, attended, pa
                                                            ticketItemId={order.id}/>}
                             </div>
                             {error?.id === order.id && <p role="alert" className="mt-2 text-red-600">{error.message}</p>}
+                            {cashierQr?.ticketItemId === order.id && !!currProfile &&
+                                <WechatCashierQr lang={lang} url={cashierQr.url} expiresIn={cashierQr.expiresIn}
+                                                 eventId={eventDetail.id} profileName={currProfile.id} ticketItemId={order.id}
+                                                 onPaid={() => window.location.assign(`/event/detail/${eventDetail.id}?payment=success&ticket_item=${order.id}`)}
+                                                 onExpired={() => {
+                                                     setCashierQr(null)
+                                                     setError({id: order.id, message: lang['WeChat Pay QR expired']})
+                                                 }}/>}
                         </div>
                     })}
                 </div>}
