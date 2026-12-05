@@ -36,7 +36,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
     const [joinedUser, setJoinedUser] = useState<Profile[]>([])
     const [isJoinedOtherVoucherId, setIsJoinedOtherVoucherId] = useState<null | string>(null)
     const [joinedTargetUser, setJoinedTargetUser] = useState<null | Profile>(null)
-    const [joinedActivityId, setJoinedActivityId] = useState<null | string>(null)
     const [joinedUserPopupcitys, setJoinedUserPopupcitys] = useState<{
         [index: string]: { name?: string, groups: Group[] }
     }>({})
@@ -99,7 +98,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
                 setJoinedTargetUser(null)
                 setJoinedUser([])
                 setIsJoinedOtherVoucherId(null)
-                setJoinedActivityId(null)
                 return
             }
 
@@ -118,7 +116,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
                 setJoinedTargetUser(null)
                 setJoinedUser([])
                 setIsJoinedOtherVoucherId(null)
-                setJoinedActivityId(null)
                 setVoucherId(null)
             }
         })()
@@ -190,7 +187,6 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
             })
             setJoinedTargetUser(joinInfo.voucher.sender)
             setIsJoinedOtherVoucherId(voucherId)
-            setJoinedActivityId(joinInfo.activities.find(a => a.initiator.id === user?.id)?.id || null)
         } catch (e: any) {
             console.error(e)
             toast({

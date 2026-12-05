@@ -7,7 +7,7 @@ import {displayProfileName, getAuth, sanitizeReturnTarget} from "@/utils"
 import {Button, buttonVariants} from "@/components/shadcn/Button"
 import {Textarea} from "@/components/shadcn/Textarea"
 import CreateBadgePageData from '@/app/(normal)/badge-class/create/data'
-import {BadgeClass, Profile, Group, createBadgeClass} from '@sola/sdk'
+import {BadgeClass, Profile, createBadgeClass} from '@sola/sdk'
 import {useEffect, useMemo, useState} from "react"
 import useUploadAvatar from '@/hooks/useUploadAvatar'
 import Avatar from '@/components/Avatar'

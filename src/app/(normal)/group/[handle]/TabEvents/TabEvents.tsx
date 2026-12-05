@@ -4,7 +4,6 @@ import CardEvent from "@/components/CardEvent"
 import {selectLang} from "@/app/actions"
 import {buttonVariants} from "@/components/shadcn/Button"
 import {Profile} from '@sola/sdk'
-import {Dictionary} from '@/lang'
 
 export default async function GroupEvents({handle, canPublishEvent}: {
     handle: string,

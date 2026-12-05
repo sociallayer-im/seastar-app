@@ -1,7 +1,6 @@
 'use client'
 
 import {Button, ButtonProps} from '@/components/shadcn/Button'
-import {useState} from 'react'
 import {cancelEvent} from '@sola/sdk'
 import {getAuth} from '@/utils'
 import {CLIENT_MODE} from '@/app/config'

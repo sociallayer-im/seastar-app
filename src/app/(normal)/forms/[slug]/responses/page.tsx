@@ -1,6 +1,6 @@
 import {redirect} from 'next/navigation'
 import {getForm, listFormResponses} from '@sola/sdk'
-import {getCurrProfile, getServerSideAuth, selectLang} from '@/app/actions'
+import {getServerSideAuth, selectLang} from '@/app/actions'
 import {CLIENT_MODE} from '@/app/config'
 import {FormAnswerValue} from '@/components/client/FormFieldsInput'
 import ExportCsvBtn from '@/app/(normal)/forms/[slug]/responses/ExportCsvBtn'

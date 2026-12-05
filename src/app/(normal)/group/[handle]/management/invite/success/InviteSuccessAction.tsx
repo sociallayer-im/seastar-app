@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/shadcn/Button"
 import { Dictionary } from "@/lang"
-import { toast, useToast } from "@/components/shadcn/Toast/use-toast"
+import { useToast } from "@/components/shadcn/Toast/use-toast"
 import {useRouter} from 'next/navigation'
 
 export default function InviteSuccessAction({ groupName, lang, id, code }: { groupName: string, lang: Dictionary, id?: string, code?: string }) {
