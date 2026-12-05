@@ -8,12 +8,6 @@ export interface Media_Meta_Type {
 }
 
 export const Media_Meta: { [index in keyof SocialMedia]: Media_Meta_Type } = {
-    // website: {
-    //     label: 'Website',
-    //     icon: 'media-web',
-    //     valueType: 'url',
-    //     eg: 'eg. https://xxxx.com'
-    // },
     twitter: {
         label: 'X',
         icon: 'media-x',
@@ -64,61 +58,19 @@ export const Media_Meta: { [index in keyof SocialMedia]: Media_Meta_Type } = {
     },
 }
 
-export const getMeta = (key: keyof SocialMedia) => {
-    return Media_Meta[key]
+// The username inside each platform's profile URL; types without one store the raw value.
+const PROFILE_URL_RE: Partial<Record<keyof SocialMedia, RegExp>> = {
+    twitter: /https:\/\/x\.com\/([^\/]+)/,
+    github: /https:\/\/github\.com\/([^\/]+)/,
+    ens: /https:\/\/app\.ens\.domains\/([^\/]+)/,
+    // https://hey.xyz/u/augustuscaesar
+    lens: /https:\/\/hay\.xyz\/u\/([^\/]+)/,
+    telegram: /https:\/\/t\.me\/([^\/]+)/,
 }
 
 export const urlToUsername = (url: string, type: keyof SocialMedia) => {
-    if (type === 'twitter') {
-        const match = url.match(/https:\/\/x\.com\/([^\/]+)/)
-        if (match && match[1]) {
-            return match[1]
-        }
-        return url
-    }
-
-    if (type === 'github') {
-        const match = url.match(/https:\/\/github\.com\/([^\/]+)/)
-        if (match && match[1]) {
-            return match[1]
-        }
-        return url
-    }
-
-    if (type === 'discord') {
-        return url
-    }
-
-    if (type === 'ens') {
-        const match = url.match(/https:\/\/app\.ens\.domains\/([^\/]+)/)
-        if (match && match[1]) {
-            return match[1]
-        }
-        return url
-    }
-
-    if (type === 'lens') {
-        // https://hey.xyz/u/augustuscaesar
-        const match = url.match(/https:\/\/hay\.xyz\/u\/([^\/]+)/)
-        if (match && match[1]) {
-            return match[1]
-        }
-        return url
-    }
-
-    if (type === 'nostr') {
-        return url
-    }
-
-    if (type === 'telegram') {
-        const match = url.match(/https:\/\/t\.me\/([^\/]+)/)
-        if (match && match[1]) {
-            return match[1]
-        }
-        return url
-    }
-
-    return url
+    const re = PROFILE_URL_RE[type]
+    return (re && url.match(re)?.[1]) || url
 }
 
 export const usernameToUrl = (username: string, type: keyof Solar.SocialMedia) => {
