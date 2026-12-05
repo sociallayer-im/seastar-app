@@ -1,22 +1,19 @@
 'use client'
 
-import {GroupDetail, updateGroup} from '@sola/sdk'
+import {GroupDetail} from '@sola/sdk'
+import useSaveGroup from '@/app/(normal)/event/[grouphandle]/useSaveGroup'
 import {Dictionary} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Switch} from '@/components/shadcn/Switch'
 import {useState} from 'react'
-import {getAuth, normalizeGroupPermission} from '@/utils'
-import {CLIENT_MODE, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
-import useModal from '@/components/client/Modal/useModal'
-import {useToast} from '@/components/shadcn/Toast/use-toast'
+import {normalizeGroupPermission} from '@/utils'
+import {HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
 import {useRouter} from 'next/navigation'
 
 export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDetail, lang: Dictionary}) {
     const router = useRouter()
     const [draft, setDraft] = useState(groupDetail)
-
-    const {showLoading, closeModal} = useModal()
-    const {toast} = useToast()
+    const saveGroup = useSaveGroup(lang)
 
     const tiers = [
         ['everyone', lang['Everyone']],
@@ -26,30 +23,10 @@ export default function PermissonForm({lang, groupDetail}: {groupDetail: GroupDe
     const memberTiers = tiers.slice(1)
 
     const handleSave = async () => {
-        const loading = showLoading()
-        try {
-            const authToken = getAuth()
-            await updateGroup({
-                params: {
-                    group: draft,
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
-            })
-            toast({title: lang['Save successful'], variant: 'success'})
-            setTimeout(() => {
-                router.push(`/event/${groupDetail.name}/setting`)
-                router.refresh()
-            }, 1500)
-        } catch (e: unknown) {
-            console.error(e)
-            toast({
-                description: e instanceof Error ? e.message : lang['Save failed'],
-                variant: 'destructive'
-            })
-        } finally {
-            closeModal(loading)
-        }
+        await saveGroup(draft, () => setTimeout(() => {
+            router.push(`/event/${groupDetail.name}/setting`)
+            router.refresh()
+        }, 1500))
     }
 
     return <div className="min-h-[calc(100svh-48px)] w-full">
