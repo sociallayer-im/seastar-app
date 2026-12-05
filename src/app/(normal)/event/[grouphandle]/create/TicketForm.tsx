@@ -231,7 +231,6 @@ export interface TicketItemProps {
     tracks: Track[],
     currProfile: ProfileDetail,
     eventRoles: EventRole[],
-    itemChecker?: { check: () => boolean }
     errors?: TicketErrMsg
     isGroupTicketEvent?: boolean
     canSetFiatPayment?: boolean
@@ -312,7 +311,6 @@ function TicketItem({
                 title: 'Cannot remove existing ticket',
                 variant: 'destructive'
             })
-            // onChange({...ticketDraft, _destroy: '1'})
         } else {
             onRemove()
         }
@@ -328,14 +326,12 @@ function TicketItem({
             let groupHostBadgeClasses: BadgeClass[] = []
             const groupHost = eventRoles.find(r => r.role === 'group_host')
             if (groupHost) {
-                if (groupHost) {
-                    groupHostBadgeClasses = await getBadgeClassByGroupId({
-                        params: {
-                            groupId: groupHost.item_id!
-                        },
-                        clientMode: CLIENT_MODE
-                    })
-                }
+                groupHostBadgeClasses = await getBadgeClassByGroupId({
+                    params: {
+                        groupId: groupHost.item_id!
+                    },
+                    clientMode: CLIENT_MODE
+                })
             }
             closeModal(loading)
             selectBadgeClass({
@@ -372,7 +368,7 @@ function TicketItem({
                    value={ticketDraft.title || ''}
                    onChange={e => setTicketDraft({...ticketDraft, title: e.target.value})}
             />
-            {!!errors?.title && <div className="err-msg text-red-400 mt-2 text-xs">{errors?.title}</div>}
+            <ErrMsg msg={errors?.title} className="mt-2"/>
 
         </div>
         <div className="my-3">
@@ -416,36 +412,10 @@ function TicketItem({
             </div>
         }
         {showPrice && <div className="my-3">
-            <div className="flex-row-item-center">
-                <div className="text-sm mr-6">{lang['Price']}</div>
-                <div className="flex-row-item-center text-sm font-semibold">
-                    <div className="flex-row-item-center cursor-pointer"
-                         onClick={() => {
-                             setEnablePayment(false)
-                         }}>
-                        <div>{lang['Free']}</div>
-                        {
-                            !enablePayment
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                    <div className="flex-row-item-center ml-3 cursor-pointer"
-                         onClick={() => {
-                             setEnablePayment(true)
-                         }}>
-                        <div>{lang['Payment']}</div>
-                        {
-                            enablePayment
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                </div>
-            </div>
+            <BinaryChoice label={lang['Price']} offLabel={lang['Free']} onLabel={lang['Payment']}
+                          value={enablePayment} onSelect={setEnablePayment}/>
 
-            {enablePayment && !!errors?.payment &&
-                <div className="err-msg text-red-400 mt-2 text-xs">{errors.payment}</div>}
+            {enablePayment && <ErrMsg msg={errors?.payment} className="mt-2"/>}
 
             {enablePayment &&
                 <PaymentMethodForm
@@ -462,35 +432,12 @@ function TicketItem({
         </div>}
 
         <div className="my-3">
-            <div className="flex-row-item-center">
-                <div className="text-sm mr-6">{lang['Ticket amount']}</div>
-                <div className="flex-row-item-center text-sm font-semibold">
-                    <div className="flex-row-item-center cursor-pointer"
-                         onClick={() => {
-                             setEnableQuantity(false)
-                             setTicketDraft({...ticketDraft, quantity: null})
-                         }}>
-                        <div>{lang['No limit']}</div>
-                        {
-                            !enableQuantity
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                    <div className="flex-row-item-center ml-3 cursor-pointer"
-                         onClick={() => {
-                             setEnableQuantity(true)
-                             setTicketDraft({...ticketDraft, quantity: ticketDraft.quantity ?? NaN})
-                         }}>
-                        <div>{lang['Limit']}</div>
-                        {
-                            enableQuantity
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                </div>
-            </div>
+            <BinaryChoice label={lang['Ticket amount']} offLabel={lang['No limit']} onLabel={lang['Limit']}
+                          value={enableQuantity}
+                          onSelect={limit => {
+                              setEnableQuantity(limit)
+                              setTicketDraft({...ticketDraft, quantity: limit ? ticketDraft.quantity ?? NaN : null})
+                          }}/>
             {
                 enableQuantity &&
                 <Input type="number"
@@ -503,40 +450,19 @@ function TicketItem({
                        value={Number.isFinite(ticketDraft.quantity) ? ticketDraft.quantity ?? '' : ''}/>
             }
 
-            {!!errors?.quantity && <div className="err-msg text-red-400 mt-2 text-xs">{errors?.quantity}</div>}
+            <ErrMsg msg={errors?.quantity} className="mt-2"/>
         </div>
 
         <div className="my-3">
-            <div className="flex-row-item-center">
-                <div className="text-sm mr-6">{lang['Ticket sales end time']}</div>
-                <div className="flex-row-item-center text-sm font-semibold">
-                    <div className="flex-row-item-center cursor-pointer"
-                         onClick={() => {
-                             setEnableEndTime(false)
-                             setTicketDraft({...ticketDraft, end_time: null})
-                         }}>
-                        <div>{lang['No limit']}</div>
-                        {
-                            !enableEndTime
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                    <div className="flex-row-item-center ml-3 cursor-pointer"
-                         onClick={() => {
-                             setEnableEndTime(true)
-                             const initDataTime = dayjs().hour(23).minute(59).toDate().toISOString()
-                             setTicketDraft({...ticketDraft, end_time: initDataTime})
-                         }}>
-                        <div>{lang['Limit']}</div>
-                        {
-                            enableEndTime
-                                ? <i className="uil-check-circle ml-2 text-2xl text-green-500"/>
-                                : <i className="uil-circle ml-2 text-2xl text-gray-500"/>
-                        }
-                    </div>
-                </div>
-            </div>
+            <BinaryChoice label={lang['Ticket sales end time']} offLabel={lang['No limit']} onLabel={lang['Limit']}
+                          value={enableEndTime}
+                          onSelect={limit => {
+                              setEnableEndTime(limit)
+                              setTicketDraft({
+                                  ...ticketDraft,
+                                  end_time: limit ? dayjs().hour(23).minute(59).toDate().toISOString() : null
+                              })
+                          }}/>
             {
                 enableEndTime &&
                 <div className="grid grid-cols-2 gap-3">
@@ -578,9 +504,7 @@ function TicketItem({
                          membership_duration_days: ticketDraft.membership_duration_days || 30
                      })}>
                     <div className="text-sm mr-6">{lang['Membership card']}</div>
-                    {ticketDraft.ticket_type === 'membership_card'
-                        ? <i className="uil-check-circle text-2xl text-green-500"/>
-                        : <i className="uil-circle text-2xl text-gray-500"/>}
+                    <ChoiceIcon checked={ticketDraft.ticket_type === 'membership_card'}/>
                 </div>
                 <div className="text-xs text-gray-500">{lang['Membership card hint']}</div>
                 {
@@ -676,9 +600,7 @@ function TicketItem({
             <div className="flex-row-item-center cursor-pointer"
                  onClick={() => setTicketDraft({...ticketDraft, need_approval: !ticketDraft.need_approval})}>
                 <div className="text-sm mr-6">{lang['Require Approval (Optional)']}</div>
-                {ticketDraft.need_approval
-                    ? <i className="uil-check-circle text-2xl text-green-500"/>
-                    : <i className="uil-circle text-2xl text-gray-500"/>}
+                <ChoiceIcon checked={ticketDraft.need_approval}/>
             </div>
             <div className="text-xs text-gray-500">{lang['Ticket approval hint']}</div>
         </div>
@@ -741,7 +663,6 @@ export interface PaymentMethodForm {
     // a ticket is left as it is, editable like before.
     canSetFiat?: boolean
     onChange: (paymentMethods: PaymentMethod[]) => void
-    checker?: { check: undefined | null | (() => boolean) }
     errors?: { price?: string, receiver_address?: string }[]
 }
 
@@ -959,18 +880,10 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                     settles in its own currency and the amount
                                     below is minor units of THAT one. */}
                                 <div>{lang['Price']} ({(p.currency || 'usd').toUpperCase()})</div>
-                                <Input type="number"
-                                       value={!!p.price || Number(p.price) === 0 ? p.price / 100 : ''}
-                                       onWheel={e => e.currentTarget.blur()}
-                                       inputSize={'md'}
-                                       onChange={e => updateMethod(index, {
-                                           price: Math.round(parseFloat(e.target.value) * 100) || 0
-                                       })}
-                                       className="ml-2"/>
+                                <PriceInput price={p.price} scale={100}
+                                            onChange={price => updateMethod(index, {price})}/>
                             </div>
-                            {!!props.errors?.[index]?.price &&
-                                <div className="err-msg text-red-400 mb-2 text-xs">{props.errors?.[index]?.price}</div>
-                            }
+                            <ErrMsg msg={props.errors?.[index]?.price} className="mb-2"/>
 
                             {/* No key yet: connect one right here. Sending the
                                 organizer to their profile settings meant
@@ -1034,9 +947,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
 
                             {stripeKeyNotOwners &&
                                 <div className="text-xs text-amber-700 mt-2">{lang['Stripe key owner only']}</div>}
-                            {!!props.errors?.[index]?.receiver_address &&
-                                <div className="err-msg text-red-400 mt-2 text-xs">{props.errors?.[index]?.receiver_address}</div>
-                            }
+                            <ErrMsg msg={props.errors?.[index]?.receiver_address} className="mt-2"/>
                             <div className="text-xs text-gray-500 mt-2">{lang['Card payment intro']}</div>
                         </div>
                     }
@@ -1054,20 +965,12 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                             </div>
                             <div className="flex-row-item-center text-sm">
                                 <div>{lang['Price']} (CNY)</div>
-                                <Input type="number"
-                                       value={!!p.price || Number(p.price) === 0 ? p.price / 100 : ''}
-                                       onWheel={e => e.currentTarget.blur()}
-                                       inputSize={'md'}
-                                       onChange={e => updateMethod(index, {
-                                           // Stored in 分, shown in 元 — the same
-                                           // minor-unit convention as the card rail.
-                                           price: Math.round(parseFloat(e.target.value) * 100) || 0
-                                       })}
-                                       className="ml-2"/>
+                                {/* Stored in 分, shown in 元 — the same
+                                    minor-unit convention as the card rail. */}
+                                <PriceInput price={p.price} scale={100}
+                                            onChange={price => updateMethod(index, {price})}/>
                             </div>
-                            {!!props.errors?.[index]?.price &&
-                                <div className="err-msg text-red-400 mt-2 text-xs">{props.errors?.[index]?.price}</div>
-                            }
+                            <ErrMsg msg={props.errors?.[index]?.price} className="mt-2"/>
                             <div className="text-xs text-gray-500 mt-2">{lang['WeChat Pay intro']}</div>
                             <div className="text-xs text-gray-500 mt-1">{lang['WeChat Pay organizer note']}</div>
                             {/* What this price will cost the organizer later:
@@ -1116,18 +1019,10 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                             />
                                         </DropdownMenu>
                                     </div>
-                                    <Input type="number"
-                                           value={!!p.price || Number(p.price) === 0 ? p.price / 10 ** currToken.decimals : ''}
-                                           onWheel={e => e.currentTarget.blur()}
-                                           inputSize={'md'}
-                                           onChange={e => updateMethod(index, {
-                                               price: Math.round(parseFloat(e.target.value) * 10 ** currToken.decimals) || 0
-                                           })}
-                                           className="ml-2"/>
+                                    <PriceInput price={p.price} scale={10 ** currToken.decimals}
+                                                onChange={price => updateMethod(index, {price})}/>
                                 </div>
-                                {!!props.errors?.[index]?.price &&
-                                    <div className="err-msg text-red-400 mb-2 text-xs">{props.errors?.[index]?.price}</div>
-                                }
+                                <ErrMsg msg={props.errors?.[index]?.price} className="mb-2"/>
 
                                 <div className="flex-row-item-center flex-1 text-sm">
                                     <div className="whitespace-nowrap">{lang['Receiving wallet']}</div>
@@ -1139,9 +1034,7 @@ function PaymentMethodForm({lang, ...props}: PaymentMethodForm) {
                                         inputSize={'md'}
                                         className="ml-2 flex-1"/>
                                 </div>
-                                {!!props.errors?.[index]?.receiver_address &&
-                                    <div className="err-msg text-red-400 mt-2 text-xs">{props.errors?.[index]?.receiver_address}</div>
-                                }
+                                <ErrMsg msg={props.errors?.[index]?.receiver_address} className="mt-2"/>
 
                                 <div className="mt-3">
                                     <div className="text-xs text-gray-500 mb-2">Chains</div>
@@ -1214,4 +1107,42 @@ function AddRailButton({icon, iconClass, title, detail, onClick}: {
         </span>
         <i className="uil-plus-circle text-xl text-green-500 ml-2"/>
     </button>
+}
+
+function ChoiceIcon({checked, className = ''}: { checked?: boolean | null, className?: string }) {
+    return <i className={`${checked ? 'uil-check-circle text-green-500' : 'uil-circle text-gray-500'} text-2xl ${className}`}/>
+}
+
+// A labelled pair of radio-like options: off on the left, on on the right.
+function BinaryChoice({label, offLabel, onLabel, value, onSelect}: {
+    label: string, offLabel: string, onLabel: string, value: boolean, onSelect: (value: boolean) => void
+}) {
+    return <div className="flex-row-item-center">
+        <div className="text-sm mr-6">{label}</div>
+        <div className="flex-row-item-center text-sm font-semibold">
+            <div className="flex-row-item-center cursor-pointer" onClick={() => onSelect(false)}>
+                <div>{offLabel}</div>
+                <ChoiceIcon checked={!value} className="ml-2"/>
+            </div>
+            <div className="flex-row-item-center ml-3 cursor-pointer" onClick={() => onSelect(true)}>
+                <div>{onLabel}</div>
+                <ChoiceIcon checked={value} className="ml-2"/>
+            </div>
+        </div>
+    </div>
+}
+
+function ErrMsg({msg, className}: { msg?: string, className: string }) {
+    return msg ? <div className={`err-msg text-red-400 text-xs ${className}`}>{msg}</div> : null
+}
+
+// A price kept in minor units (cents, 分, token base units) and edited in
+// whole ones; `scale` is how many minor units make one.
+function PriceInput({price, scale, onChange}: { price: number, scale: number, onChange: (price: number) => void }) {
+    return <Input type="number"
+                  value={!!price || Number(price) === 0 ? price / scale : ''}
+                  onWheel={e => e.currentTarget.blur()}
+                  inputSize={'md'}
+                  onChange={e => onChange(Math.round(parseFloat(e.target.value) * scale) || 0)}
+                  className="ml-2"/>
 }
