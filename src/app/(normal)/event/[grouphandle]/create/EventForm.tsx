@@ -12,7 +12,6 @@ import LocationInput from "@/components/client/LocationInput"
 import {
   cfImage,
   checkTrackSuitable,
-  eventCoverTimeStr,
   getAuth,
   isEventTimeSuitable,
 } from "@/utils"
@@ -38,6 +37,7 @@ import useExternalEvent from "@/hooks/useExternalEvent"
 import useConfirmDialog from "@/hooks/useConfirmDialog"
 import { EditorRef } from "@/components/client/Editor/RichTextEditor"
 import DropdownMenu from "@/components/client/DropdownMenu"
+import DefaultEventCover from "@/app/(normal)/event/DefaultEventCover"
 
 const RichTextEditorDynamic = dynamic(
   () => import("@/components/client/Editor/RichTextEditor"),
@@ -280,22 +280,9 @@ export default function EventForm({
           <div className="sm:order-2 mt-4 sm:mt-0 mb-8">
             {!draft.image_url ? (
               <div className="mb-4 shrink-0 w-[324px] h-[324px] overflow-hidden mx-auto">
-                <div
-                  className="default-cover w-[452px] h-[452px]"
-                  style={{ transform: "scale(0.72)" }}
-                >
-                  <div className="webkit-box-clamp-2 font-semibold text-[27px] max-h-[80px] w-[312px] absolute left-[76px] top-[78px]">
-                    {draft.title || lang["Event Name"]}
-                  </div>
-                  <div className="text-lg absolute font-semibold left-[76px] top-[178px]">
-                    {eventCoverTimeStr(draft.start_time!, draft.timezone!, lang).date}
-                    <br />
-                    {eventCoverTimeStr(draft.start_time!, draft.timezone!, lang).time}
-                  </div>
-                  <div className="text-lg absolute font-semibold left-[76px] top-[240px]">
-                    {draft.location}
-                  </div>
-                </div>
+                <DefaultEventCover title={draft.title || lang["Event Name"]}
+                  startTime={draft.start_time!} timezone={draft.timezone!}
+                  location={draft.location} scale={0.72} lang={lang}/>
               </div>
             ) : (
               <img

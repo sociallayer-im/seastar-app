@@ -6,7 +6,6 @@ import EventDetailPage, {
 import {
     cfImage,
     displayProfileName,
-    eventCoverTimeStr,
     genGoogleMapLink,
     getAvatar,
     getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam
@@ -46,6 +45,7 @@ import SelfServiceTicketCancellation from '@/components/client/SelfServiceTicket
 import MyApplicationBtn from '@/components/client/MyApplicationBtn'
 
 import DynamicEventCardStarBtn from '@/components/client/StarEventBtnClientOnly'
+import DefaultEventCover from '@/app/(normal)/event/DefaultEventCover'
 
 const cachedEventDetailPage = cache(EventDetailPage)
 
@@ -220,22 +220,9 @@ export default async function EventDetail(
                             src={cfImage(eventDetail.image_url, { width: 900, format: 'auto', quality: 85 })} alt="" />
                         :
                         <div className="w-[324px] h-[324px] overflow-hidden mx-auto">
-                            <div className="default-cover w-[452px] h-[452px]" style={{ transform: 'scale(0.716814)' }}>
-                                <div
-                                    className="font-semibold text-[27px] webkit-box-clamp-2 max-h-[80px] w-[312px] absolute left-[76px] top-[78px]">
-                                    {eventDetail.title}
-                                </div>
-                                <div
-                                    className="text-lg absolute font-semibold left-[76px] top-[178px]">
-                                    {eventCoverTimeStr(eventDetail.start_time!, eventDetail.timezone!, lang).date}
-                                    <br />
-                                    {eventCoverTimeStr(eventDetail.start_time!, eventDetail.timezone!, lang).time}
-                                </div>
-                                <div
-                                    className="text-lg absolute font-semibold left-[76px] top-[240px]">
-                                    {eventDetail.place?.name}
-                                </div>
-                            </div>
+                            <DefaultEventCover title={eventDetail.title}
+                                startTime={eventDetail.start_time!} timezone={eventDetail.timezone!}
+                                location={eventDetail.place?.name} scale={0.716814} lang={lang}/>
                         </div>
                 }
 
