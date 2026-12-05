@@ -773,80 +773,26 @@ export default function EventForm({
                       <div className="font-semibold mb-1 text-sm">
                         {lang["Display"]}
                       </div>
-                      <div
-                        onClick={() => {
-                          setDraft({ ...draft, visibility: "normal" })
-                        }}
-                        className={`flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                      >
-                        <div>
-                          <div className="text-xs font-semibold">
-                            {lang["Normal Event"]}
-                          </div>
-                          <div className="text-gray-500 text-xs font-normal">
-                            {
-                              lang[
-                              "Listed publicly. Who can register still follows the community's registration setting."
-                              ]
-                            }
-                          </div>
-                        </div>
-                        {draft.visibility !== "unlisted" && draft.visibility !== "open_registration" ? (
-                          <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        ) : (
-                          <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                        )}
-                      </div>
+                      <VisibilityOption
+                        title={lang["Normal Event"]}
+                        intro={lang["Listed publicly. Who can register still follows the community's registration setting."]}
+                        checked={draft.visibility !== "unlisted" && draft.visibility !== "open_registration"}
+                        onSelect={() => setDraft({ ...draft, visibility: "normal" })}
+                      />
                       {data.groupDetail.can_join_event !== "everyone" && (
-                        <div
-                          onClick={() => {
-                            setDraft({ ...draft, visibility: "open_registration" })
-                          }}
-                          className={`flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                        >
-                          <div>
-                            <div className="text-xs font-semibold">
-                              {lang["Open Registration"]}
-                            </div>
-                            <div className="text-gray-500 text-xs font-normal">
-                              {
-                                lang[
-                                "Anyone can register for this event, even though the community normally requires membership to register."
-                                ]
-                              }
-                            </div>
-                          </div>
-                          {draft.visibility === "open_registration" ? (
-                            <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                          ) : (
-                            <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                          )}
-                        </div>
+                        <VisibilityOption
+                          title={lang["Open Registration"]}
+                          intro={lang["Anyone can register for this event, even though the community normally requires membership to register."]}
+                          checked={draft.visibility === "open_registration"}
+                          onSelect={() => setDraft({ ...draft, visibility: "open_registration" })}
+                        />
                       )}
-                      <div
-                        onClick={() => {
-                          setDraft({ ...draft, visibility: "unlisted" })
-                        }}
-                        className={`flex-row-item-center justify-between border cursor-pointer p-2  rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100`}
-                      >
-                        <div>
-                          <div className="text-xs font-semibold">
-                            {lang["Unlisted Event"]}
-                          </div>
-                          <div className="text-gray-500 text-xs font-normal">
-                            {
-                              lang[
-                              "Not shown in public listings. Only reachable by direct link, and visible to community members on the My Events page."
-                              ]
-                            }
-                          </div>
-                        </div>
-                        {draft.visibility === "unlisted" ? (
-                          <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
-                        ) : (
-                          <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
-                        )}
-                      </div>
+                      <VisibilityOption
+                        title={lang["Unlisted Event"]}
+                        intro={lang["Not shown in public listings. Only reachable by direct link, and visible to community members on the My Events page."]}
+                        checked={draft.visibility === "unlisted"}
+                        onSelect={() => setDraft({ ...draft, visibility: "unlisted" })}
+                      />
                     </div>
 
                     <div className="mt-8">
@@ -973,17 +919,17 @@ export default function EventForm({
               </div>
             </div>
 
-            {draft.status !== "cancelled" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant={"secondary"}
-                  className="w-full"
-                  onClick={() => {
-                    window.history.go(-1)
-                  }}
-                >
-                  {lang["Back"]}
-                </Button>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                variant={"secondary"}
+                className="w-full"
+                onClick={() => {
+                  window.history.go(-1)
+                }}
+              >
+                {lang["Back"]}
+              </Button>
+              {draft.status !== "cancelled" ? (
                 <Button
                   variant={"special"}
                   className="w-full"
@@ -991,18 +937,7 @@ export default function EventForm({
                 >
                   {!draft.id ? lang["Create Event"] : lang["Save"]}
                 </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant={"secondary"}
-                  className="w-full"
-                  onClick={() => {
-                    window.history.go(-1)
-                  }}
-                >
-                  {lang["Back"]}
-                </Button>
+              ) : (
                 <Button
                   variant={"secondary"}
                   disabled={true}
@@ -1010,11 +945,32 @@ export default function EventForm({
                 >
                   {lang["Event Canceled"]}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function VisibilityOption({ title, intro, checked, onSelect }: {
+  title: string, intro: string, checked: boolean, onSelect: () => void
+}) {
+  return (
+    <div
+      onClick={onSelect}
+      className="flex-row-item-center justify-between border cursor-pointer p-2 rounded-lg mt-2 h-auto border-gray-200 w-full text-left hover:bg-gray-100"
+    >
+      <div>
+        <div className="text-xs font-semibold">{title}</div>
+        <div className="text-gray-500 text-xs font-normal">{intro}</div>
+      </div>
+      {checked ? (
+        <i className="shrink-0 ml-2 uil-check-circle text-2xl text-green-500" />
+      ) : (
+        <i className="shrink-0 ml-2 uil-circle text-2xl text-gray-500" />
+      )}
     </div>
   )
 }
