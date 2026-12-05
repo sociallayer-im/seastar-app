@@ -81,18 +81,6 @@ export const hackathonAction = async ({params, clientMode}: SolaSdkFunctionParam
     })
 }
 
-/** Replace the track list. Removing a track a project still uses is refused (422). */
-export const updateHackathonTracks = async ({params, clientMode}: SolaSdkFunctionParams<{
-    hackathonId: string,
-    tracks: NonNullable<HackathonDraft['tracks']>,
-    authToken: string,
-}>) => {
-    return await request<HackathonDetail>(`/hackathons/${params.hackathonId}/tracks`, {
-        method: 'PATCH', body: {tracks: params.tracks},
-        authToken: params.authToken, clientMode
-    })
-}
-
 /**
  * Snapshot the registration event's judges into a group Team, so a poll can
  * name them as eligible voters. Re-running diffs the roster. `skipped` lists

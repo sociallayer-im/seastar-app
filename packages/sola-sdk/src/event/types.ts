@@ -1,5 +1,5 @@
 import {Profile} from '../profile'
-import {Group, Track, VenueDetail} from '../group'
+import {Group} from '../group'
 import {Place} from '../place'
 
 export type EventKind = null | "talk" | "panel" | "workshop" | "activity" | "seminar" | "conference" | "meetup" | "networking" | "training" | "exhibition" | "other" | "hackathon" | "demoday" | "social" | "openmic" | "wellness"

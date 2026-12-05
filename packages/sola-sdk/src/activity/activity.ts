@@ -16,18 +16,6 @@ export const getProfileActivities = async ({params, clientMode}: SolaSdkFunction
     return res.data
 }
 
-export const setActivityRead = async ({params, clientMode}: SolaSdkFunctionParams<{
-    activityId: string,
-    authToken: string
-}>) => {
-    await request('/activities/mark_read', {
-        clientMode,
-        method: 'POST',
-        authToken: params.authToken,
-        body: {ids: [params.activityId]}
-    })
-}
-
 /** Marks several of the current user's activities read in one call. */
 export const setActivitiesRead = async ({params, clientMode}: SolaSdkFunctionParams<{
     activityIds: string[],

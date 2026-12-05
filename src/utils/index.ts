@@ -2,7 +2,7 @@ import Cookies from 'js-cookie'
 import { getProfileDetailByAuth } from '@sola/sdk'
 import { sha3_256 } from 'js-sha3'
 import dayjs from "@/libs/dayjs"
-import { byRailPriority, Payments, PaymentsType } from "@/utils/payment_setting"
+import { byRailPriority, Payments } from "@/utils/payment_setting"
 import {
     Event,
     EventDetail,

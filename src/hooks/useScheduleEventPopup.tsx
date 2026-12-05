@@ -1,5 +1,5 @@
 import useModal from '@/components/client/Modal/useModal'
-import {getEventDetailById, getGroupDetailById, getProfileDetailByAuth, GroupDetail, Profile, EventDetail} from '@sola/sdk'
+import {getEventDetailById, getGroupDetailById, getProfileDetailByAuth, GroupDetail, Profile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
 import dynamic from 'next/dynamic'

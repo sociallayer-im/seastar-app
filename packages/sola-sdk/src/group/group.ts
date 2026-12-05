@@ -24,14 +24,6 @@ export const getGroupDetailById = async ({params: {groupId, noCache, authToken},
     return await requestOrNull<GroupDetail>(`/groups/${encodeURIComponent(groupId)}`, {clientMode, authToken, noCache: noCache ?? true})
 }
 
-/**
- * Get a profile's memberships (public) — each entry carries its group
- * @param profileName
- */
-export const getProfileMemberships = async ({params: {profileName}, clientMode}: SolaSdkFunctionParams<{profileName: string}>) => {
-    return await request<MembershipDetail[]>(`/users/${encodeURIComponent(profileName)}/groups`, {clientMode})
-}
-
 export const getProfileGroup = async ({params: {profileName}, clientMode}: SolaSdkFunctionParams<{profileName: string}>) => {
     const memberships = await request<MembershipDetail[]>(`/users/${encodeURIComponent(profileName)}/groups`, {clientMode})
     return memberships.map(m => ({...m.group, role: m.role})) as GroupWithOwner[]
@@ -361,14 +353,6 @@ export const getMyPendingInvites = async ({params, clientMode}: SolaSdkFunctionP
     } catch {
         return []
     }
-}
-
-/**
- * Featured groups for the homepage (public)
- */
-export const getEventGroups = async ({clientMode}: {clientMode?: ClientMode}) => {
-    const data = await request<{groups: Group[]}>('/discover', {clientMode})
-    return data.groups || []
 }
 
 /**

@@ -78,17 +78,6 @@ export const createTopic = async ({params, clientMode}: SolaSdkFunctionParams<{
     })
 }
 
-export const updateTopic = async ({params, clientMode}: SolaSdkFunctionParams<{
-    topicId: string,
-    draft: Partial<TopicDraft>,
-    authToken: string,
-}>) => {
-    return await request<TopicDetail>(`/topics/${params.topicId}`, {
-        method: 'PATCH', body: {topic: params.draft},
-        authToken: params.authToken, clientMode
-    })
-}
-
 /** Soft delete — the topic becomes invisible to everyone, its author included. */
 export const deleteTopic = async ({params, clientMode}: SolaSdkFunctionParams<{
     topicId: string,
