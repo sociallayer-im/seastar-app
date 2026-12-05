@@ -33,7 +33,7 @@ import MyTicketList from '@/app/(normal)/event/detail/[eventid]/MyTicketList'
 import PaymentReturn from '@/app/(normal)/event/detail/[eventid]/PaymentReturn'
 import JoinTicketEventBtn from '@/app/(normal)/event/detail/[eventid]/JoinTicketEventBtn'
 import CommentPanel from '@/components/client/CommentPanel'
-import { cache } from 'react'
+import { cache, type ReactNode } from 'react'
 import EventParticipantTab from '@/app/(normal)/event/detail/[eventid]/EventParticipantTab'
 import EventHistory from './EventHistory'
 import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
@@ -526,97 +526,48 @@ export default async function EventDetail(
                 <div className="my-4 border-t border-b border-gray-300">
                     <div className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
                         {!!customHost ?
-                            <a key={customHost.id}
-                                className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                href={customHost.item_id ? `/profile/${customHost.item_id}` : '#'}>
-                                <img className="w-11 h-11 rounded-full mr-2"
-                                    src={cfImage(getAvatar(customHost.item_id, customHost.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
-                                <div>
-                                    <div className="font-semibold text-sm text-nowrap">
-                                        {customHost.display_name}
-                                    </div>
-                                    <div className="text-xs text-gray-400">{lang['Host']}</div>
-                                </div>
-                            </a> : !!groupHost ?
-                                <a
-                                    className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={groupHost.item_id ? `/group/${groupHost.item_id}` : undefined}>
-                                    <img className="w-11 h-11 rounded-full mr-2"
-                                        src={cfImage(getAvatar(groupHost.item_id, groupHost.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
-                                    <div>
-                                        <div className="font-semibold text-sm text-nowrap">
-                                            {groupHost.display_name}
-                                        </div>
-                                        <div className="text-xs text-gray-400">{lang['Host']}</div>
-                                    </div>
-                                </a>
-                                : <a className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={`/profile/${owner.name}`}>
-                                    <Avatar profile={owner} size={44} className="mr-2" />
-                                    <div>
-                                        <div className="font-semibold text-sm text-nowrap">
-                                            {displayProfileName(owner)}
-                                        </div>
-                                        <div className="text-xs text-gray-400">{lang['Host']}</div>
-                                    </div>
-                                </a>
+                            <RoleChip key={customHost.id}
+                                href={customHost.item_id ? `/profile/${customHost.item_id}` : '#'}
+                                avatar={<RoleAvatar itemId={customHost.item_id} imageUrl={customHost.image_url}/>}
+                                name={customHost.display_name}
+                                label={lang['Host']}/>
+                            : !!groupHost ?
+                                <RoleChip
+                                    href={groupHost.item_id ? `/group/${groupHost.item_id}` : undefined}
+                                    avatar={<RoleAvatar itemId={groupHost.item_id} imageUrl={groupHost.image_url}/>}
+                                    name={groupHost.display_name}
+                                    label={lang['Host']}/>
+                                : <RoleChip
+                                    href={`/profile/${owner.name}`}
+                                    avatar={<Avatar profile={owner} size={44} className="mr-2" />}
+                                    name={displayProfileName(owner)}
+                                    label={lang['Host']}/>
                         }
 
                         {
-                            eventDetail.event_roles?.filter(role => role.role === 'co_host').map(role => {
-                                return <a key={role.id}
-                                    className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={role.item_id ? `/profile/${role.item_id}` : '#'}>
-                                    <img className="w-11 h-11 rounded-full mr-2"
-                                        src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
-                                    <div>
-                                        <div className="font-semibold text-sm text-nowrap">
-                                            {role.display_name}
-                                        </div>
-                                        <div className="text-xs text-gray-400">{lang['Co-Host']}</div>
-                                    </div>
-                                </a>
-                            })
+                            eventDetail.event_roles?.filter(role => role.role === 'co_host').map(role =>
+                                <RoleChip key={role.id}
+                                    href={role.item_id ? `/profile/${role.item_id}` : '#'}
+                                    avatar={<RoleAvatar itemId={role.item_id} imageUrl={role.image_url}/>}
+                                    name={role.display_name}
+                                    label={lang['Co-Host']}/>
+                            )
                         }
                     </div>
 
-                    <div className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
-                        {
-                            eventDetail.event_roles?.filter(role => role.role === 'speaker').map(role => {
-                                return <a key={role.id}
-                                    className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={role.item_id ? `/profile/${role.item_id}` : undefined}>
-                                    <img className="w-11 h-11 rounded-full mr-2"
-                                        src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
-                                    <div>
-                                        <div className="font-semibold text-sm text-nowrap">
-                                            {role.display_name}
-                                        </div>
-                                        <div className="text-xs text-gray-400">{lang['Speaker']}</div>
-                                    </div>
-                                </a>
-                            })
-                        }
-                    </div>
-
-                    <div className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
-                        {
-                            eventDetail.event_roles?.filter(role => role.role === 'judge').map(role => {
-                                return <a key={role.id}
-                                    className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={role.item_id ? `/profile/${role.item_id}` : undefined}>
-                                    <img className="w-11 h-11 rounded-full mr-2"
-                                        src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
-                                    <div>
-                                        <div className="font-semibold text-sm text-nowrap">
-                                            {role.display_name}
-                                        </div>
-                                        <div className="text-xs text-gray-400">{lang['Judge']}</div>
-                                    </div>
-                                </a>
-                            })
-                        }
-                    </div>
+                    {([['speaker', lang['Speaker']], ['judge', lang['Judge']]] as const).map(([roleName, label]) =>
+                        <div key={roleName} className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
+                            {
+                                eventDetail.event_roles?.filter(role => role.role === roleName).map(role =>
+                                    <RoleChip key={role.id}
+                                        href={role.item_id ? `/profile/${role.item_id}` : undefined}
+                                        avatar={<RoleAvatar itemId={role.item_id} imageUrl={role.image_url}/>}
+                                        name={role.display_name}
+                                        label={label}/>
+                                )
+                            }
+                        </div>
+                    )}
                 </div>
 
                 <div>
@@ -719,31 +670,16 @@ export default async function EventDetail(
                             key: 'content',
                             label: lang['Content'],
                             panel: <div>
-                                {!!seatingStyle?.length && isEventOperator &&
-                                    <div className="my-3 text-sm bg-gray-100 p-3 rounded-lg">
-                                        <div className="font-semibold">
-                                            {lang['Seating Arrangement Style']}
-                                        </div>
-                                        <div>{seatingStyle.join(', ')}</div>
+                                {isEventOperator && ([
+                                    [lang['Seating Arrangement Style'], seatingStyle],
+                                    [lang['AV Needed'], avNeeds],
+                                    ['External Catering', externalCatering]
+                                ] as const).map(([title, items]) => !!items?.length &&
+                                    <div key={title} className="my-3 text-sm bg-gray-100 p-3 rounded-lg">
+                                        <div className="font-semibold">{title}</div>
+                                        <div>{items.join(', ')}</div>
                                     </div>
-                                }
-                                {!!avNeeds?.length && isEventOperator &&
-                                    <div className="my-3 text-sm bg-gray-100 p-3 rounded-lg">
-                                        <div className="font-semibold">
-                                            {lang['AV Needed']}
-                                        </div>
-                                        <div>{avNeeds.join(', ')}</div>
-                                    </div>
-                                }
-
-                                {!!externalCatering?.length && isEventOperator &&
-                                    <div className="my-3 text-sm bg-gray-100 p-3 rounded-lg">
-                                        <div className="font-semibold">
-                                            External Catering
-                                        </div>
-                                        <div>{externalCatering.join(', ')}</div>
-                                    </div>
-                                }
+                                )}
 
                                 <div className="editor-wrapper display my-3">
                                     <RichTextDisplayer markdownStr={eventDetail.content || ''} />
@@ -800,4 +736,21 @@ export default async function EventDetail(
             </div>
         </div>
     </div>
+}
+
+function RoleAvatar({itemId, imageUrl}: { itemId?: string | number | null, imageUrl?: string | null }) {
+    return <img className="w-11 h-11 rounded-full mr-2"
+        src={cfImage(getAvatar(itemId, imageUrl), { width: 48, height: 48, fit: 'cover' })} alt="" />
+}
+
+function RoleChip({href, avatar, name, label}: {
+    href?: string, avatar: ReactNode, name: ReactNode, label: string
+}) {
+    return <a className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto" href={href}>
+        {avatar}
+        <div>
+            <div className="font-semibold text-sm text-nowrap">{name}</div>
+            <div className="text-xs text-gray-400">{label}</div>
+        </div>
+    </a>
 }
