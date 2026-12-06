@@ -1145,11 +1145,7 @@ export const formatOrderAmount = (minor?: number | null, currency?: string | nul
 export const prefixUrl = (url: string) => {
     if (!url) return undefined
 
-    if (!url.startsWith('http') || !url.startsWith('https')) {
-        return `https://${url}`
-    } else {
-        return url
-    }
+    return /^https?:\/\//i.test(url) ? url : `https://${url}`
 }
 
 export interface ParsedMeetingLink {
