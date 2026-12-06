@@ -44,7 +44,6 @@ export default async function GroupEventSettingPage(props: GroupEventSettingData
                 <div className="flex sm:flex-row flex-col items-center justify-end gap-3">
                     <ExportGroupEventBtn lang={lang} groupId={groupDetail.id} />
                     <ExportEventParticipantBtn lang={lang} groupId={groupDetail.id} />
-                    <SettingLink href={`https://dashboard.sola.day/event/${groupDetail.name}`} label="Dashboard" className=""/>
                 </div>
             </div>
         </div>
