@@ -34,16 +34,16 @@ export default function useUploadAvatar() {
                                 }
 
                                 const url = await uploadFile({params: {file: blob, authToken: auth_token}, clientMode: CLIENT_MODE})
-                                const image = new Image()
-                                image.src = url
-                                image.onload = () => {
-                                    !!onUploaded && onUploaded(url)
-                                    !!close && close()
-                                }
-
-                                image.onerror = () => {
-                                    throw new Error('Upload failed')
-                                }
+                                // Wait until the uploaded image actually loads, so a failure
+                                // reaches the catch below instead of being thrown into an event handler.
+                                await new Promise<void>((resolve, reject) => {
+                                    const image = new Image()
+                                    image.onload = () => resolve()
+                                    image.onerror = () => reject(new Error('Upload failed'))
+                                    image.src = url
+                                })
+                                onUploaded?.(url)
+                                close?.()
                             } catch (e:unknown) {
                                 toast({
                                     title: e instanceof Error ? e.message : 'Upload failed',
