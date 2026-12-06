@@ -545,7 +545,8 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
 
                                     <i className="uil-edit-alt" />
                                 </div>
-                                <i className="uil-minus-circle text-3xl text-gray-500 cursor-pointer" />
+                                <i className="uil-minus-circle text-3xl text-gray-500 cursor-pointer"
+                                    onClick={() => setOverrides(overrides.filter((_, i) => i !== index))} />
                             </div>
                         })
                     }
