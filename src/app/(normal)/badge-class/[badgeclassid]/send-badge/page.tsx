@@ -11,7 +11,9 @@ export default async function IssueBadgePage(props: AsyncProps<BadgeClassPageDat
         badgeclassid
     } = params
 
-    const {badgeClass, toProfile, isPrivate} = await BadgeClassPageData(badgeclassid)
+    const {to} = await props.searchParams
+
+    const {badgeClass, toProfile, isPrivate} = await BadgeClassPageData(badgeclassid, to)
     const {lang} = await selectLang()
     const currProfile = await getCurrProfile()
 
