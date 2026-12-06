@@ -64,13 +64,13 @@ export default function ProfileMenu({lang, currentPath, ...props}: { profile: Pr
 
     const [hasUnreadActivities, setHasUnreadActivities] = useState(0)
     useEffect(() => {
-        if (typeof window !== 'undefined') {
-            window.addEventListener('message', (msg) => {
-                if (msg.data.type === 'has-unread-activities') {
-                    setHasUnreadActivities(Math.min(msg.data.data.length, 99))
-                }
-            })
+        const onMessage = (msg: MessageEvent) => {
+            if (msg.data?.type === 'has-unread-activities') {
+                setHasUnreadActivities(Math.min(msg.data.data.length, 99))
+            }
         }
+        window.addEventListener('message', onMessage)
+        return () => window.removeEventListener('message', onMessage)
     }, [])
 
 

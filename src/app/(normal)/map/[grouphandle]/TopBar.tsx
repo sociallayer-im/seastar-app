@@ -45,9 +45,8 @@ export default function TopBar({groupDetail, lang, markerCategory}: {
     }
 
     useEffect(() => {
-        if (typeof window === 'undefined') return
-        window.addEventListener('message', (e) => {
-            if (e.data.type === 'picked-location' && e.data.location) {
+        const onMessage = (e: MessageEvent) => {
+            if (e.data?.type === 'picked-location' && e.data.location) {
                 const location = e.data.location
                 const draft = JSON.parse(window.sessionStorage.getItem('marker-draft')!)
                 draft.geo_lat = location.lat
@@ -57,7 +56,9 @@ export default function TopBar({groupDetail, lang, markerCategory}: {
                 window.sessionStorage.removeItem('marker-draft')
                 showCreateMarkerModal(draft)
             }
-        })
+        }
+        window.addEventListener('message', onMessage)
+        return () => window.removeEventListener('message', onMessage)
     }, [])
 
     return <div ref={barRef}

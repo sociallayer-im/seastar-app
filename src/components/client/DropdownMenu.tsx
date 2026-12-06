@@ -106,7 +106,7 @@ export default function DropdownMenu<T>(props: {
     // resolves numeric utilities, so the same class became opacity: 1% and every
     // dropdown in the app opened invisibly.
     return <div className="dropwdown relative" ref={dropdownRef}>
-        <div className={`$dropdown-trigger ${props.className || ''}`}
+        <div className={`dropdown-trigger ${props.className || ''}`}
             ref={triggerRef}
             onClick={props.trigger || props.disabled ? undefined : () => trigger(!show)}>
             {props.children}
