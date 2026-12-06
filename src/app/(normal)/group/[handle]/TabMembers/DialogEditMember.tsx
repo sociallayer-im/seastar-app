@@ -159,13 +159,13 @@ export default function DialogEditMember({lang, group, membership, teams, canPro
                 {teams.map(team => {
                     const color = team.color || getLabelColor(team.name)
                     return <label key={team.id}
-                        className="flex-row-item-center justify-between py-2 cursor-pointer">
+                        className={`flex-row-item-center justify-between py-2 ${canEditTeams ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
                         <span className="flex-row-item-center gap-2 text-sm">
                             <span className="w-2.5 h-2.5 rounded-full" style={{background: color}}/>
                             {team.name}
                             {!team.is_public && <i className="uil-lock text-xs text-gray-400"/>}
                         </span>
-                        <input type="checkbox" checked={inTeams.includes(team.id)} disabled={busy}
+                        <input type="checkbox" checked={inTeams.includes(team.id)} disabled={busy || !canEditTeams}
                             onChange={() => toggleTeam(team)}/>
                     </label>
                 })}
