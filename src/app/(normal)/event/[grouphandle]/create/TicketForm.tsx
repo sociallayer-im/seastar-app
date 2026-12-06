@@ -96,12 +96,12 @@ export default function TicketForm({
             const errors: TicketErrMsg = {}
             if (!t.title) {
                 allTicketValid = false
-                errors.title = 'Ticket name is required'
+                errors.title = lang['Ticket name is required']
             }
 
             if (t.quantity != null && (!Number.isInteger(t.quantity) || t.quantity < 0)) {
                 allTicketValid = false
-                errors.quantity = 'Enter a whole number of tickets, 0 or more'
+                errors.quantity = lang['Enter a whole number of tickets']
             }
 
             if (event.is_group_ticket_event && t.ticket_type !== 'membership_card' &&
@@ -156,11 +156,11 @@ export default function TicketForm({
                     }
                     if (!p.chains?.length) {
                         allTicketValid = false
-                        errMsg.price = errMsg.price || 'At least one chain must be selected'
+                        errMsg.price = errMsg.price || lang['At least one chain must be selected']
                     }
                     if (!p.receiver_address) {
                         allTicketValid = false
-                        errMsg.receiver_address = 'Receiving wallet is required'
+                        errMsg.receiver_address = lang['Receiving wallet is required']
                     }
                     // Was `!startsWith('0x') && length !== 42`, which only
                     // caught an address wrong in BOTH ways — "0x123" passed,
@@ -168,7 +168,7 @@ export default function TicketForm({
                     // saved.
                     if (!!p.receiver_address && !/^0x[0-9a-fA-F]{40}$/.test(p.receiver_address.trim())) {
                         allTicketValid = false
-                        errMsg.receiver_address = 'Invalid receiving wallet address'
+                        errMsg.receiver_address = lang['Invalid receiving wallet address']
                     }
                     return errMsg
                 })

@@ -35,7 +35,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
             router.push(`/event/detail/${eventId}`)
             router.refresh()
         } else {
-            toast({description: 'Event updated successfully', variant: 'success'})
+            toast({description: props.lang['Event updated successfully'], variant: 'success'})
         }
     }
 
@@ -151,7 +151,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
                 const loading = showLoading()
                 try {
                     const cancelling = await cancel()
-                    toast({description: cancelling ? props.lang['Cancellation in progress'] : 'Event cancelled', variant: 'success'})
+                    toast({description: cancelling ? props.lang['Cancellation in progress'] : props.lang['Event cancelled'], variant: 'success'})
                     setTimeout(() => {
                         router.push(`/event/${props.data.groupDetail.name}`)
                         router.refresh()
@@ -166,7 +166,7 @@ export default function EditEventForm({redirect=true, ...props}: { lang: Diction
     }
 
     const cancelSingleEvent = (eventDraft: EventDraftType) =>
-        confirmCancel('Are you sure you want to cancel this event?', async () => {
+        confirmCancel(props.lang['Are you sure you want to cancel this event?'], async () => {
             const result = await cancelEvent({
                 params: {eventId: eventDraft.id!, authToken: getAuth()!},
                 clientMode: CLIENT_MODE
