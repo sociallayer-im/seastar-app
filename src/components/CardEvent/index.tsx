@@ -3,7 +3,7 @@
 import { getLabelColor } from "@/utils/label_color"
 import { cfImage, checkProcess, eventCoverTimeStr, parseMeetingLink } from "@/utils"
 import { Badge } from "@/components/shadcn/Badge"
-import { ReactElement, useState } from "react"
+import { ReactElement, ReactNode, useState } from "react"
 import dynamic from 'next/dynamic'
 import { Dictionary } from '@/lang'
 import { EventWithJoinStatus, EventRole } from '@sola/sdk'
@@ -15,8 +15,10 @@ const DynamicEventCardStarBtn = dynamic(() => import('@/components/client/StarEv
 const DynamicFormatEventDuration = dynamic(() => import('@/components/client/FormatEventDuration'), { ssr: false })
 const DynamicHighLightEventBtn = dynamic(() => import('@/components/client/HighLightEventBtn'), { ssr: false })
 
-export default function CardEvent({ event, className, id, lang, highlight, additionalElement, isManager }: {
+export default function CardEvent({ event, className, id, lang, highlight, additionalElement, isManager, title }: {
     event: EventWithJoinStatus,
+    /** Replaces the plain title text, e.g. with search matches marked. */
+    title?: ReactNode,
     lang: Dictionary,
     className?: string,
     highlight?: boolean,
@@ -73,7 +75,7 @@ export default function CardEvent({ event, className, id, lang, highlight, addit
 
             </div>
             <div className="my-1 flex-row-item-center font-semibold text-sm sm:text-base webkit-box-clamp-2">
-                <EventKindLabel kind={event.kind} />{event.title}
+                <EventKindLabel kind={event.kind} />{title ?? event.title}
             </div>
             <div className="flex-row-item-center flex-wrap! text-xs mt-1 mb-3">
                 {
