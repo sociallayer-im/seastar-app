@@ -38,7 +38,7 @@ export default async function DiscoverPage() {
     return <div className="page-width min-h-svh pt-4 sm:pt-6 pb-16!">
         {enableGoogleMap && mapMarkers.length > 0 && <PopupCityMap mapMarkers={mapMarkers} lang={lang} langType={type} />}
 
-        <Features featuredPopupCities={featuredPopupCities} />
+        <Features featuredPopupCities={featuredPopupCities} lang={lang} />
         
         <ToCreatePopupCity lang={lang} />
 

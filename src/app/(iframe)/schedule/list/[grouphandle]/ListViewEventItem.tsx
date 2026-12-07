@@ -35,6 +35,8 @@ function ListViewEventItem({event, timezone, lang}: {
         } : event.owner
 
     const [highlighted, setHighlighted] = useState(event.pinned)
+    // Set by an RSVP made in the popup, so the mark shows without a reload.
+    const [attending, setAttending] = useState(!!event.is_attending)
     const bgColor = highlighted ? '#FFF7E8' : '#fff'
     const themeColor = event.tags?.[0] ? getLabelColor(event.tags[0]) : bgColor
 
@@ -46,7 +48,8 @@ function ListViewEventItem({event, timezone, lang}: {
     return <div className="flex flex-row text-xs sm:text-base" key={event.id}>
         <div onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang, (highlighted) => {
            setHighlighted(highlighted)
-        }, event)}
+        }, event,
+            participant => participant.status === 'attending' && setAttending(true))}
             className="pb-2 flex-1 relative">
             <div style={{background: bgColor}}
                 className="flex flex-col flex-nowrap items-start! bg-white py-2 px-4 shadow-sm rounded-[4px] cursor-pointer relative sm:duration-200 sm:hover:scale-105">
@@ -56,7 +59,7 @@ function ListViewEventItem({event, timezone, lang}: {
                     {event.is_starred ?
                         <img src={'/images/starred.png'} className="w-4 h-4 ml-1" /> : null
                     }
-                    {event.is_attending ?
+                    {attending ?
                         <div className="flex-row-item-center inline-flex!">
                             <img src={'/images/check-circle.png'} className="w-4 h-4 ml-1" />
                             <span className="font-normal text-xs ml-1">Attending</span>

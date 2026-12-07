@@ -15,6 +15,8 @@ function CompactViewEventItem({event, lang, lastEvent}: {
 }) {
     const {showPopup} = useScheduleEventPopup()
     const [highlighted, setHighlighted] = useState(event.pinned)
+    // Set by an RSVP made in the popup, so the mark shows without a reload.
+    const [attending, setAttending] = useState(!!event.is_attending)
     const bgColor = highlighted ? '#FFF7E8' : '#fff'
     const themeColor = event.tags?.[0] ? getLabelColor(event.tags[0]) : bgColor
 
@@ -51,7 +53,8 @@ function CompactViewEventItem({event, lang, lastEvent}: {
         <div onClick={() => {
             showPopup(event.id, event.group.id, event.is_starred, lang, (highlighted) => {
                 setHighlighted(highlighted)
-            }, event)
+            }, event,
+            participant => participant.status === 'attending' && setAttending(true))
         }}
              className="border-[#CECED3] border-dashed border-l pl-5 sm:pl-7 pb-2 flex-1 relative">
             <i className="w-[6px] h-[6px] block absolute bg-[#D9D9D9] rounded-full left-0 sm:top-[17px] top-3 ml-[-3px]"/>
@@ -64,7 +67,7 @@ function CompactViewEventItem({event, lang, lastEvent}: {
                         {event.is_starred ?
                             <img src={'/images/starred.png'} className="w-4 h-4 ml-1" /> : null
                         }
-                        {event.is_attending ?
+                        {attending ?
                             <div className="flex-row-item-center inline-flex!">
                                 <img src={'/images/check-circle.png'} className="w-4 h-4 ml-1" />
                                 <span className="font-normal text-xs ml-1">Attending</span>

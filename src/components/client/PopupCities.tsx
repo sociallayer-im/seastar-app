@@ -7,6 +7,7 @@ import DisplayDateTime from '@/components/client/DisplayDateTime'
 import {Button} from '@/components/shadcn/Button'
 import {useState} from 'react'
 import {PopupCity as SolaPopupCity} from '@sola/sdk'
+import {popupCityStartFormat, popupCityStatus, sortPopupCities, todayYmd} from '@/utils/popupCity'
 
 type FilterType = 'all' | 'ongoing' | 'upcoming' | 'past'
 
@@ -18,25 +19,11 @@ interface PopupCitiesProps {
 export default function PopupCities({popupCities, lang}: PopupCitiesProps) {
     const [filter, setFilter] = useState<FilterType>('all')
 
-    const filterPopupCities = (cities: SolaPopupCity[]) => {
-        const now = new Date()
-        const list = cities.filter(city => {
-            if (!city.start_date || !city.end_date) return filter === 'all'
-            const startDate = new Date(city.start_date)
-            const endDate = new Date(city.end_date)
-            if (filter === 'ongoing') return startDate <= now && endDate >= now
-            if (filter === 'upcoming') return startDate > now
-            if (filter === 'past') return endDate < now
-            return true
-        })
-        return list.sort((a, b) => {
-            if (!a.start_date) return 1
-            if (!b.start_date) return -1
-            return new Date(b.start_date).getTime() - new Date(a.start_date).getTime()
-        })
-    }
-
-    const filteredCities = filterPopupCities(popupCities)
+    const today = todayYmd()
+    const sorted = sortPopupCities(popupCities, today)
+    const filteredCities = filter === 'all'
+        ? sorted
+        : sorted.filter(city => popupCityStatus(city, today) === filter)
 
     // Nothing curated as a pop-up city: hide the whole section — heading,
     // filter buttons and all — rather than show a titled empty box. Keyed on
@@ -97,13 +84,14 @@ export default function PopupCities({popupCities, lang}: PopupCitiesProps) {
                 {filteredCities.map((popupCity, index) => {
                     return <a key={index} href={`/event/${popupCity.group.name}`}
                               className="rounded-sm shadow-sm p-3 duration-200 hover:translate-y-[-6px]">
-                        <div className="rounded-sm aspect-3/2 mb-3 overflow-hidden">
+                        <div className="relative rounded-sm aspect-3/2 mb-3 overflow-hidden">
+                            <PopupCityStatusPill status={popupCityStatus(popupCity, today)} lang={lang}/>
                             <Img className="object-cover w-full h-full rounded-sm"
                                    width={227} height={148}
                                    src={cfImage(popupCity.image_url || popupCity.group.image_url || '', { width: 454, height: 296, fit: 'cover' })} alt=""/>
                         </div>
                         {popupCity.start_date && popupCity.end_date && <div className="webkit-box-clamp-1 sm:text-sm text-xs">
-                            <DisplayDateTime format={'MMM DD'} dataTimeStr={popupCity.start_date}/>
+                            <DisplayDateTime format={popupCityStartFormat(popupCity)} dataTimeStr={popupCity.start_date}/>
                             <span className="mx-1">-</span>
                             <DisplayDateTime format={'MMM DD, YYYY'} dataTimeStr={popupCity.end_date}/>
                         </div>}
@@ -113,10 +101,10 @@ export default function PopupCities({popupCities, lang}: PopupCitiesProps) {
 
                         <div className="flex items-end flex-row justify-between">
                             <div className="flex-1">
-                                <div className="flex-row-item-center text-xs">
+                                {!!popupCity.location && <div className="flex-row-item-center text-xs">
                                     <i className={'uil-location-point mr-0.5'}></i>
                                     <div className="webkit-box-clamp-1 break-all">{popupCity.location}</div>
-                                </div>
+                                </div>}
                                 <div className="flex-row-item-center text-xs">
                                     <Avatar profile={popupCity.group} size={14} className="mr-0.5"/>
                                     <div className="webkit-box-clamp-1">by {displayProfileName(popupCity.group)}</div>
@@ -136,4 +124,12 @@ export default function PopupCities({popupCities, lang}: PopupCitiesProps) {
             </div>
         </div>
     )
-} 
+}
+
+export function PopupCityStatusPill({status, lang}: {status: string, lang: any}) {
+    if (status !== 'ongoing' && status !== 'upcoming') return null
+    return <span className={`absolute left-2 top-2 z-1 rounded-full px-2 py-0.5 text-xs font-semibold shadow-xs ${
+        status === 'ongoing' ? 'bg-[#6CD7B2] text-white' : 'bg-white/90 text-gray-800'}`}>
+        {status === 'ongoing' ? lang['Ongoing'] : lang['Upcoming']}
+    </span>
+}

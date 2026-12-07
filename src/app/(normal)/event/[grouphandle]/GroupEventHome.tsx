@@ -11,7 +11,8 @@ import EventListGroupedByDate from '@/components/EventListGroupedByDate'
 import dynamic from 'next/dynamic'
 // Map code (~68 KB) only loads for a group that actually shows a map.
 const EventHomeMap = dynamic(() => import('@/app/(normal)/event/[grouphandle]/EventHomeMap'), {ssr: false})
-import { useRef, useState } from "react"
+import { type MouseEvent, useEffect, useRef, useState } from "react"
+import { rememberEventList, takeEventList } from "@/utils/eventListReturn"
 import CardEvent from "@/components/CardEvent"
 import Highlight from "@/components/search/Highlight"
 import { EventListFilterProps, EventWithJoinStatus, getEvents } from "@sola/sdk"
@@ -98,6 +99,37 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
     const [eventList, setEventList] = useState<EventWithJoinStatus[]>(events)
     const [currFilter, setCurrFilter] = useState<EventListFilterProps>(filterOpts)
     const [hasMore, setHasMore] = useState<boolean>(!!events.length)
+
+    // Back from an event opened here: the pages that were loaded, and the
+    // scroll position, come back (utils/eventListReturn). Two frames so the
+    // restored list is laid out before scrolling to a point inside it.
+    useEffect(() => {
+        const saved = takeEventList()
+        if (!saved) return
+        setEventList(saved.events)
+        setCurrFilter(prev => ({...prev, page: saved.page}))
+        setHasMore(saved.hasMore)
+        let second = 0
+        const first = requestAnimationFrame(() => {
+            second = requestAnimationFrame(() => window.scrollTo({top: saved.scrollY, behavior: 'instant'}))
+        })
+        return () => {
+            cancelAnimationFrame(first)
+            cancelAnimationFrame(second)
+        }
+    }, [])
+
+    const rememberListOnEventClick = (e: MouseEvent<HTMLDivElement>) => {
+        const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="/event/detail/"]')
+        const eventId = link?.getAttribute('href')?.match(/\/event\/detail\/([^/?#]+)/)?.[1]
+        if (!eventId) return
+        rememberEventList(eventId, {
+            events: eventList,
+            page: currFilter.page ? Number(currFilter.page) : 1,
+            hasMore,
+            scrollY: window.scrollY,
+        })
+    }
 
     const checkUiStatus = (currFilter: EventListFilterProps): {
         isFiltered: boolean,
@@ -262,7 +294,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                     unionVenues={[]}
                     isFiltered={uiStatus.isFiltered}
                     lang={lang} />
-                <div className="my-3">
+                <div className="my-3" onClickCapture={rememberListOnEventClick}>
                     {currFilter.search_title
                         ? <SearchResults events={eventList} keyword={currFilter.search_title} lang={lang}
                                          isManager={isManager || isOwner}/>

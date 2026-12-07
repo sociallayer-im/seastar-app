@@ -10,7 +10,7 @@ import { getLabelColor } from "@/utils/label_color"
 import RichTextDisplayer from "@/components/client/RichTextDisplayerClient"
 import { Button, buttonVariants } from "@/components/shadcn/Button"
 import { Badge } from '@/components/shadcn/Badge'
-import { EventDetail, GroupDetail, Profile } from '@sola/sdk'
+import { EventDetail, GroupDetail, Participant, Profile } from '@sola/sdk'
 import { Dictionary } from '@/lang'
 import StarEventBtn from '@/components/client/StarEventBtn'
 import AttendEventBtn from '@/components/client/AttendEventBtn'
@@ -26,10 +26,12 @@ export interface ScheduleEventPopupProps {
     groupDetail: GroupDetail
     profile?: Profile,
     onHighlighted?: (highlighted: boolean) => void
+    // After an RSVP made here, so the schedule can mark the event at once.
+    onAttended?: (participant: Participant) => void
     close?: () => void
 }
 
-export default function ScheduleEventPopup({ event, timezone, lang, starred, profile, groupDetail, onHighlighted, close }: ScheduleEventPopupProps) {
+export default function ScheduleEventPopup({ event, timezone, lang, starred, profile, groupDetail, onHighlighted, onAttended, close }: ScheduleEventPopupProps) {
     const { showConfirmDialog } = useConfirmDialog()
     const eventProcess = checkProcess(event.start_time, event.end_time)
 
@@ -52,10 +54,23 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
             : event.owner || (event as any).profile
 
     const { canAccess, isEventOperator, attended, checkedIn } = checkEventPermissionsForProfile(event!, groupDetail!, profile)
-    const checkPassOnDetail = groupDetail?.can_join_event === 'ticket' &&
-        event?.visibility !== 'open_registration' && event?.id !== groupDetail.group_ticket_event_id
+    // Whether a group pass is needed and whether this viewer's passes cover
+    // the event come from the API, worked out for the viewer (EventPolicy).
+    // This used to send every RSVP in a pass-gated group (muShenzhen) to the
+    // detail page, pass or no pass.
+    const groupPassDenied = event.group_pass_required === true && event.group_pass_allows_join !== true
+    const isClosed = eventProcess === 'past' || ['cancelling', 'cancelled', 'closed', 'archived'].includes(event.status || '')
+    const hasTickets = !!event.tickets?.length
     const [attendedEvent, setAttendedEvent] = useState(attended)
     const [waitlisted, setWaitlisted] = useState(event.current_participant?.status === 'waitlisted')
+    const [underReview, setUnderReview] = useState(
+        event.current_participant?.status === 'pending' && event.current_participant?.payment_status !== 'pending')
+    const registered = attendedEvent || waitlisted || underReview || !!checkedIn
+    // RSVP right here — unless the event sells tickets or asks for a
+    // registration form, both of which live on the detail page.
+    const canRsvpHere = canAccess && !groupPassDenied && !!profile && !registered && !isClosed && !hasTickets && !event.form_id
+    const rsvpOnDetail = canAccess && !groupPassDenied && !!profile && !registered &&
+        (hasTickets ? !['cancelling', 'cancelled', 'closed', 'archived'].includes(event.status || '') : !isClosed && !!event.form_id)
 
     return <div className="flex flex-col max-h-[90svh] sm:max-w-[725px] max-w-[365px] w-[95vw] shadow-sm bg-(--background) sm:p-9 rounded-lg p-3">
         <div className="flex flex-row flex-nowrap shrink-0">
@@ -122,6 +137,17 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
             <RichTextDisplayer markdownStr={event.content || ''} />
         </div>
 
+        {groupPassDenied && !!profile && !registered && !isClosed &&
+            <div className="mt-3 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span>{lang['This event requires a group pass valid for its dates.']}</span>
+                {!!groupDetail.group_ticket_event_id &&
+                    <a href={`/event/detail/${groupDetail.group_ticket_event_id}`} className="font-semibold underline whitespace-nowrap">
+                        {lang['Group passes']}
+                    </a>
+                }
+            </div>
+        }
+
         <div className="mt-3 flex sm:flex-row flex-col sm:justify-between w-full shrink-0">
             <div className="sm:order-1 order-2 flex mt-3 justify-center sm:justify-start">
                 {isEventOperator &&
@@ -146,29 +172,36 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                 }
             </div>
             <div className="sm:order-2 order-1 flex sm:flex-row flex-col items-center flex-wrap">
-                {canAccess && !checkPassOnDetail && !!profile && !attendedEvent && !waitlisted && !checkedIn && eventProcess !== 'past' && !['closed', 'cancelled', 'archived'].includes(event.status || '') && !event.tickets?.length &&
+                {canRsvpHere &&
                     <AttendEventBtn
                         onAttended={participant => {
                             if (participant.status === 'waitlisted') setWaitlisted(true)
+                            else if (participant.status === 'pending') setUnderReview(true)
                             else setAttendedEvent(true)
+                            onAttended?.(participant)
+                            // Back to the schedule where the click came from;
+                            // the button's toast confirms the RSVP.
+                            close?.()
                         }}
+                        requireApproval={!!event.require_approval}
                         showWaitlist={event.waitlist_enabled && event.registration_full}
                         eventId={event.id}
                         lang={lang}
                         className="sm:mr-3 mt-3 sm:w-auto w-full" />
                 }
 
+                {underReview && <a href={`/event/detail/${event.id}`} className="px-3 py-2 text-sm underline">{lang['Under review']}</a>}
+
                 {waitlisted && <a href={`/event/detail/${event.id}`} className="px-3 py-2 text-sm underline">{lang['Waitlisted']}</a>}
 
-                {(canAccess || checkPassOnDetail) && !!profile && !attendedEvent && !waitlisted && !checkedIn &&
-                    (!!event.tickets?.length || checkPassOnDetail) &&
-                    <a href={`/event/detail/${event.id}${event.tickets?.length ? '?tab=tickets' : ''}`}
+                {rsvpOnDetail &&
+                    <a href={`/event/detail/${event.id}${hasTickets ? '?tab=tickets' : ''}`}
                         className={`${buttonVariants({ variant: 'special' })} sm:mr-3 mt-3 sm:w-auto w-full`}>
-                        {event.tickets?.length ? lang['Buy Tickets'] : lang['Join Event(RSVP)']}
+                        {hasTickets ? lang['Buy Tickets'] : lang['Join Event(RSVP)']}
                     </a>
                 }
 
-                {!canAccess && !!profile && !!(groupDetail as GroupDetail & {ticket_link?: string | null}).ticket_link && event.status !== 'cancelled' && event.status !== 'closed' &&
+                {!canAccess && !groupPassDenied && !!profile && !!(groupDetail as GroupDetail & {ticket_link?: string | null}).ticket_link && event.status !== 'cancelled' && event.status !== 'closed' &&
                     <Button variant={'special'}
                         className="sm:mr-3 mt-3 sm:w-auto w-full"
                         onClick={() => {
@@ -194,7 +227,7 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                     </Button>
                 }
 
-                {!checkedIn && attendedEvent && !isEventOperator &&
+                {!checkedIn && attendedEvent && !underReview && !isEventOperator &&
                     <a className={`${buttonVariants({ variant: 'primary' })} sm:mr-3 mt-3 sm:w-auto w-full`}
                         href={`/event/checkin/${event.id}`}>
                         <span>{lang['Check In']}</span>

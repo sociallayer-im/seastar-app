@@ -8,6 +8,7 @@ import {Dictionary} from '@/lang'
 import {useEffect, useRef, useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import DialogEventHomeFilter from '@/components/client/DialogEventHomeFilter'
+import EventHomeDayStrip from '@/components/client/EventHomeDayStrip'
 
 export interface EventHomeFilterProps {
     filterOpts: EventListFilterProps
@@ -41,6 +42,8 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
         return () => clearTimeout(timer)
     }, [search])
     const {openModal} = useModal()
+    const pickedDay = filterOpts.start_date && filterOpts.start_date === filterOpts.end_date
+        ? filterOpts.start_date.slice(0, 10) : undefined
 
     const showFilterDialog = () => {
         openModal({
@@ -85,12 +88,20 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
                     <i className="w-2.5 h-2.5 bg-red-500 rounded-full block absolute right-1.5 top-1.5"/>
                 }
             </Button>
-            <a className={`ml-3 ${buttonVariants({variant: 'outline'})}`}
-               href={`/event/${groupDetail.name}/schedule/list`}>
+            {/* Labelled: as a bare calendar icon few people found the schedule.
+                A day picked below opens the schedule on that day. */}
+            <a className={`ml-3 shrink-0 gap-1! ${buttonVariants({variant: 'outline'})}`}
+               href={`/event/${groupDetail.name}/schedule/list${pickedDay ? `?start_date=${pickedDay}` : ''}`}>
                 <i className="uil-calender text-lg"/>
+                <span className="hidden sm:inline text-sm">{lang['Event Schedule']}</span>
             </a>
             <AddToCalendarAppBtn groupHandle={groupDetail.name} lang={lang}/>
         </div>
+
+        <EventHomeDayStrip filterOpts={filterOpts}
+                           timezone={groupDetail.timezone || 'UTC'}
+                           lang={lang}
+                           onFilterChange={onFilterChange}/>
     </>
 }
 

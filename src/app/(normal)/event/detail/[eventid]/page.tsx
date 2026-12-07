@@ -46,6 +46,7 @@ import MyApplicationBtn from '@/components/client/MyApplicationBtn'
 
 import DynamicEventCardStarBtn from '@/components/client/StarEventBtnClientOnly'
 import DefaultEventCover from '@/app/(normal)/event/DefaultEventCover'
+import EventBackBtn from './EventBackBtn'
 
 const cachedEventDetailPage = cache(EventDetailPage)
 
@@ -177,13 +178,16 @@ export default async function EventDetail(
 
     return <div className="page-width pt-4! pb-12!">
         <div className="flex flex-row items-center justify-between sm:mb-8 mb-4">
-            <a href={`/event/${groupDetail.name}`} className="flex-row-item-center">
-                <Avatar size={24} profile={groupDetail} className="mr-1" />
-                <span
-                    className="font-semibold font-sm overflow-hidden text-ellipsis whitespace-nowrap max-w-[120px] sm:max-w-max">
-                    {displayProfileName(groupDetail)}
-                </span>
-            </a>
+            <div className="flex-row-item-center gap-2 min-w-0">
+                <EventBackBtn eventId={eventDetail.id} groupHandle={groupDetail.name} label={lang['Back']} />
+                <a href={`/event/${groupDetail.name}`} className="flex-row-item-center min-w-0 hover:underline">
+                    <Avatar size={24} profile={groupDetail} className="mr-1 shrink-0" />
+                    <span
+                        className="font-semibold font-sm overflow-hidden text-ellipsis whitespace-nowrap max-w-[120px] sm:max-w-max">
+                        {displayProfileName(groupDetail)}
+                    </span>
+                </a>
+            </div>
 
             <div className="flex-row-item-center">
                 {!!eventDetail.tickets?.length && isEventOperator &&
