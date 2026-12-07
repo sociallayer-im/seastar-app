@@ -48,17 +48,21 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
     const mainThemColor = filteredTags[0] ? getLabelColor(filteredTags[0]) : bgColor
 
     return <div
-        className="bg-white p-2 h-[220px] text-xs scale-100 relative duration-300 cursor-pointer hover:scale-105 hover:z-999"
+        className="bg-white p-2 h-[220px] text-xs scale-100 relative duration-300 cursor-pointer hover:scale-105 hover:z-999 flex flex-col overflow-hidden"
         onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang)}
         style={{gridArea: event.grid, boxShadow: '0 1.988px 18px 0 rgba(0, 0, 0, 0.10)', background: bgColor}}>
         <div className="block content-[''] w-[2px] h-[210px] absolute left-0 top-0"
             style={{background: mainThemColor}}/>
-        <div className="font-xs color-[#4F5150] my-1">
+        <div className="font-xs color-[#4F5150] my-1 shrink-0">
             {isAllDay ? 'All Day' : timeDuration}
         </div>
-        <div className="font-semibold text-sm leading-[22px] h-[44px] overflow-hidden webkit-box-clamp-2">
+        <div className="font-semibold text-sm leading-[22px] h-[44px] shrink-0 overflow-hidden webkit-box-clamp-2">
             {event.title}
         </div>
+        {/* Track, tags and host flow as before but clip when the card is
+            full, so the venue line below keeps its own room (the two used to
+            be laid over each other on busy cards). */}
+        <div className="min-h-0 overflow-hidden">
         <div className="text-xs my-1">
             {!!event.track &&
                 <div
@@ -96,8 +100,8 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
                     : null
             }
         </div>
-        <div>
-            <div className="flex-row-item-center">
+        <div className="min-w-0">
+            <div className="flex-row-item-center min-w-0">
                 <img src={cfImage(getAvatar(host.id, host.image_url), { width: 24, height: 24, fit: 'cover' })} width={12} height={12} className="rounded-full mr-1"
                     alt=""/>
                 <span className="whitespace-nowrap overflow-hidden text-ellipsis">
@@ -106,7 +110,8 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
             </div>
         </div>
 
-        <div className="absolute right-2 bottom-2 flex flex-col flex-nowrap items-start">
+        </div>
+        <div className="shrink-0 min-w-0 mt-auto pt-0.5 flex flex-col flex-nowrap items-end">
             {!!event.location ?
                 <OuterLink
                     text={event.location}

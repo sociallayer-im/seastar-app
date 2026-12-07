@@ -12,6 +12,8 @@ import { getAuth, withLocale, datePattern} from "@/utils"
 import { useMemo, useState } from "react"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import WeeklyViewEventItem from "./WeeklyViewEventItem"
+import MobileWeekView from "./MobileWeekView"
+import dayjs from "@/libs/dayjs"
 import useModal from "@/components/client/Modal/useModal"
 import { useToast } from "@/components/shadcn/Toast/use-toast"
 
@@ -61,8 +63,13 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
         }
     }
 
-    return <div className="min-h-svh relative pb-12 bg-[#F8F9F8] min-w-[1024px]!">
-        <div className="schedule-bg min-w-[1024px]!"></div>
+    // The desktop grid needs 1024px; below sm the phone layout takes over, so
+    // the page is not forced wider than the screen there.
+    const thisWeek = dayjs.tz(new Date(), groupDetail.timezone || 'UTC').startOf('week').format('YYYY-MM-DD')
+    const showingThisWeek = interval[0].format('YYYY-MM-DD') === thisWeek
+
+    return <div className="min-h-svh relative pb-12 bg-[#F8F9F8] sm:min-w-[1024px]!">
+        <div className="schedule-bg sm:min-w-[1024px]!"></div>
         <div className="page-width z-10 relative">
             <div className="py-3 sm:py-5 max-w-[100vw] flex flex-row justify-between">
                 <div className="sm:text-2xl text-xl">
@@ -79,7 +86,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
             </div>
 
             <div className="desk-tool-bar sm:flex-row flex-col sm:justify-between flex">
-                <div className="flex-row-item-center">
+                <div className="hidden sm:flex flex-row items-center">
                     <div
                         className="schedule-month text-base sm:text-lg mr-2 font-semibold">{withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}</div>
                     <div className="flex-row-item-center">
@@ -118,6 +125,15 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                 </div>
 
                 <div className="flex-row flex-nowrap items-center flex sm:hidden mt-3">
+                    {!showingThisWeek &&
+                        <button type="button" className="mr-3 h-8 px-3 rounded-lg bg-white shadow-sm text-sm whitespace-nowrap"
+                                onClick={() => {
+                                    const url = new URL(location.href)
+                                    url.searchParams.set('start_date', thisWeek)
+                                    handleFilterChange(Object.fromEntries(url.searchParams.entries()) as IframeSchedulePageSearchParams)
+                                }}>
+                            {lang['Schedule this week']}
+                        </button>}
                     <div className="mr-3">
                         <FilterBtn
                             onChange={handleFilterChange}
@@ -152,6 +168,14 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                     </div>
                 </div>
             </div>
+            <MobileWeekView
+                events={events}
+                interval={interval}
+                groupTimezone={data.group.timezone}
+                lang={lang}
+                onWeekChange={handleFilterChange}/>
+
+            <div className="hidden sm:block">
             <div className="grid gap-2 sticky top-0 z-999 grid-cols-7 bg-[#F8F9F8] w-[1000px]">
                 {
                     interval.map((day, index) => {
@@ -171,6 +195,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                             timezone={data.group.timezone || event.timezone} />
                     })
                 }
+            </div>
             </div>
         </div>
     </div>

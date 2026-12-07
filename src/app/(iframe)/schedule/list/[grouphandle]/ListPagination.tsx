@@ -16,12 +16,14 @@ interface WeeklyPaginationProps {
     /** A one-day view: the phone strip's arrows step a day instead of a week
      *  (a swipe on the strip still moves a week). */
     stepByDay?: boolean,
+    /** Only the phone strip (the week view keeps its own desktop header). */
+    phoneOnly?: boolean,
 
     onChange?: (searchParams: IframeSchedulePageSearchParams) => void
     onSelectDate?: (searchParams: IframeSchedulePageSearchParams) => void
 }
 
-export default function ListPagination({currStartDate, timezone, lang, eventDays, stepByDay, onChange, onSelectDate}: WeeklyPaginationProps) {
+export default function ListPagination({currStartDate, timezone, lang, eventDays, stepByDay, phoneOnly, onChange, onSelectDate}: WeeklyPaginationProps) {
     const toNextWeek = () => {
         const nextWeek = dayjs.tz(currStartDate, timezone).add(1, 'week').startOf('week').format('YYYY-MM-DD')
         const url = new URL(location.href)
@@ -87,9 +89,9 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
         else toPrevWeek()
     }
 
-    return <div className="sticky top-0 left-0 right-0 z-999 my-3 sm:my-6 bg-[#F8F9F8]">
+    return <div className={`sticky top-0 left-0 right-0 z-999 my-3 sm:my-6 bg-[#F8F9F8] ${phoneOnly ? 'sm:hidden' : ''}`}>
         {/* Desktop: one wide cell per day. */}
-        <div className="hidden sm:flex flex-row items-center">
+        {!phoneOnly && <div className="hidden sm:flex flex-row items-center">
             <button className="btn btn-ghost h-[54px] rounded-xs" onClick={toPrevWeek}>
                 <i className="uil-angle-left text-3xl"></i>
             </button>
@@ -112,7 +114,7 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
             <button className="btn btn-ghost h-[52px] rounded-xs" onClick={toNextWeek}>
                 <i className="uil-angle-right text-3xl"></i>
             </button>
-        </div>
+        </div>}
 
         {/* Phone: the whole week fits the screen (no hidden horizontal
             scroll); swipe or tap the arrows for the next week. */}

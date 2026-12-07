@@ -1403,5 +1403,8 @@ export const zh: Dictionary = {
   "Search group events": "搜索本社群的活动",
   "Schedule day events count": "{count} 个活动",
   "Schedule day no events": "这一天没有活动",
+  "Schedule multi-day events": "多天活动",
+  "Schedule online": "线上",
+  "Schedule this week": "本周",
   "Search Loading": "加载中…",
 }

@@ -1453,6 +1453,9 @@ export const en = {
     "Search group events": "Search events",
     "Schedule day events count": "{count} events",
     "Schedule day no events": "No events on this day",
+    "Schedule multi-day events": "Multi-day",
+    "Schedule online": "Online",
+    "Schedule this week": "This week",
     "Search Loading": "Loading…",
 }
 
