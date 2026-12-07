@@ -1000,6 +1000,16 @@ export const unstarEvent = async ({params: {eventId, authToken}, clientMode}: So
     })
 }
 
+/** Group manager turns a pending event down: it is cancelled and the
+ *  submitter is told, with the reason if one is given. */
+export const rejectEvent = async ({params: {eventId, reason, authToken}, clientMode}: SolaSdkFunctionParams<{
+    eventId: string,
+    reason?: string,
+    authToken: string
+}>) => {
+    await request(`/events/${eventId}/reject`, {method: 'POST', body: {reason: reason || ''}, authToken, clientMode})
+}
+
 /** Group manager publishes a pending event. */
 export const approveEvent = async ({params: {eventId, authToken}, clientMode}: SolaSdkFunctionParams<{
     eventId: string,

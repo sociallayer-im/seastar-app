@@ -15,7 +15,7 @@ import { type MouseEvent, useEffect, useRef, useState } from "react"
 import { rememberEventList, takeEventList } from "@/utils/eventListReturn"
 import CardEvent from "@/components/CardEvent"
 import Highlight from "@/components/search/Highlight"
-import { EventListFilterProps, EventWithJoinStatus, getEvents } from "@sola/sdk"
+import { EventListFilterProps, EventWithJoinStatus, getEvents, getMyPendingApprovalEvent } from "@sola/sdk"
 import { Dictionary } from "@/lang"
 import useModal from '@/components/client/Modal/useModal'
 import { CLIENT_MODE, DISCUSSION } from "@/app/config"
@@ -72,6 +72,17 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
     // every optional tab off there is no tab bar at all rather than a disabled
     // tab — a tab bar with one tab is noise, and this page has never had one.
     const showDiscussion = DISCUSSION && groupDetail.discussion_enabled && !!categories
+    // How many events wait for this manager's decision — on the button that
+    // leads to them, so a queue is seen without having to go and look.
+    const [pendingReviews, setPendingReviews] = useState(0)
+    useEffect(() => {
+        const authToken = getAuth()
+        if (!isManager || !authToken) return
+        getMyPendingApprovalEvent({params: {authToken, groupId: groupDetail.name}, clientMode: CLIENT_MODE})
+            .then(events => setPendingReviews(events.length))
+            .catch(() => undefined)
+    }, [isManager, groupDetail.name])
+
     const showProjects = !!groupDetail.community_projects_enabled || isManager
     type Tab = 'event' | 'discussion' | 'poll' | 'hackathon' | 'projects' | 'people'
     const [tab, setTab] = useState<Tab>(
@@ -394,6 +405,9 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                         <a href={`/my-events/pending-requests?group=${encodeURIComponent(groupDetail.name)}`}
                                 className={`${buttonVariants({ variant: "secondary" })} flex-1`}>
                                 {lang['Event Review']}
+                                {pendingReviews > 0 &&
+                                    <span className="ml-2 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs inline-flex items-center justify-center"
+                                          data-testid="pending-review-count">{pendingReviews}</span>}
                             </a>
                         </div>
                         </>

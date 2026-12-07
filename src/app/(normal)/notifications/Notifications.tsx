@@ -19,7 +19,8 @@ type Tab = 'all' | 'event' | 'invite' | 'badge'
 const INVITE_ACTIONS = ['group_invite/send', 'group_invite/update_role']
 const BADGE_ACTIONS = ['voucher/send_badge', 'badge/transfer']
 const EVENT_ACTIONS = ['registration/requested', 'registration/confirmed', 'comment/created',
-    'recommendation/created', 'event/cancelled', 'campaign/published', 'event/late_payment_requires_refund']
+    'recommendation/created', 'event/cancelled', 'campaign/published', 'event/late_payment_requires_refund',
+    'event/review_requested', 'event/approved', 'event/rejected']
 // A platform admin's answer to a group's homepage pop-up city request
 // (soon PopupCityApplication); listed under All only.
 const GROUP_ACTIONS = ['group/popup_city_approved', 'group/popup_city_rejected']
@@ -83,6 +84,11 @@ export default function Notifications({activities, lang}: { activities: Activity
             router.push(`/group/${groupName}`)
             return
         }
+        // A review request leads to the queue it belongs to, where the decision is made.
+        if (a.action === 'event/review_requested' && groupName) {
+            router.push(`/my-events/pending-requests?group=${encodeURIComponent(groupName)}`)
+            return
+        }
         const eventId = payloadString(a, 'event_id')
         if (eventId) router.push(`/event/detail/${eventId}`)
     }
@@ -110,7 +116,9 @@ export default function Notifications({activities, lang}: { activities: Activity
             </div>
             {shown.map(a => {
                 const impersonal = IMPERSONAL_ACTIONS.includes(a.action)
-                const message = INVITE_ACTIONS.includes(a.action) ? payloadString(a, 'message') : ''
+                const message = INVITE_ACTIONS.includes(a.action) ? payloadString(a, 'message')
+                    : a.action === 'event/rejected' && payloadString(a, 'reason')
+                        ? `${lang['Review reason label']}: ${payloadString(a, 'reason')}` : ''
                 return <div className="flex flex-col cursor-pointer border-b pb-4" key={a.id}
                             onClick={() => open(a)}>
                     <div className="flex-row-item-center mb-2 justify-between">

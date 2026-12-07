@@ -43,7 +43,9 @@ export default function CreateEventForm(props: { lang: Dictionary, data: CreateE
                     clientMode: CLIENT_MODE
                 })
             }
-            router.push(`/event/share/${event.id}`)
+            // A held event is not public yet: its own page says what it is
+            // waiting for; the share screen would invite sharing a dead link.
+            router.push(event.status === 'pending' ? `/event/detail/${event.id}` : `/event/share/${event.id}`)
         } catch (e: unknown) {
             console.error(e)
             toast({
@@ -75,7 +77,7 @@ export default function CreateEventForm(props: { lang: Dictionary, data: CreateE
                 clientMode: CLIENT_MODE
             })
 
-            router.push(`/event/share/${events[0]?.id}`)
+            router.push(events[0]?.status === 'pending' ? `/event/detail/${events[0].id}` : `/event/share/${events[0]?.id}`)
         } catch (e: unknown) {
             console.error(e)
             toast({

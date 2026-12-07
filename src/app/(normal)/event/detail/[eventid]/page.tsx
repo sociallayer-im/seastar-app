@@ -1,4 +1,5 @@
 import {CANONICAL_ORIGIN} from '@/app/config'
+import EventReviewBanner from '@/components/client/EventReview/EventReviewBanner'
 import EventDetailPage, {
     EventDetailPageDataProps,
     EventDetailPageSearchParams
@@ -114,6 +115,8 @@ export default async function EventDetail(
         tab,
         isEventCreator,
         isEventOperator,
+        isGroupOwner,
+        isGroupManager,
         canGrantGroupPasses,
         canAccess,
         currProfileAttended,
@@ -178,6 +181,13 @@ export default async function EventDetail(
     }
 
     return <div className="page-width pt-4! pb-12!">
+        {eventDetail.status === 'pending' && (isEventOperator || isGroupManager || isGroupOwner) &&
+            <EventReviewBanner lang={lang} eventId={eventDetail.id} title={eventDetail.title}
+                               groupName={displayProfileName(groupDetail)}
+                               venueName={eventDetail.venue?.name}
+                               submitter={displayProfileName(eventDetail.owner)}
+                               reasons={eventDetail.review_reasons}
+                               canReview={isGroupManager || isGroupOwner}/>}
         <div className="flex flex-row items-center justify-between sm:mb-8 mb-4">
             <div className="flex-row-item-center gap-2 min-w-0">
                 <EventBackBtn eventId={eventDetail.id} groupHandle={groupDetail.name} label={lang['Back']} />

@@ -9,7 +9,7 @@ import useModal from '@/components/client/Modal/useModal'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {Dictionary} from '@/lang'
 
-export default function ApprovalBtn({children, eventId, langPkg, ...props}: ButtonProps & { eventId: string, langPkg: Dictionary }) {
+export default function ApprovalBtn({children, eventId, eventTitle, langPkg, ...props}: ButtonProps & { eventId: string, eventTitle?: string, langPkg: Dictionary }) {
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const {showConfirmDialog} = useConfirmDialog()
@@ -19,7 +19,7 @@ export default function ApprovalBtn({children, eventId, langPkg, ...props}: Butt
             lang: langPkg,
             type: 'info',
             title: langPkg['Approve Event'],
-            content: langPkg['Are you sure to approve this event ?'],
+            content: langPkg['Approve event explainer'].replace('{title}', eventTitle || ''),
             onConfig: async () => {
                 const loading = showLoading()
                 try {
@@ -31,7 +31,7 @@ export default function ApprovalBtn({children, eventId, langPkg, ...props}: Butt
                         clientMode: CLIENT_MODE
                     })
                     toast({
-                        description: 'Approve success',
+                        description: langPkg['Event approved and published'],
                         variant: 'success'
                     })
                     setTimeout(() => {

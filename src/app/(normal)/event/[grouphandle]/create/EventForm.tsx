@@ -15,6 +15,7 @@ import {
   getAuth,
   isEventTimeSuitable,
 } from "@/utils"
+import {reviewReasonLines} from "@/components/client/EventReview/reviewText"
 import EventHostInput from "@/components/client/EventPeople/EventHostInput"
 import useModal from "@/components/client/Modal/useModal"
 import SelectedEventBadge from "@/components/client/SelectedEventBadge"
@@ -185,6 +186,22 @@ export default function EventForm({
         : "",
     )
   }, [draft.tags])
+
+  // Whether saving this will hold the event for review, and why — the same
+  // rule the API applies (EventPublication): someone who does not manage the
+  // group publishes into a group or a venue that asks for approval.
+  const isGroupAdmin = data.isGroupManager || data.isGroupOwner
+  const pickedVenue = data.venues.find((v) => v.id === draft.venue_id)
+  const savedStatus = data.eventDraft.status
+  const publishing = (!draft.id || savedStatus === "draft") && draft.status !== "draft"
+  const movingIn = !!draft.id && savedStatus === "published" && draft.venue_id !== data.eventDraft.venue_id
+  const reviewReasons = isGroupAdmin ? [] : [
+    ...(publishing && data.groupDetail.require_event_approval ? ["group"] : []),
+    ...((publishing || movingIn) && pickedVenue?.require_approval ? ["venue"] : []),
+  ]
+  const willBeReviewed = reviewReasons.length > 0
+  const underReview = !!draft.id && savedStatus === "pending"
+  const groupLabel = data.groupDetail.nickname || data.groupDetail.name
 
   const handleConfirm = async () => {
     if (!draft.title) {
@@ -880,6 +897,22 @@ export default function EventForm({
               </div>
             </div>
 
+            {(willBeReviewed || underReview) && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 mb-3 text-sm" data-testid="review-notice">
+                <div className="font-semibold flex-row-item-center">
+                  <i className="uil-info-circle mr-1.5 text-lg" />
+                  {underReview ? lang["Waiting for review"] : lang["This event will be reviewed before it is published"]}
+                </div>
+                <div className="text-gray-700 mt-1.5 flex flex-col gap-1">
+                  {reviewReasonLines(underReview ? [] : reviewReasons, lang, { group: groupLabel, venue: pickedVenue?.name }).map((line) => (
+                    <div key={line}>{line}</div>
+                  ))}
+                  <div>{lang[underReview ? "Review who decides" : "Review who will decide"].replace("{group}", groupLabel)}</div>
+                  <div>{lang["Review visibility for submitter"]}</div>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <Button
                 variant={"secondary"}
@@ -896,7 +929,7 @@ export default function EventForm({
                   className="w-full"
                   onClick={handleConfirm}
                 >
-                  {!draft.id ? lang["Create Event"] : lang["Save"]}
+                  {willBeReviewed ? lang["Submit for review"] : !draft.id ? lang["Create Event"] : lang["Save"]}
                 </Button>
               ) : (
                 <Button

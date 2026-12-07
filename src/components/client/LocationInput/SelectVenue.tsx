@@ -161,7 +161,7 @@ export default function SelectVenue({
         {!!currVenue?.require_approval && !isManager &&
             <div className="text-orange-300 text-xs flex-row-item-center bg-orange-50 px-2 mt-2 py-1 rounded-lg">
                 <i className="uil-info-circle text-lg mr-1"/>
-                {lang['You will apply to use this venue']}
+                {lang['Venue needs approval notice']}
             </div>
         }
     </div>

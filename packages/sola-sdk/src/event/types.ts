@@ -22,6 +22,9 @@ export interface EventTrackRef {
  * (place.latitude/longitude); the event cover image is `image_url`.
  */
 export interface Event {
+    /** Only on a pending event: why it is held for review — the group's
+     *  rule ("group"), the venue's ("venue"), or both. */
+    review_reasons?: string[] | null
     id: string,
     title: string,
     start_time: string,

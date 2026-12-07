@@ -5,6 +5,7 @@ import CardEvent from '@/components/CardEvent'
 import ApprovalBtn from '@/app/(normal)/my-events/pending-requests/ApprovalBtn'
 import RejectBtn from '@/app/(normal)/my-events/pending-requests/RejectBtn'
 import NoData from '@/components/NoData'
+import {reviewReasonLines} from '@/components/client/EventReview/reviewText'
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 
@@ -65,14 +66,22 @@ export default async function MyEventsPage({searchParams}: {searchParams: Promis
                 }
 
                 <div className="grid gap-4">
-                    {!events.length && <NoData />}
+                    {!events.length && <div><NoData /><div className="text-center text-sm text-gray-500 -mt-2">{lang['No events are waiting for review']}</div></div>}
                     {events.map((event) => (
                         <CardEvent
                             lang={lang}
                             key={event.id}
                             event={event}
                             className="hover:shadow-md"
-                            additionalElement={<div className="flex-row-item-center mt-4">
+                            additionalElement={<div className="mt-3" data-testid="review-item">
+                                <div className="text-xs text-gray-600 flex flex-col gap-0.5 mb-3">
+                                    <div>{lang['Submitted by {name}'].replace('{name}', event.owner?.nickname || event.owner?.name || '')}</div>
+                                    {reviewReasonLines(event.review_reasons, lang, {
+                                        group: event.group?.nickname || event.group?.name || '',
+                                        venue: event.venue?.name
+                                    }).map(line => <div key={line}>{line}</div>)}
+                                </div>
+                                <div className="flex-row-item-center">
                                 <RejectBtn variant={'secondary'} size={'xs'} eventId={event.id}
                                            langPkg={lang}
                                            className="text-sm w-20 mr-3">
@@ -81,9 +90,11 @@ export default async function MyEventsPage({searchParams}: {searchParams: Promis
                                 <ApprovalBtn variant={'primary'} size={'xs'}
                                              langPkg={lang}
                                              eventId={event.id}
+                                             eventTitle={event.title}
                                              className="text-sm w-20">
                                     {lang["Publish"]}
                                 </ApprovalBtn>
+                                </div>
                             </div>}
                         />
                     ))}

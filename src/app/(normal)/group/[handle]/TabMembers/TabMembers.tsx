@@ -97,11 +97,10 @@ export default function TabMembers({members, isManager, isMember, currProfile, i
 
     // The event-submission email only goes to owners and managers, so only
     // their rows carry the switch — the backend rejects it on a plain member.
-    // You can always set your own; setting someone else's needs manage rights,
-    // which is what lets an owner mute a manager who asked to be muted.
+    // It is that person's own mail preference ("email me…"), so it appears on
+    // the viewer's own row only; the API refuses anyone else's.
     const canSetNotification = (member: Membership) =>
-        (member.role === 'owner' || member.role === 'manager') &&
-        (currProfile?.id === member.user.id || isManager)
+        (member.role === 'owner' || member.role === 'manager') && currProfile?.id === member.user.id
 
     // Name and team narrow together rather than replacing each other — the
     // question "who in the volunteers is called Wei" has to be askable.
