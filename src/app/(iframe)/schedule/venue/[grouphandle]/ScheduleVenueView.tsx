@@ -1,7 +1,7 @@
 'use client'
 
 import { GroupDetail, VenueDetail } from "@sola/sdk"
-import { IframeSchedulePageDataType, replaceUrlSearchParams } from "@/app/(iframe)/schedule/utils"
+import { IframeSchedulePageDataType, IframeSchedulePageSearchParams, replaceUrlSearchParams, scheduleFilterLabels } from "@/app/(iframe)/schedule/utils"
 import { Dictionary } from "@/lang"
 import { IframeSchedulePageDataEventDetail, calculateGridPosition } from "../../compact/[grouphandle]/data"
 import dayjs from "@/libs/dayjs"
@@ -11,20 +11,28 @@ import DatePicker from "@/components/client/DatePicker"
 import { Input } from "@/components/shadcn/Input"
 import { cfImage, getAuth } from "@/utils"
 import { toast } from "@/components/shadcn/Toast/use-toast"
-import useModal from "@/components/client/Modal/useModal"
+import ShareScheduleBtn from "@/components/client/ShareScheduleBtn"
+import FilterBtn from "../../FilterBtn"
+import JoinedFilterBtn from "../../JoinedFilterBtn"
+import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
 
 interface ScheduleVenueViewProps {
     data: IframeSchedulePageDataType,
     groupDetail: GroupDetail,
     events: IframeSchedulePageDataEventDetail[],
-    lang: Dictionary
+    lang: Dictionary,
+    authToken: string | null | undefined
 }
 
-export default function ScheduleVenueView({ data: initialData, groupDetail, events: initialEvents, lang }: ScheduleVenueViewProps) {
+export default function ScheduleVenueView({ data: initialData, groupDetail, events: initialEvents, lang, authToken }: ScheduleVenueViewProps) {
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
     const [events, setEvents] = useState<IframeSchedulePageDataEventDetail[]>(initialEvents)
     const scrollContainerRef = useRef<HTMLDivElement>(null)
-    const { showLoading, closeModal } = useModal()
+    // As in the other views: no full-screen loader, the grid dims under a thin
+    // bar, and only the latest request may update it.
+    const [loading, setLoading] = useState(false)
+    const requestSeq = useRef(0)
+    const labels = scheduleFilterLabels(lang)
 
     // One label per hour — grid lines are hourly, events are still positioned by minute
     const timeLabels = Array.from({length: 24}, (_, h) =>
@@ -140,12 +148,10 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
         return () => clearInterval(interval)
     }, [groupDetail.timezone])
 
-    const handleDateChange = async (date: string) => {
-        const loading = showLoading()
+    const handleFilterChange = async (searchParams: IframeSchedulePageSearchParams) => {
+        const seq = ++requestSeq.current
+        setLoading(true)
         try {
-            const searchParams = {
-                start_date: date
-            }
             const { data, events } = await calculateGridPosition({
                 searchParams,
                 groupDetail,
@@ -156,6 +162,7 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
                 noCache: false,
                 view: 'venue'
             })
+            if (seq !== requestSeq.current) return
             setData(data)
             setEvents(events)
             replaceUrlSearchParams(searchParams)
@@ -166,33 +173,118 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
                 variant: 'destructive'
             })
         } finally {
-            closeModal(loading)
+            if (seq === requestSeq.current) setLoading(false)
         }
     }
 
+    // A new date keeps the filters in the URL.
+    const handleDateChange = (date: string) => {
+        const url = new URL(location.href)
+        url.searchParams.set('start_date', date)
+        handleFilterChange(Object.fromEntries(url.searchParams.entries()) as IframeSchedulePageSearchParams)
+    }
+    const stepDay = (offset: number) =>
+        handleDateChange(dayjs(data.currDate).add(offset, 'day').format('YYYY-MM-DD'))
+
+    const filterList = { tags: data.tags, venues: data.venues, tracks: data.tracks }
+    const datePicker = <div className="flex-row-item-center">
+        <button type="button" aria-label="previous day" onClick={() => stepDay(-1)}
+                className="w-8 h-8 flex-row-item-center justify-center rounded-lg hover:bg-gray-100">
+            <i className="uil-angle-left text-2xl"/>
+        </button>
+        <DatePicker initDate={data.currDate} onChange={handleDateChange}>
+            <Input type="text"
+                inputSize="sm"
+                placeholder={'Set Date'}
+                className="text-base! w-[140px]!"
+                readOnly
+                value={data.currDate}
+                endAdornment={<i className="uil-calender text-base" />}
+            />
+        </DatePicker>
+        <button type="button" aria-label="next day" onClick={() => stepDay(1)}
+                className="w-8 h-8 flex-row-item-center justify-center rounded-lg hover:bg-gray-100">
+            <i className="uil-angle-right text-2xl"/>
+        </button>
+    </div>
 
     return (
         <div className="w-full overflow-auto flex flex-col h-svh">
-            <div className="py-2 sm:py-5 w-full flex flex-row items-center px-4 schedule-gradient">
-                <div>
-                    <a href={data.eventHomeUrl} className="font-semibold text-[#6CD7B2] mr-2" target={data.isIframe ? "_blank" : "_self"}>
-                        {data.group.nickname || data.group.handle}
-                    </a>
-                    <span className="whitespace-nowrap">{lang['Event Schedule']}</span>
-                </div>
+            {/* The header the list, compact and week views share. */}
+            <div className="relative bg-[#F8F9F8] shrink-0">
+                <div className="schedule-bg"></div>
+                <div className="page-width z-10 relative pb-3">
+                    <div className="py-3 sm:py-5 max-w-[100vw] flex flex-row justify-between">
+                        <div className="sm:text-2xl text-xl">
+                            <a href={data.eventHomeUrl} className="font-semibold text-[#6CD7B2] mr-2" target={data.isIframe ? "_blank" : "_self"}>
+                                {data.group.nickname || data.group.handle}
+                            </a>
+                            <span className="whitespace-nowrap">{lang['Event Schedule']}</span>
+                        </div>
+                        <ShareScheduleBtn
+                            lang={lang}
+                            className="sm:block hidden"
+                            groupHandle={groupDetail.name}
+                            view="venue"/>
+                    </div>
 
-                <DatePicker initDate={data.currDate} onChange={handleDateChange}>
-                    <Input type="text"
-                        inputSize="sm"
-                        placeholder={'Set Date'}
-                        className="ml-2 text-base! w-auto!"
-                        readOnly
-                        value={data.currDate}
-                        endAdornment={<i className="uil-calender text-base" />}
-                    />
-                </DatePicker>
+                    <div className="desk-tool-bar flex-row justify-between hidden sm:flex">
+                        {datePicker}
+                        <div className="flex-row-item-center">
+                            {!!authToken &&
+                                <JoinedFilterBtn
+                                    onChange={handleFilterChange}
+                                    checked={data.filters.applied}
+                                    label={lang['Joined']}/>
+                            }
+                            <FilterBtn
+                                onChange={handleFilterChange}
+                                isFiltered={data.isFiltered}
+                                filters={data.filters}
+                                labels={labels}
+                                list={filterList}/>
+                            <ScheduleViewSwitcher
+                                venueUrl={data.venueUrl}
+                                compactUrl={data.compactUrl}
+                                weeklyUrl={data.weeklyUrl}
+                                listingUrl={data.listingUrl}
+                                currView={'venue'} />
+                        </div>
+                    </div>
+
+                    <div className="mobile-tool-bar flex-row flex sm:hidden">
+                        <div>
+                            <FilterBtn
+                                onChange={handleFilterChange}
+                                compact={true}
+                                isFiltered={data.isFiltered}
+                                filters={data.filters}
+                                labels={labels}
+                                list={filterList}/>
+                        </div>
+                        <div className="ml-3">
+                            <ShareScheduleBtn
+                                lang={lang}
+                                compact={true}
+                                className="sm:hidden block"
+                                groupHandle={groupDetail.name}
+                                view="venue"/>
+                        </div>
+                        <div className="ml-3">
+                            <ScheduleViewSwitcher
+                                venueUrl={data.venueUrl}
+                                dropdown={true}
+                                compactUrl={data.compactUrl}
+                                weeklyUrl={data.weeklyUrl}
+                                listingUrl={data.listingUrl}
+                                currView={'venue'} />
+                        </div>
+                    </div>
+                    <div className="sm:hidden mt-3">{datePicker}</div>
+                </div>
             </div>
-          <div ref={scrollContainerRef} className="max-w-full overflow-auto flex-1" >
+            {loading && <div className="h-0.5 bg-[#6CD7B2] animate-pulse shrink-0"/>}
+          <div ref={scrollContainerRef} className={`max-w-full overflow-auto flex-1 duration-150 ${loading ? 'opacity-50' : ''}`}>
           <div className="min-w-full" style={{ width: pageWidth }}>
                 <div className="grid sticky top-0 z-20" style={{
                     gridTemplateColumns: `${timeWidth}px repeat(${venues.length}, ${venueWidth}px)`,
