@@ -124,7 +124,7 @@ export default function MobileWeekView({events, interval, groupTimezone, lang, o
     </div>
 }
 
-/** Time, title (two lines) and where — the rest is one tap away in the popup. */
+/** Time, title (two lines), first tag and where — the rest is one tap away in the popup. */
 function MobileEventCard({event, timezone, lang, spansDays}: {
     event: Event, timezone: string, lang: Dictionary, spansDays?: boolean
 }) {
@@ -135,7 +135,8 @@ function MobileEventCard({event, timezone, lang, spansDays}: {
         ? `${start.format(datePattern('dayMonth', lang))} – ${end.format(datePattern('dayMonth', lang))}`
         : `${start.format('HH:mm')} – ${end.format('HH:mm')}`
     const tags = (event.tags || []).filter(tag => !tag.startsWith(':'))
-    const color = event.track ? getLabelColor(event.track.title) : tags[0] ? getLabelColor(tags[0]) : '#CECED3'
+    // The desktop card's rule: the first tag's colour, else the track's.
+    const color = tags[0] ? getLabelColor(tags[0]) : event.track ? getLabelColor(event.track.title) : '#CECED3'
     const where = event.location || (event.meeting_url ? lang['Schedule online'] : '')
 
     return <button type="button"
@@ -145,6 +146,12 @@ function MobileEventCard({event, timezone, lang, spansDays}: {
         <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{background: color}}/>
         <div className="text-gray-500">{when}</div>
         <div className="font-semibold text-[13px] leading-[18px] mt-0.5 webkit-box-clamp-2 break-words">{event.title}</div>
+        {!!tags[0] &&
+            <div className="flex items-center mt-1 min-w-0">
+                <i className="w-1.5 h-1.5 rounded-full mr-1 shrink-0" style={{background: color}}/>
+                <span className="truncate">{tags[0]}</span>
+                {tags.length > 1 && <span className="ml-1 shrink-0 text-gray-400">+{tags.length - 1}</span>}
+            </div>}
         {!!where && <div className="text-gray-500 mt-0.5 truncate">{where}</div>}
     </button>
 }
