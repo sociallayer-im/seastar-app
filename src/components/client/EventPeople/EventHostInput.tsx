@@ -1,17 +1,21 @@
 'use client'
 
 import {useState} from 'react'
-import {EventDraftType, EventRole, Group, Profile} from '@sola/sdk'
+import {EventDraftType, EventRole, getAvailableGroupsForEventHost, Group, Profile} from '@sola/sdk'
+import {CLIENT_MODE} from '@/app/config'
 import {Dictionary} from '@/lang'
 import {Input} from '@/components/shadcn/Input'
 import {Badge} from '@/components/shadcn/Badge'
+import {buttonVariants} from '@/components/shadcn/Button'
+import DropdownMenu from '@/components/client/DropdownMenu'
 import {cfImage, getAvatar} from '@/utils'
 import useUploadAvatar from '@/hooks/useUploadAvatar'
 import PersonSearch, {Found, foundLabel} from './PersonSearch'
 import {blankPerson, liveRoles, roleOfAccount} from './roles'
 
 /**
- * Who the event is presented as hosted by — one choice out of three:
+ * Who the event is presented as hosted by — one choice out of three, in a
+ * dropdown:
  *
  *   the person who created it      (no role row)
  *   a group they manage            (a group_host row)
@@ -26,9 +30,13 @@ import {blankPerson, liveRoles, roleOfAccount} from './roles'
  * the whole role list when the creator was picked, which deleted every
  * co-host and speaker on save.)
  */
-export default function EventHostInput({lang, availableHost, state: {event, setEvent}}: {
+export default function EventHostInput({lang, availableHost, groupsOf, state: {event, setEvent}}: {
     lang: Dictionary
+    /** The creator first; any groups after it are offered without a fetch. */
     availableHost: Array<Profile | Group>
+    /** Whose managed groups to offer — loaded the first time the dropdown is
+     *  opened, since most events are hosted by their creator and never need it. */
+    groupsOf?: string | null
     state: { event: EventDraftType, setEvent: (event: EventDraftType) => void }
 }) {
     const {uploadAvatar} = useUploadAvatar()
@@ -40,8 +48,22 @@ export default function EventHostInput({lang, availableHost, state: {event, setE
     const custom = liveRoles(roles).find(r => r.role === 'custom_host')
     const groupHost = liveRoles(roles).find(r => r.role === 'group_host')
 
+    const [loaded, setLoaded] = useState<Group[] | null>(null)
+    const [loading, setLoading] = useState(false)
+    const loadGroups = async () => {
+        if (!groupsOf || loaded || loading) return
+        setLoading(true)
+        try {
+            setLoaded(await getAvailableGroupsForEventHost({params: {profileName: groupsOf}, clientMode: CLIENT_MODE}))
+        } catch {
+            // Leave it unloaded: opening the dropdown again retries.
+        } finally {
+            setLoading(false)
+        }
+    }
+
     const self = availableHost[0]
-    const groups = availableHost.slice(1)
+    const groups = [...availableHost.slice(1), ...(loaded || [])] as Group[]
     // A group host set by someone else is still an option for this editor.
     const foreignGroup = groupHost && !groups.some(g => String(g.id) === String(groupHost.item_id)) ? groupHost : null
 
@@ -52,8 +74,19 @@ export default function EventHostInput({lang, availableHost, state: {event, setE
     const setCustom = (patch: Partial<EventRole>) =>
         setRoles(roles.map(r => r === custom ? {...r, ...patch} : r))
 
+    const roleLabel = (r: EventRole) =>
+        r.role === 'co_host' ? lang['Co-Host'] : r.role === 'speaker' ? lang['Speaker'] : lang['Judge']
+
     const chooseSelf = () => { setNotice(''); setRoles(withoutHosts()) }
     const chooseGroup = (g: {id: string | number, nickname?: string | null, name?: string | null, image_url?: string | null}) => {
+        // A group already listed as a co-host or guest cannot also be the
+        // host: one entry per group, and the save would drop the second.
+        const held = roleOfAccount(withoutHosts(), 'Group', String(g.id))
+        if (held) {
+            setNotice(lang['{name} is already on this event as {role}']
+                .replace('{name}', g.nickname || g.name || '').replace('{role}', roleLabel(held)))
+            return
+        }
         setNotice('')
         setRoles([...withoutHosts(), {
             role: 'group_host', item_id: String(g.id), item_type: 'Group',
@@ -71,48 +104,63 @@ export default function EventHostInput({lang, availableHost, state: {event, setE
         if (held) {
             setNotice(lang['{name} is already on this event as {role}']
                 .replace('{name}', foundLabel(profile))
-                .replace('{role}', held.role === 'co_host' ? lang['Co-Host'] : held.role === 'speaker' ? lang['Speaker'] : lang['Judge']))
+                .replace('{role}', roleLabel(held)))
             return
         }
         setNotice('')
         setCustom({item_id: profile.id, item_type: profile.kind, display_name: foundLabel(profile), image_url: profile.image_url || null, email: null})
     }
 
-    const option = (key: string, onChoose: () => void, body: React.ReactNode) =>
-        <label key={key}
-               className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer ${selected === key ? 'border-gray-800 bg-[#F8F8F8]' : 'border-gray-200'}`}>
-            <input type="radio" name="event-host" className="accent-black shrink-0" checked={selected === key} onChange={onChoose}/>
-            {body}
-        </label>
+    // One row per possible host. A dropdown rather than a list of radios: a
+    // person who manages several groups would otherwise scroll past all of
+    // them on every event.
+    type HostOption = {
+        key: string, id?: string | number | null, image?: string | null,
+        name: string, tag?: string, hint?: string, choose: () => void
+    }
+    const options: HostOption[] = [
+        ...(self ? [{key: 'self', id: self.id, image: self.image_url,
+            name: (self as Profile).nickname || self.name, tag: lang['Profile'], choose: chooseSelf}] : []),
+        ...groups.map(g => ({key: `group:${g.id}`, id: g.id, image: g.image_url,
+            name: g.nickname || g.name, tag: lang['Group'], choose: () => chooseGroup(g)})),
+        ...(foreignGroup ? [{key: `group:${foreignGroup.item_id}`, id: foreignGroup.item_id, image: foreignGroup.image_url,
+            name: foreignGroup.display_name || '', tag: lang['Group'], choose: () => undefined}] : []),
+        ...(loading ? [{key: 'loading', name: lang['Loading your groups…'], choose: () => undefined}] : []),
+        {key: 'other', name: lang['Someone else'], hint: lang['Someone else hint'], choose: chooseOther},
+    ]
+    const current = options.find(o => o.key === selected) || options[0]
 
-    const face = (id: string | number | null | undefined, url: string | null | undefined, name: string, tag: string) => <>
-        <img className="w-7 h-7 rounded-full object-cover shrink-0" alt=""
-             src={cfImage(getAvatar(id, url), {width: 56, height: 56, fit: 'cover'})}/>
-        <span className="flex-1 min-w-0 truncate text-sm font-semibold">{name}</span>
-        <Badge variant="upcoming" className="shrink-0">{tag}</Badge>
-    </>
+    const face = (o: HostOption) => <div className="flex items-center gap-2 min-w-0 flex-1">
+        {o.key === 'loading'
+            ? <i className="uil-spinner-alt animate-spin inline-block w-6 text-center text-gray-400 shrink-0"/>
+            : o.key === 'other'
+            ? <span className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center shrink-0">
+                <i className="uil-user text-xs text-gray-600"/>
+            </span>
+            : <img className="w-6 h-6 rounded-full object-cover shrink-0" alt=""
+                   src={cfImage(getAvatar(o.id, o.image), {width: 48, height: 48, fit: 'cover'})}/>}
+        <span className="min-w-0 truncate">{o.name}</span>
+        {!!o.tag && <Badge variant="upcoming" className="shrink-0">{o.tag}</Badge>}
+    </div>
 
     const customLinked = !!custom?.item_id
     const customNamed = !!custom && !customLinked && (naming || !!custom.display_name)
 
     return <div>
         <div className="text-xs text-gray-500 mb-2">{lang['Host explainer']}</div>
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label={lang['Host']}>
-            {!!self && option('self', chooseSelf,
-                face(self.id, self.image_url, (self as Profile).nickname || self.name, lang['Profile']))}
-
-            {groups.map(g => option(`group:${g.id}`, () => chooseGroup(g),
-                face(g.id, g.image_url, g.nickname || g.name, lang['Group'])))}
-
-            {foreignGroup && option(`group:${foreignGroup.item_id}`, () => undefined,
-                face(foreignGroup.item_id, foreignGroup.image_url, foreignGroup.display_name || '', lang['Group']))}
-
-            {option('other', chooseOther,
-                <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-semibold">{lang['Someone else']}</span>
-                    <span className="block text-xs text-gray-500">{lang['Someone else hint']}</span>
-                </span>)}
-        </div>
+        <DropdownMenu options={options} valueKey="key" value={[current]}
+                      onSelect={picked => picked[0]?.choose()}
+                      renderOption={o => <div className="py-0.5 max-w-[420px]">
+                          {face(o)}
+                          {!!o.hint && <div className="text-xs text-gray-500 whitespace-normal mt-0.5 ml-8">{o.hint}</div>}
+                      </div>}>
+            <div className={`${buttonVariants({variant: 'secondary'})} w-full justify-between! items-center cursor-pointer font-normal`}
+                 role="button" aria-label={lang['Host']} data-testid="host-select" onClick={loadGroups}>
+                {face(current)}
+                <i className="uil-angle-down text-lg shrink-0"/>
+            </div>
+        </DropdownMenu>
+        {selected === 'other' && <div className="text-xs text-gray-500 mt-1.5">{lang['Someone else hint']}</div>}
 
         {!!custom &&
             <div className="mt-2 ml-2 pl-4 border-l-2 border-gray-200" data-testid="custom-host">
@@ -161,7 +209,8 @@ export default function EventHostInput({lang, availableHost, state: {event, setE
                         <div className="text-xs text-gray-500 mt-1">{lang['Person email hint']}</div>
                     </div>}
 
-                {!!notice && <div className="text-xs text-amber-700 mt-1.5" role="status">{notice}</div>}
             </div>}
+
+        {!!notice && <div className="text-xs text-amber-700 mt-1.5" role="status">{notice}</div>}
     </div>
 }

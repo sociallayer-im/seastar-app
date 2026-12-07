@@ -1470,7 +1470,7 @@ export const zh: Dictionary = {
   "No Sola account matches": "没有找到同名的 Sola 用户或群组",
   "Add \"{name}\" without an account": "添加「{name}」（未注册）",
   "For someone who has not joined Sola yet": "对方还没有注册 Sola 时使用",
-  "{name} is already on this event as {role}": "{name} 已经是本活动的{role}。一个人只能有一个角色，请在列表中直接修改。",
+  "{name} is already on this event as {role}": "{name} 已经是本活动的{role}。同一个用户或群组只能有一个角色，请直接修改现有的角色。",
   "Sola account": "Sola 账号",
   "No account · shown as an introduction only": "未注册 · 仅作为介绍展示",
   "Unnamed": "未命名",
@@ -1487,4 +1487,5 @@ export const zh: Dictionary = {
   "Sola group": "Sola 群组",
   "Sola group · listed only": "Sola 群组 · 仅展示",
   "Groups are listed only": "也可以添加群组：会显示在活动页，但群组成员不会因此获得编辑权限。",
+  "Loading your groups…": "正在加载你的群组…",
 }

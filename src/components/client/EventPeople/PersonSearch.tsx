@@ -131,7 +131,7 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
                         className={`w-full flex items-center px-3 py-2 text-left hover:bg-gray-100 cursor-pointer ${results.length ? 'border-t border-gray-100' : ''}`}
                         onClick={() => { onPickName(typed); done() }}>
                     <span className="w-8 h-8 rounded-full mr-2 shrink-0 bg-gray-100 flex items-center justify-center">
-                        <i className="uil-user-plus text-gray-500"/>
+                        <i className="uil-plus text-gray-500"/>
                     </span>
                     <span className="min-w-0">
                         <span className="block text-sm font-semibold truncate">

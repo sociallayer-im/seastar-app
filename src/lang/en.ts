@@ -1520,7 +1520,7 @@ export const en = {
     "No Sola account matches": "No Sola account or group matches this name",
     "Add \"{name}\" without an account": "Add \"{name}\" without an account",
     "For someone who has not joined Sola yet": "For someone who has not joined Sola yet",
-    "{name} is already on this event as {role}": "{name} is already on this event as {role}. One person holds one role; change it in the list instead.",
+    "{name} is already on this event as {role}": "{name} is already on this event as {role}. A person or group holds one role; change the existing one instead.",
     "Sola account": "Sola account",
     "No account · shown as an introduction only": "No account · shown as an introduction only",
     "Unnamed": "Unnamed",
@@ -1537,6 +1537,7 @@ export const en = {
     "Sola group": "Sola group",
     "Sola group · listed only": "Sola group · listed only",
     "Groups are listed only": "A group can be added too. It is listed on the event page; its members get no edit rights from it.",
+    "Loading your groups…": "Loading your groups…",
 }
 
 export type Dictionary = typeof en;

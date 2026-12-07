@@ -1,7 +1,6 @@
 import {canonicalTimezone} from "@/libs/timezones"
 import {
   EventDraftType,
-  getAvailableGroupsForEventHost,
   getEventDetailById,
   getEventForm,
   getGroupDetailByName,
@@ -97,15 +96,10 @@ export default async function EditEventData({
   const { isManager, isOwner, isMember, isIssuer } =
     analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
-  // Host list, recurrence, venue filter and the application form are four
-  // independent reads — one round trip instead of four.
-  const [availableGroupHost, recurring, availableVenues, form] = await Promise.all([
-    currProfile
-      ? getAvailableGroupsForEventHost({
-          params: { profileName: currProfile.id },
-          clientMode: CLIENT_MODE,
-        })
-      : Promise.resolve([]),
+  // Recurrence, venue filter and the application form are three independent
+  // reads — one round trip instead of three. (The groups the editor could
+  // host as are fetched by the host dropdown when it is opened.)
+  const [recurring, availableVenues, form] = await Promise.all([
     eventDetail.recurring_id
       ? getRecurringById({
           params: { recurringId: eventDetail.recurring_id, authToken },
@@ -127,8 +121,8 @@ export default async function EditEventData({
 
   const availableHost: Array<Profile | Group> = currProfile
     ? eventDetail.owner.id === currProfile?.id
-      ? [currProfile, ...availableGroupHost]
-      : [eventDetail.owner, ...availableGroupHost]
+      ? [currProfile]
+      : [eventDetail.owner]
     : []
 
   return {

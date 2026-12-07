@@ -551,6 +551,7 @@ export default function EventForm({
                 <EventHostInput
                   lang={lang}
                   availableHost={data.availableHost}
+                  groupsOf={data.currProfile?.id}
                   state={{ event: draft, setEvent: setDraft }}
                 />
 

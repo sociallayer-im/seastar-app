@@ -17,7 +17,6 @@ import {
   EventDraftType,
   VenueDetail,
   Venue,
-  getAvailableGroupsForEventHost,
   getTrackDetailById,
   Recurring,
   ProfileDetail,
@@ -166,14 +165,9 @@ export default async function CreateEventPageData({
   const { isManager, isOwner, isMember, isIssuer } =
     analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
 
-  const availableGroupHost = await getAvailableGroupsForEventHost({
-    params: { profileName: currProfile.id },
-    clientMode: CLIENT_MODE,
-  })
-  const availableHost: Array<Profile | Group> = [
-    currProfile,
-    ...availableGroupHost,
-  ]
+  // Just the creator. The groups they could host as are fetched by the host
+  // dropdown when it is opened (EventHostInput) — most events never open it.
+  const availableHost: Array<Profile | Group> = [currProfile]
 
   const availableVenues = await filterVenuesForProfile(groupDetail, currProfile, isOwner || isManager, authToken)
 
