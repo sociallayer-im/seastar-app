@@ -7,8 +7,11 @@ import {getCurrProfile, selectLang} from '@/app/actions'
 import Header from "@/components/Header"
 import StartupChecks from "@/components/client/StartupChecks"
 import {icon, poppins, media_icons, editor_icons} from "@/app/fonts"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import {CANONICAL_ORIGIN} from '@/app/config'
+import OpenSourceBanner from "@/components/client/OpenSourceBanner"
+
+const OSS_BANNER_DISMISSED_COOKIE = 'sola_oss_banner_dismissed'
 
 export const metadata: Metadata = {
     // Open Graph images are given as site-relative paths (getAvatar falls back
@@ -34,9 +37,10 @@ export default async function RootLayout({
                                          }: Readonly<{ children: ReactNode }>) {
     const {type: langType, lang} = await selectLang()
     const currProfile = await getCurrProfile()
-    const headersList = await headers()
+    const [headersList, cookieStore] = await Promise.all([headers(), cookies()])
     const currentPath = headersList.get('x-current-path')
     const isSchedule = currentPath?.includes('/schedule')
+    const showOssBanner = cookieStore.get(OSS_BANNER_DISMISSED_COOKIE)?.value !== '1'
 
     return (
         <html lang={langType}
@@ -58,6 +62,7 @@ export default async function RootLayout({
         <body className={`antialiased`}>
         <div className="min-h-svh">
             <Header sticky={!isSchedule} />
+            {showOssBanner && <OpenSourceBanner lang={lang} />}
             <div className="relative">
                 {children}
             </div>

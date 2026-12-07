@@ -6,7 +6,6 @@ import Footer from '@/components/Footer'
 import Feedback from '@/components/client/Feedback'
 import PopupCityMap from './PopupCityMap'
 import ToCreatePopupCity from '@/app/(normal)/discover/ToCreatePopupCity'
-import OpenSourceBanner from '@/app/(normal)/discover/OpenSourceBanner'
 import PopupCities from '@/components/client/PopupCities'
 import Features from '@/components/client/Features'
 import CommunityList from '@/components/CommunityList'
@@ -181,8 +180,6 @@ export default async function DiscoverPage() {
                 </a>
             </div>
         </div>
-
-        <OpenSourceBanner lang={lang} />
 
         <Footer lang={lang} currProfile={currProfile} />
         <Feedback />

@@ -127,10 +127,12 @@ export default function PopupCities({popupCities, lang}: PopupCitiesProps) {
 
                                 <div className="flex items-end flex-row justify-between">
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex-row-item-center text-xs">
-                                            <i className={'uil-location-point mr-0.5'}></i>
-                                            <div className="webkit-box-clamp-1 break-all">{popupCity.location}</div>
-                                        </div>
+                                        {!!popupCity.location && (
+                                            <div className="flex-row-item-center text-xs">
+                                                <i className={'uil-location-point mr-0.5'}></i>
+                                                <div className="webkit-box-clamp-1 break-all">{popupCity.location}</div>
+                                            </div>
+                                        )}
                                         <div className="flex-row-item-center text-xs">
                                             <Avatar profile={popupCity.group} size={14} className="mr-0.5"/>
                                             <div className="webkit-box-clamp-1">by {displayProfileName(popupCity.group)}</div>
