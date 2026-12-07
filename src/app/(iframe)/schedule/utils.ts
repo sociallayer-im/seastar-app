@@ -4,7 +4,7 @@ import type {Dictionary} from "@/lang"
 import type {ScheduleFilterLabels} from "./ScheduleFilter"
 import {GroupDetail, Track, EventRole, Profile, EventWithJoinStatus, EventTrackRef, EventVenueRef} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {Venue, getEvents} from '@sola/sdk'
+import {Venue, getScheduleEvents, ScheduleEvent} from '@sola/sdk'
 import { redirect } from "next/navigation"
 
 export interface IframeSchedulePageSearchParams {
@@ -105,6 +105,58 @@ export interface IframeSchedulePageDataProps {
     /** See CalculateGridPositionProps.noCache — only pass false from a
      *  browser-side call. */
     noCache?: boolean
+    /** The events request, already started by the page (see
+     *  prefetchScheduleEvents) so it runs alongside the group's. */
+    prefetched?: Promise<ScheduleEvent[]> | null
+}
+
+export type ScheduleView = IframeSchedulePageDataProps['view']
+
+function scheduleFilters(searchParams: IframeSchedulePageSearchParams): Filter {
+    return {
+        tags: searchParams.tags ? pickSearchParam(searchParams.tags)!.split(',') : [],
+        trackId: pickSearchParam(searchParams.track) || undefined,
+        venueId: pickSearchParam(searchParams.venue) || undefined,
+        applied: searchParams.applied === 'true',
+        skipRecurring: searchParams.skip_repeat === 'true',
+        skipMultiDay: searchParams.skip_multi_day === 'true'
+    }
+}
+
+/**
+ * The schedule's events request. Dates are plain local dates, so a window
+ * from ?start_date needs no timezone; without one soon reads the dates in
+ * the group's own zone, which is why the page can send this before its group
+ * has loaded.
+ */
+export function fetchScheduleEvents({groupName, searchParams, view, timezone, authToken, noCache}: {
+    groupName: string,
+    searchParams: IframeSchedulePageSearchParams,
+    view: ScheduleView,
+    timezone?: string,
+    authToken?: string | null,
+    noCache?: boolean
+}) {
+    const filters = scheduleFilters(searchParams)
+    const {start, end} = getInterval(pickSearchParam(searchParams.start_date), view, timezone)
+    return getScheduleEvents({
+        params: {
+            filters: {
+                group_id: groupName,
+                start_date: start,
+                end_date: end,
+                timezone,
+                tags: filters.tags?.length ? filters.tags : undefined,
+                track_id: filters.trackId,
+                venue_id: filters.venueId,
+                skip_recurring: filters.skipRecurring ? 1 : undefined,
+            },
+            authToken: authToken || undefined,
+            limit: 400,
+            noCache
+        },
+        clientMode: CLIENT_MODE
+    })
 }
 
 function searchParamsToString(searchParams: IframeSchedulePageSearchParams): string {
@@ -131,40 +183,25 @@ export async function IframeSchedulePageData({   searchParams,
                                                  view,
                                                  authToken,
                                                  currPath,
-                                                 noCache
+                                                 noCache,
+                                                 prefetched
                                              }: IframeSchedulePageDataProps): Promise<IframeSchedulePageDataType> {
     const groupName = groupDetail.name
-    const filters: Filter = {
-        tags: searchParams.tags ? pickSearchParam(searchParams.tags)!.split(',') : [],
-        trackId: pickSearchParam(searchParams.track) || undefined,
-        venueId: pickSearchParam(searchParams.venue) || undefined,
-        applied: searchParams.applied === 'true',
-        skipRecurring: searchParams.skip_repeat === 'true',
-        skipMultiDay: searchParams.skip_multi_day === 'true'
-    }
+    const filters = scheduleFilters(searchParams)
     const startDate = pickSearchParam(searchParams.start_date)
-    const {start, end} = getInterval(startDate, view, groupDetail.timezone || undefined)
+    const timezone = groupDetail.timezone || undefined
 
-    const rawEvents = await getEvents({
-        params: {
-            filters: {
-                group_id: groupName,
-                start_date: start,
-                end_date: end,
-                timezone: groupDetail.timezone || undefined,
-                tags: filters.tags?.length ? filters.tags : undefined,
-                track_id: filters.trackId,
-                venue_id: filters.venueId,
-                skip_recurring: filters.skipRecurring ? 1 : undefined,
-            },
-            authToken: authToken || undefined,
-            limit: 400,
-            noCache
-        },
-        clientMode: CLIENT_MODE
-    })
+    // With no date given and nothing today, the page jumps to the next event:
+    // ask for it alongside, not after, the day's events.
+    const [rawEvents, nextEvents] = await Promise.all([
+        prefetched || fetchScheduleEvents({groupName, searchParams, view, timezone, authToken, noCache}),
+        startDate ? Promise.resolve([] as ScheduleEvent[]) : getScheduleEvents({
+            params: {filters: {group_id: groupDetail.id, timezone, collection: 'upcoming'}, limit: 1},
+            clientMode: CLIENT_MODE
+        }).catch(() => [] as ScheduleEvent[])
+    ])
 
-    const toScheduleEvent = (e: EventWithJoinStatus): IframeSchedulePageDataEvent => ({
+    const toScheduleEvent = (e: ScheduleEvent): IframeSchedulePageDataEvent => ({
         id: e.id,
         title: e.title,
         start_time: e.start_time,
@@ -172,7 +209,8 @@ export async function IframeSchedulePageData({   searchParams,
         timezone: e.timezone || groupDetail.timezone || 'UTC',
         meeting_url: e.meeting_url,
         location: e.venue?.name || e.place?.name || '',
-        cover_url: e.image_url || '',
+        // Not part of a card; the popup loads the cover with the event.
+        cover_url: '',
         tags: e.tags,
         external_url: e.external_url,
         group: {
@@ -184,14 +222,14 @@ export async function IframeSchedulePageData({   searchParams,
         },
         geo_lat: e.place?.latitude != null ? String(e.place.latitude) : null,
         geo_lng: e.place?.longitude != null ? String(e.place.longitude) : null,
-        owner: e.owner,
+        owner: (e.owner || {id: '', name: '', nickname: null, image_url: null}) as Profile,
         track_id: e.track?.id || null,
         track: e.track || null,
         recurring_id: e.recurring_id,
         pinned: e.pinned,
-        // soon's list view doesn't embed event_roles — host chips render from owner.
+        // The schedule view doesn't embed event_roles — host chips render from owner.
         event_roles: null,
-        location_data: e.place?.data?.place_id || null,
+        location_data: e.place?.place_id || null,
         is_attending: !!e.is_attending,
         is_starred: !!e.is_starred,
         is_owner: !!e.is_owner,
@@ -220,25 +258,10 @@ export async function IframeSchedulePageData({   searchParams,
             return true
         })
 
-        if (events.length === 0 && !startDate) {
-           // Only the first upcoming event's start_time is used (to build the
-           // redirect URL) — limit: 1 instead of the default page size so this
-           // unavoidably-sequential fallback query is as cheap as possible.
-           const upcomingEvents = await getEvents({
-            params: {
-                filters: {
-                    group_id: groupDetail.id,
-                    timezone: groupDetail.timezone || undefined,
-                    collection: 'upcoming',
-                },
-                limit: 1
-            }, clientMode: CLIENT_MODE
-           })
-           if (upcomingEvents.length > 0) {
-             const newStartDate = dayjs.tz(new Date(upcomingEvents[0].start_time).getTime(), groupDetail.timezone || 'UTC').format('YYYY-MM-DD')
-             redirect(`${viewPath(view)}?start_date=${newStartDate}`)
-           }
-        }
+    if (events.length === 0 && !startDate && nextEvents.length > 0) {
+        const newStartDate = dayjs.tz(new Date(nextEvents[0].start_time).getTime(), groupDetail.timezone || 'UTC').format('YYYY-MM-DD')
+        redirect(`${viewPath(view)}?start_date=${newStartDate}`)
+    }
 
     const isFiltered = filters.tags.length > 0
         || !!filters.venueId
@@ -251,14 +274,14 @@ export async function IframeSchedulePageData({   searchParams,
     const eventHomeUrl = `/event/${groupDetail.name}`
 
     return {
-        ...data,
         group: {
             id: groupDetail.id,
             handle: groupDetail.name,
             timezone: groupDetail.timezone || '',
             nickname: groupDetail.nickname || groupDetail.name,
-            venues: groupDetail.venues || [],
-            tracks: groupDetail.tracks || [],
+            // The filter lists below are the only copy the views read.
+            venues: [],
+            tracks: [],
         },
         events,
         tags: groupDetail.event_tag_list || [],
@@ -312,4 +335,24 @@ export function scheduleFilterLabels(lang: Dictionary): {filter: string, filterD
             showEvents: lang['Show Events']
         }
     }
+}
+
+/**
+ * Only what the schedule views read of a group, for the pages to hand to the
+ * browser: the full group detail carried every track and venue with all
+ * their fields (8.5 KB of muShenzhen's 9.5 KB), into every schedule page.
+ */
+export function scheduleGroup(group: GroupDetail): GroupDetail {
+    return {
+        id: group.id,
+        name: group.name,
+        nickname: group.nickname,
+        image_url: group.image_url,
+        timezone: group.timezone,
+        event_tag_list: group.event_tag_list,
+        tracks: (group.tracks || []).map(t => ({id: t.id, name: t.name, title: t.title}) as Track),
+        venues: (group.venues || []).map(v => ({
+            id: v.id, name: v.name, image_urls: (v as Venue & {image_urls?: string[]}).image_urls
+        }) as unknown as Venue),
+    } as GroupDetail
 }

@@ -754,18 +754,22 @@ export const checkEventPermissionsForProfile = (eventDetail: EventDetail, groupD
 
     const isEventOperator = canOperateEvent(eventDetail, isManager || isOwner, profile)
 
+    // The viewer's own row: from the attendee list when it was loaded, else
+    // from current_participant (a signed-in detail fetched without the list,
+    // as the schedule popup does).
+    const own: Participant[] = eventDetail.participants
+        ? eventDetail.participants.filter((item: Participant) => !!profile && item.user?.id === profile.id)
+        : (profile && eventDetail.current_participant ? [eventDetail.current_participant] : [])
+
     // soon: a participant row with status attending/pending is a spot; paid
     // tickets are only attending once payment_status succeeds; check-in is the
     // checked_in_at stamp (registered_at is the RSVP time).
-    const attended = !!eventDetail.participants?.find((item: Participant) => {
-        if (item.user.id !== profile?.id) return false
+    const attended = own.some((item: Participant) => {
         if (item.status !== 'attending' && item.status !== 'pending') return false
         return !item.payment_status || item.payment_status.includes('succe') || item.payment_status === 'pending'
     })
 
-    const checkedIn = eventDetail.participants?.find((item: Participant) => {
-        return item.user.id === profile?.id && !!item.checked_in_at
-    })
+    const checkedIn = own.find((item: Participant) => !!item.checked_in_at)
 
     return {
         canAccess: canJoinEvent || isEventOperator,

@@ -42,7 +42,7 @@ function VenueViewEventItem({ event, height, top, left, lang, width , log}: {
     return (
         <div onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang, (highlighted) => {
             setHighlighted(highlighted)
-        })}
+        }, event)}
             className="border-2 border-gray-200 absolute rounded-lg p-2 overflow-hidden flex flex-col justify-between"
             style={{
                 width: `${width}px`,

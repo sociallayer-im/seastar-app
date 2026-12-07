@@ -35,7 +35,7 @@ function CompactViewEventItem({event, lang, lastEvent}: {
       
     useEffect(() => {
         const popupEvent = new URLSearchParams(window.location.search).get('popup')
-        popupEvent === event.id.toString() && showPopup(event.id, event.group.id, event.is_starred, lang)
+        popupEvent === event.id.toString() && showPopup(event.id, event.group.id, event.is_starred, lang, undefined, event)
     }, [])
 
     return <div className="flex flex-row text-xs sm:text-base" key={event.id}>
@@ -51,7 +51,7 @@ function CompactViewEventItem({event, lang, lastEvent}: {
         <div onClick={() => {
             showPopup(event.id, event.group.id, event.is_starred, lang, (highlighted) => {
                 setHighlighted(highlighted)
-            })
+            }, event)
         }}
              className="border-[#CECED3] border-dashed border-l pl-5 sm:pl-7 pb-2 flex-1 relative">
             <i className="w-[6px] h-[6px] block absolute bg-[#D9D9D9] rounded-full left-0 sm:top-[17px] top-3 ml-[-3px]"/>

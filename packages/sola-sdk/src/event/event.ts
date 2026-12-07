@@ -4,6 +4,8 @@ import {
     EventDraftType,
     EventForm,
     EventRole,
+    EventTrackRef,
+    EventVenueRef,
     EventWithJoinStatus,
     FormSubmission,
     Participant,
@@ -97,6 +99,49 @@ export const getEvents = async ({params: {filters, authToken, limit, noCache}, c
     return res.data
 }
 
+/** An event as a schedule card draws it (GET /events?view=schedule). The
+ *  rest — cover, tickets, description — comes from getEventDetailById. */
+export interface ScheduleEvent {
+    id: string
+    title: string
+    start_time: string
+    end_time: string
+    timezone: string | null
+    tags: string[] | null
+    pinned: boolean
+    recurring_id: string | null
+    external_url: string | null
+    meeting_url: string | null
+    group_id: string
+    owner: {id: string, name: string, nickname: string | null, image_url: string | null} | null
+    track: EventTrackRef | null
+    venue: EventVenueRef | null
+    place: {name: string | null, latitude: number | null, longitude: number | null, place_id: string | null} | null
+    is_attending?: boolean
+    is_starred?: boolean
+    is_owner?: boolean
+}
+
+/**
+ * A schedule's events: the slim schedule view, and with `overlap` the events
+ * that started before the window but are still on in it (multi-day events).
+ * Without filters.timezone the group's own timezone reads the dates.
+ */
+export const getScheduleEvents = async ({params: {filters, authToken, limit, noCache}, clientMode}: SolaSdkFunctionParams<{
+    filters: EventListFilterProps,
+    authToken?: string,
+    limit?: number,
+    noCache?: boolean
+}>) => {
+    const res = await request<Paginated<ScheduleEvent>>('/events', {
+        params: {...filters, view: 'schedule', overlap: 1, limit: limit || 100},
+        authToken,
+        clientMode,
+        noCache: noCache ?? true
+    })
+    return res.data
+}
+
 /**
  * The local dates ('YYYY-MM-DD', in filters.timezone) on which matching events
  * start: what the schedule's day strip needs to mark days, without loading
@@ -110,7 +155,7 @@ export const getEventDays = async ({params: {filters, joined, skipMultiDay, auth
     authToken?: string
 }>) => {
     const res = await request<{days: string[]}>('/events/days', {
-        params: {...filters, joined: joined ? 1 : undefined, skip_multi_day: skipMultiDay ? 1 : undefined},
+        params: {...filters, overlap: 1, joined: joined ? 1 : undefined, skip_multi_day: skipMultiDay ? 1 : undefined},
         authToken,
         clientMode,
         noCache: false

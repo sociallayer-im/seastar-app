@@ -20,7 +20,7 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
 
     useEffect(() => {
         const popupEvent = new URLSearchParams(window.location.search).get('popup')
-        popupEvent === event.id.toString() && showPopup(event.id, event.group.id, event.is_starred, lang)
+        popupEvent === event.id.toString() && showPopup(event.id, event.group.id, event.is_starred, lang, undefined, event)
     }, [])
 
     const customHostRole = event.event_roles?.find(r => r.role === 'custom_host')
@@ -49,7 +49,7 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
 
     return <div
         className="bg-white p-2 h-[220px] text-xs scale-100 relative duration-300 cursor-pointer hover:scale-105 hover:z-999 flex flex-col overflow-hidden"
-        onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang)}
+        onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang, undefined, event)}
         style={{gridArea: event.grid, boxShadow: '0 1.988px 18px 0 rgba(0, 0, 0, 0.10)', background: bgColor}}>
         <div className="block content-[''] w-[2px] h-[210px] absolute left-0 top-0"
             style={{background: mainThemColor}}/>

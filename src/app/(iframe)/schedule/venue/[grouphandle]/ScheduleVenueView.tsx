@@ -84,8 +84,13 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
             return null
         }
 
-        const startTime = dayjs.tz(new Date(event.start_time), groupDetail.timezone || 'UTC')
-        const endTime = dayjs.tz(new Date(event.end_time), groupDetail.timezone || 'UTC')
+        // Multi-day events arrive for every day they cover; draw only this day's part.
+        const tz = groupDetail.timezone || 'UTC'
+        const day = dayjs.tz(data.currDate, tz)
+        const rawStart = dayjs.tz(new Date(event.start_time), tz)
+        const rawEnd = dayjs.tz(new Date(event.end_time), tz)
+        const startTime = rawStart.isBefore(day.startOf('day')) ? day.startOf('day') : rawStart
+        const endTime = rawEnd.isAfter(day.endOf('day')) ? day.endOf('day') : rawEnd
         const duration = endTime.diff(startTime, 'minutes')
         const venueIndex = venues.findIndex(v => v.id === event.venue?.id)
 
@@ -102,7 +107,7 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
             top={`${y}px`}
             left={`${x * venueWidth - (venueWidth - timeWidth)}px`}
         />
-    }), [events, venues, groupDetail.timezone, lang, venueWidth, timeWidth, timeStep, timeHeight])
+    }), [events, venues, groupDetail.timezone, data.currDate, lang, venueWidth, timeWidth, timeStep, timeHeight])
 
     useLayoutEffect(() => {
         const scrollContainer = scrollContainerRef.current

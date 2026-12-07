@@ -80,6 +80,15 @@ export default function MobileWeekView({events, interval, groupTimezone, lang, o
         scrollToDay(Math.max(todayIndex, 0), false)
     }, [key(days[0])])
 
+    // ?popup=<id> (a shared link) opens that event; on desktop the grid's
+    // cards do this, and they are not rendered here.
+    const {showPopup} = useScheduleEventPopup()
+    useEffect(() => {
+        const id = new URLSearchParams(window.location.search).get('popup')
+        const event = id && events.find(e => e.id.toString() === id)
+        if (event) showPopup(event.id, event.group.id, event.is_starred, lang, undefined, event)
+    }, [])
+
     const onScroll = () => {
         const el = scroller.current
         if (!el || scrollingTo.current !== null) return
@@ -87,7 +96,7 @@ export default function MobileWeekView({events, interval, groupTimezone, lang, o
         if (index !== selected) setSelected(index)
     }
 
-    return <div className="sm:hidden">
+    return <div>
         <ListPagination
             phoneOnly
             lang={lang}
@@ -140,7 +149,7 @@ function MobileEventCard({event, timezone, lang, spansDays}: {
     const where = event.location || (event.meeting_url ? lang['Schedule online'] : '')
 
     return <button type="button"
-                   onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang)}
+                   onClick={() => showPopup(event.id, event.group.id, event.is_starred, lang, undefined, event)}
                    className="relative text-left rounded-md p-2 pl-3 text-xs shadow-sm overflow-hidden"
                    style={{background: event.pinned ? '#FFF7E8' : '#fff'}}>
         <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{background: color}}/>

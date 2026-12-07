@@ -1,5 +1,5 @@
 import dayjs from "@/libs/dayjs"
-import { GroupDetail } from "@sola/sdk"
+import { GroupDetail, ScheduleEvent } from "@sola/sdk"
 import { IframeSchedulePageData, IframeSchedulePageSearchParams, IframeSchedulePageDataEvent, scheduleDays } from "../../utils"
 import { pickSearchParam } from "@/utils"
 
@@ -16,6 +16,7 @@ interface CalculateGridPositionProps {
     authToken: string | null | undefined
     /** Pass false only from a browser-side call — see compact's data.ts. */
     noCache?: boolean
+    prefetched?: Promise<ScheduleEvent[]> | null
 }
 
 export async function calculateGridPosition({
@@ -23,9 +24,10 @@ export async function calculateGridPosition({
     searchParams,
     currPath,
     authToken,
-    noCache
+    noCache,
+    prefetched
 }: CalculateGridPositionProps) {
-    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view: 'week', noCache})
+    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view: 'week', noCache, prefetched})
     const timezone = groupDetail.timezone || 'UTC'
 
     const interval = scheduleDays(pickSearchParam(searchParams.start_date), 'week', groupDetail.timezone!)
@@ -77,8 +79,9 @@ export async function calculateGridPosition({
         })
     })
 
+    // The events travel once, as `events`; the views never read data.events.
     return {
         events: res,
-        data
+        data: {...data, events: []}
     }
 }

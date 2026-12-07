@@ -5,13 +5,14 @@ import {generateScheduleMetadata, loadSchedulePage, SchedulePageProps} from "../
 export const generateMetadata = generateScheduleMetadata
 
 export default async function IframeScheduleCompactPage(props: SchedulePageProps) {
-    const {groupDetail, searchParams, lang, currPath, authToken} = await loadSchedulePage(props)
+    const {groupDetail, searchParams, lang, currPath, authToken, prefetched} = await loadSchedulePage(props, 'compact')
 
     const {events, data} = await calculateGridPosition({
         groupDetail,
         searchParams,
         currPath,
-        authToken
+        authToken,
+        prefetched
     })
 
     return <ScheduleCompactView

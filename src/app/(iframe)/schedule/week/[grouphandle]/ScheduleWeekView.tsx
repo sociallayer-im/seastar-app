@@ -9,7 +9,7 @@ import JoinedFilterBtn from "../../JoinedFilterBtn"
 import FilterBtn from "../../FilterBtn"
 import ScheduleViewSwitcher from "../../ScheduleViewSwitcher"
 import { getAuth, withLocale, datePattern} from "@/utils"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import WeeklyViewEventItem from "./WeeklyViewEventItem"
 import MobileWeekView from "./MobileWeekView"
@@ -23,9 +23,22 @@ export interface ScheduleWeekViewProps {
     disPlayEvents: IframeSchedulePageDataEventDetail[],
     lang: Dictionary,
     authToken: string | null | undefined
+    /** The server's guess from the user agent; corrected from the screen width. */
+    initialMobile?: boolean
 }
 
-export default function ScheduleWeekView({ groupDetail, data: initialData, lang, authToken, disPlayEvents }: ScheduleWeekViewProps) {
+// Below Tailwind's sm breakpoint the phone layout is used.
+const PHONE_QUERY = '(max-width: 639px)'
+
+export default function ScheduleWeekView({ groupDetail, data: initialData, lang, authToken, disPlayEvents, initialMobile = false }: ScheduleWeekViewProps) {
+    const [mobile, setMobile] = useState(initialMobile)
+    useEffect(() => {
+        const query = window.matchMedia(PHONE_QUERY)
+        setMobile(query.matches)
+        const onChange = () => setMobile(query.matches)
+        query.addEventListener('change', onChange)
+        return () => query.removeEventListener('change', onChange)
+    }, [])
 
     const [events, setEvents] = useState<IframeSchedulePageDataEventDetail[]>(disPlayEvents)
     const [data, setData] = useState<IframeSchedulePageDataType>(initialData)
@@ -168,14 +181,13 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                     </div>
                 </div>
             </div>
-            <MobileWeekView
+            {mobile ? <MobileWeekView
                 events={events}
                 interval={interval}
                 groupTimezone={data.group.timezone}
                 lang={lang}
                 onWeekChange={handleFilterChange}/>
-
-            <div className="hidden sm:block">
+            : <div>
             <div className="grid gap-2 sticky top-0 z-999 grid-cols-7 bg-[#F8F9F8] w-[1000px]">
                 {
                     interval.map((day, index) => {
@@ -196,7 +208,7 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                     })
                 }
             </div>
-            </div>
+            </div>}
         </div>
     </div>
 }

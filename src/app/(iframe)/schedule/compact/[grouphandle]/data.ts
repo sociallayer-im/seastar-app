@@ -1,6 +1,6 @@
 import dayjs from "@/libs/dayjs"
 import {IframeSchedulePageData, IframeSchedulePageDataEvent, IframeSchedulePageSearchParams} from "@/app/(iframe)/schedule/utils"
-import { GroupDetail } from "@sola/sdk"
+import { GroupDetail, ScheduleEvent } from "@sola/sdk"
 
 
 export interface IframeSchedulePageDataEventDetail extends IframeSchedulePageDataEvent {
@@ -21,6 +21,7 @@ interface CalculateGridPositionProps {
     noCache?: boolean
     /** The venue view shares this loader. */
     view?: 'compact' | 'venue'
+    prefetched?: Promise<ScheduleEvent[]> | null
 }
 
 export async function calculateGridPosition({
@@ -29,9 +30,10 @@ export async function calculateGridPosition({
     currPath,
     authToken,
     noCache,
-    view = 'compact'
+    view = 'compact',
+    prefetched
 }: CalculateGridPositionProps) {
-    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view, noCache})
+    const data = await IframeSchedulePageData({searchParams, groupDetail, authToken, currPath, view, noCache, prefetched})
     const timezone = groupDetail.timezone || 'UTC'
     const current = dayjs.tz(data.currDate, timezone)
 
@@ -57,8 +59,9 @@ export async function calculateGridPosition({
         }
     })
 
+    // The events travel once, as `events`; the views never read data.events.
     return {
         events: dayEvents,
-        data
+        data: {...data, events: []}
     }
 }
