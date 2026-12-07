@@ -1457,6 +1457,11 @@ export const en = {
     "Schedule online": "Online",
     "Schedule this week": "This week",
     "Search Loading": "Loading…",
+    "Open source banner title": "Social Layer is open source",
+    "Open source banner desc": "Spotted a bug or have an idea? Share feedback or contribute on GitHub.",
+    "Contribute on GitHub": "Contribute on GitHub",
+    "Report an issue": "Report an issue",
+    "No pop-up cities in this category": "No pop-up cities here yet.",
 }
 
 export type Dictionary = typeof en;

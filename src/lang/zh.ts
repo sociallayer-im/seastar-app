@@ -1407,4 +1407,9 @@ export const zh: Dictionary = {
   "Schedule online": "线上",
   "Schedule this week": "本周",
   "Search Loading": "加载中…",
+  "Open source banner title": "Social Layer 是开源项目",
+  "Open source banner desc": "发现问题或有好点子？欢迎在 GitHub 上反馈或参与贡献。",
+  "Contribute on GitHub": "前往 GitHub 贡献",
+  "Report an issue": "提交反馈",
+  "No pop-up cities in this category": "暂无相关快闪城市。",
 }

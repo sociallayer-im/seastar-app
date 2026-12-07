@@ -3,7 +3,7 @@ import { getPopupCities } from '@sola/sdk'
 import Avatar from '@/components/Avatar'
 import Img from '@/components/Img'
 import { cfImage, displayProfileName, getAvatar, isPlatformAdmin } from '@/utils'
-import DisplayDateTime from '@/components/client/DisplayDateTime'
+import { filterAndSortPopupCities, formatPopupCityDateRange } from '@/utils/popupCity'
 import ManagActions from '@/components/client/ManagActions'
 import { CLIENT_MODE } from '@/app/config'
 
@@ -12,24 +12,7 @@ export default async function PopupCityListPage() {
     const currProfile = await getCurrProfile()
     const popupCities = await getPopupCities({ clientMode: CLIENT_MODE })
 
-    const sortedPopupCities = popupCities.sort((a, b) => {
-        const aIsFeatured = a.group_tags?.includes("featured") || false
-        const bIsFeatured = b.group_tags?.includes("featured") || false
-        const aIsTop = a.group_tags?.includes("top") || false
-        const bIsTop = b.group_tags?.includes("top") || false
-        
-        // 如果 a 是 featured 而 b 不是，a 排在前面
-        if (aIsFeatured && !bIsFeatured) return -1
-        // 如果 b 是 featured 而 a 不是，b 排在前面
-        if (!aIsFeatured && bIsFeatured) return 1
-        
-        // 如果都是 featured 或都不是 featured，比较 top 状态
-        if (aIsTop && !bIsTop) return -1
-        if (!aIsTop && bIsTop) return 1
-        
-        // 如果 top 状态相同，保持原有顺序
-        return 0
-    })
+    const sortedPopupCities = filterAndSortPopupCities(popupCities, 'all')
 
     return <div className="page-width min-h-svh pt-0 sm:pt-6 pb-16!">
         <h2 className="text-2xl font-semibold mb-3 md:flex-row flex items-center justify-between flex-col">
@@ -37,8 +20,9 @@ export default async function PopupCityListPage() {
         </h2>
 
         <div className="grid md:grid-cols-4 sm:grid-cols-3 grid-cols-2 gap-2">
-            {sortedPopupCities.map((popupCity, index) => {
-                return <a key={index} href={`/event/${popupCity.group.name}`}
+            {sortedPopupCities.map((popupCity) => {
+                const dateRange = formatPopupCityDateRange(popupCity.start_date, popupCity.end_date)
+                return <a key={popupCity.id} href={`/event/${popupCity.group.name}`}
                     className="h-[292px] rounded-sm shadow-sm p-3 duration-200 hover:translate-y-[-6px] relative">
                     
                     <div className="rounded-sm h-[148px] mb-3 overflow-hidden bg-gray-100">
@@ -46,12 +30,9 @@ export default async function PopupCityListPage() {
                             width={227} height={148}
                             src={cfImage(popupCity.image_url || popupCity.banner_image_url || getAvatar(popupCity.id), { width: 454, height: 296, fit: 'cover' })} alt="" />
                     </div>
-                    <div className="webkit-box-clamp-1 text-xs">
-                        <DisplayDateTime format={'MMM DD'}
-                            dataTimeStr={popupCity.start_date!} />
-                        <span className="mx-1">-</span>
-                        <DisplayDateTime format={'MMM DD'} dataTimeStr={popupCity.end_date!} />
-                    </div>
+                    {dateRange && <div className="webkit-box-clamp-1 text-xs text-gray-600">
+                        {dateRange}
+                    </div>}
                     <div className="webkit-box-clamp-2 text-lg font-semibold leading-5 h-10 mb-4">
                         {popupCity.title}
                     </div>
