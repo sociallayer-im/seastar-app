@@ -1454,4 +1454,6 @@ export const zh: Dictionary = {
   "Notice group/popup_city_rejected": "{group} 的快闪城市申请未通过",
   "Please pick the start and end dates": "请选择开始和结束日期",
   "Edit group": "编辑群组",
+  "Group avatar hint": "选填，显示在群组页面和列表中，之后可在「群组设置」中修改。",
+  "Change avatar": "更换头像",
 }

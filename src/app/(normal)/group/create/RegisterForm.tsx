@@ -13,6 +13,7 @@ import TimezonePicker from '@/components/client/TimezonePicker'
 import DatePicker from '@/components/client/DatePicker'
 import Dayjs from '@/libs/dayjs'
 import useUploadImage from '@/hooks/useUploadImage'
+import useUploadAvatar from '@/hooks/useUploadAvatar'
 import {useRouter} from 'next/navigation'
 import HandleInput, {HandleStatus} from '@/components/client/HandleInput'
 
@@ -32,6 +33,8 @@ export default function RegisterForm(props: { lang: Dictionary }) {
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const {uploadImage} = useUploadImage()
+    const {uploadAvatar} = useUploadAvatar()
+    const [avatar, setAvatar] = useState<string | null>(null)
 
     const [nickname, setNickname] = useState('')
     const [handle, setHandle] = useState('')
@@ -84,6 +87,7 @@ export default function RegisterForm(props: { lang: Dictionary }) {
                     authToken,
                     fields: {
                         nickname: nickname.trim() || null,
+                        image_url: avatar,
                         timezone,
                         ...(popupStarted ? {
                             location: location.trim(),
@@ -113,6 +117,18 @@ export default function RegisterForm(props: { lang: Dictionary }) {
 
     return <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-4">
+            <Field label={lang['Avatar']} hint={lang['Group avatar hint']}>
+                <div className="flex items-center gap-4">
+                    <img className="w-20 h-20 rounded-full object-cover bg-secondary"
+                         src={avatar ? cfImage(avatar, {width: 160, height: 160, fit: 'cover'}) : '/images/upload_default.png'}
+                         alt=""/>
+                    <Button size="sm" variant="secondary"
+                            onClick={() => getAuth() ? uploadAvatar({onUploaded: setAvatar}) : clientToSignIn()}>
+                        {avatar ? lang['Change avatar'] : lang['Upload Avatar']}
+                    </Button>
+                </div>
+            </Field>
+
             <Field label={lang['Group name']} hint={lang['Group name hint']}>
                 <Input className="w-full" autoFocus value={nickname} maxLength={30}
                        placeholder={lang['e.g. Maker City Shenzhen']}

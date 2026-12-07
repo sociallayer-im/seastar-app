@@ -1504,6 +1504,8 @@ export const en = {
     "Notice group/popup_city_rejected": "The pop-up city request for {group} was not approved",
     "Please pick the start and end dates": "Please pick the start and end dates",
     "Edit group": "Edit group",
+    "Group avatar hint": "Optional. Shown on your group's page and in lists; you can change it later in group settings.",
+    "Change avatar": "Change avatar",
 }
 
 export type Dictionary = typeof en;
