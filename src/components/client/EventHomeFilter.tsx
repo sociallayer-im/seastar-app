@@ -8,6 +8,7 @@ import {Dictionary} from '@/lang'
 import {useEffect, useRef, useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import DialogEventHomeFilter from '@/components/client/DialogEventHomeFilter'
+import EventHomeDayStrip from '@/components/client/EventHomeDayStrip'
 
 export interface EventHomeFilterProps {
     filterOpts: EventListFilterProps
@@ -53,6 +54,10 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
                 close={close!}/>
         })
     }
+
+    const scheduleDateYmd = filterOpts.start_date?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1]
+    const scheduleHref = `/event/${groupDetail.name}/schedule/list${scheduleDateYmd ? `?start_date=${encodeURIComponent(scheduleDateYmd)}` : ''}`
+
     return <>
         <div className="flex-row-item-center">
             <FilterTab href="?collection=upcoming" label={lang['Upcoming']} active={filterOpts.collection === 'upcoming'}/>
@@ -69,7 +74,7 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
         <div className="flex-row-item-center my-3">
             <Input
                 type={'search'}
-                className="flex-1"
+                className="flex-1 min-w-0"
                 value={search}
                 onInput={(e) => setSearch(e.currentTarget.value)}
                 onKeyUp={(e) => {
@@ -78,19 +83,27 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
                 startAdornment={<i className="uil-search text-lg"/>}
                 placeholder={lang['Search group events']}/>
             <Button variant="outline"
+                    aria-label={lang['Filter']}
                     onClick={showFilterDialog}
-                    className="ml-3 relative">
+                    className="ml-3 relative shrink-0">
                 <i className="uil-filter text-lg"/>
                 {isFiltered &&
                     <i className="w-2.5 h-2.5 bg-red-500 rounded-full block absolute right-1.5 top-1.5"/>
                 }
             </Button>
-            <a className={`ml-3 ${buttonVariants({variant: 'outline'})}`}
-               href={`/event/${groupDetail.name}/schedule/list`}>
+            <a className={`ml-3 shrink-0 ${buttonVariants({variant: 'outline'})}`}
+               href={scheduleHref}>
                 <i className="uil-calender text-lg"/>
+                <span className="text-sm">{lang['Event Schedule']}</span>
             </a>
             <AddToCalendarAppBtn groupHandle={groupDetail.name} lang={lang}/>
         </div>
+
+        <EventHomeDayStrip
+            filterOpts={filterOpts}
+            timezone={groupDetail.timezone || 'UTC'}
+            lang={lang}
+            onFilterChange={onFilterChange}/>
     </>
 }
 
