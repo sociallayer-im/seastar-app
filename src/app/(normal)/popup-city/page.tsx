@@ -8,6 +8,7 @@ import ManagActions from '@/components/client/ManagActions'
 import { CLIENT_MODE } from '@/app/config'
 import { popupCityStartFormat, popupCityStatus, sortPopupCities, todayYmd } from '@/utils/popupCity'
 import { PopupCityStatusPill } from '@/components/client/PopupCities'
+import PopupCityRequests from '@/components/client/PopupCityRequests'
 
 export default async function PopupCityListPage() {
     const { lang } = await selectLang()
@@ -18,6 +19,8 @@ export default async function PopupCityListPage() {
     const sortedPopupCities = sortPopupCities(popupCities, today)
 
     return <div className="page-width min-h-svh pt-0 sm:pt-6 pb-16!">
+        {isPlatformAdmin(currProfile) && <PopupCityRequests lang={lang}/>}
+
         <h2 className="text-2xl font-semibold mb-3 md:flex-row flex items-center justify-between flex-col">
             {lang['Pop-up Cities']}
         </h2>

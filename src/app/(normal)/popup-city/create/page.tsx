@@ -1,16 +1,7 @@
-import CreatePopupCityPageData, {CreatePopupCityPageDataSearchParams} from '@/app/(normal)/popup-city/create/data'
-import CreatePopupCityForm from '@/app/(normal)/popup-city/create/CreatePopupCityForm'
-import {selectLang} from '@/app/actions'
-import {pickSearchParam} from '@/utils'
+import {redirect} from 'next/navigation'
 
-export default async function CreatePopupCityPage(props:{searchParams: Promise<CreatePopupCityPageDataSearchParams>}) {
-    const searchParams = await props.searchParams
-    const presetGroupHandle = pickSearchParam(searchParams.grouphandle)
-    const {availableGroups, presetGroup} = await CreatePopupCityPageData(presetGroupHandle)
-    const {lang} = await selectLang()
-
-    return <CreatePopupCityForm
-        presetGroup={presetGroup}
-        availableGroups={availableGroups}
-        lang={lang}/>
+// Pop-up cities are created as groups now: /group/create asks for the city and
+// dates, which is the request to be shown on the homepage. Old links land there.
+export default function CreatePopupCityRedirect() {
+    redirect('/group/create')
 }

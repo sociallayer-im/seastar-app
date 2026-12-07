@@ -1,13 +1,12 @@
 'use client'
 
 import {Dictionary} from '@/lang'
-import {useState} from 'react'
-import {Input} from "@/components/shadcn/Input"
-import {Button} from "@/components/shadcn/Button"
-import {cfImage, getAuth, HANDLE_MAX_LENGTH, HANDLE_MIN_LENGTH, toHandleInput, verifyHandle} from '@/utils'
-import useConfirmDialog from '@/hooks/useConfirmDialog'
+import {useEffect, useState} from 'react'
+import {Input} from '@/components/shadcn/Input'
+import {Button} from '@/components/shadcn/Button'
+import {cfImage, clientToSignIn, getAuth, HANDLE_MAX_LENGTH} from '@/utils'
 import useModal from '@/components/client/Modal/useModal'
-import {createGroup, createPopupCity, getGroupDetailByName, GroupDetail, updateGroup} from '@sola/sdk'
+import {createGroup} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import TimezonePicker from '@/components/client/TimezonePicker'
@@ -15,256 +14,188 @@ import DatePicker from '@/components/client/DatePicker'
 import Dayjs from '@/libs/dayjs'
 import useUploadImage from '@/hooks/useUploadImage'
 import {useRouter} from 'next/navigation'
+import HandleInput, {HandleStatus} from '@/components/client/HandleInput'
 
+/**
+ * Creating a group, on one screen: what it is called, its address (fixed once
+ * created), its timezone, and — optionally — its pop-up city details.
+ *
+ * The pop-up city part stays here on purpose, but says what it is: filling in
+ * a city and dates asks for a place among the homepage's pop-up cities, which
+ * a platform admin reviews (the answer arrives as a notification and an
+ * email). Every field here other than the address can be changed later in
+ * the group's settings, and the screen says where.
+ */
 export default function RegisterForm(props: { lang: Dictionary }) {
+    const {lang} = props
     const router = useRouter()
-    const {showConfirmDialog} = useConfirmDialog()
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
     const {uploadImage} = useUploadImage()
 
-    const [step, setStep] = useState(0)
-    const [error, setError] = useState('')
-    const [createError, setCreateError] = useState('')
-    const [handle, setHandle] = useState('')
-    const [groupDetail, setGroupDetail] = useState<GroupDetail | null>(null)
-
     const [nickname, setNickname] = useState('')
-    const [imageUrl, setImageUrl] = useState<string | null>(null)
+    const [handle, setHandle] = useState('')
+    const [handleEdited, setHandleEdited] = useState(false)
+    const [handleStatus, setHandleStatus] = useState<HandleStatus>('empty')
+    const [timezone, setTimezone] = useState('UTC')
+    useEffect(() => setTimezone(Dayjs.tz.guess() || 'UTC'), [])
+
     const [location, setLocation] = useState('')
     const [startDate, setStartDate] = useState<string | null>(null)
     const [endDate, setEndDate] = useState<string | null>(null)
-    const [detailError, setDetailError] = useState('')
+    const [cover, setCover] = useState<string | null>(null)
+    const [error, setError] = useState('')
 
-    const handleRegister = async () => {
-        if (!handle || error) return
-        setCreateError('')
-
-        showConfirmDialog({
-            lang: props.lang,
-            title: props.lang['Create a Group'],
-            content: <>
-                {props.lang['Do you want to create a group with this name ?']}
-                <div className="text-center mt-3"><b>{handle}</b></div>
-            </>,
-            type: 'info',
-            onConfig: async () => {
-                const loading = showLoading()
-                try {
-                    const authToken = getAuth()
-                    const group = await createGroup({
-                        params: {groupName: handle, authToken: authToken!},
-                        clientMode: CLIENT_MODE
-                    })
-                    const detail = await getGroupDetailByName({
-                        params: {groupName: group.name},
-                        clientMode: CLIENT_MODE
-                    })
-                    setGroupDetail(detail!)
-                    setNickname(detail?.nickname || '')
-                    setStep(1)
-                } catch (e: unknown) {
-                    console.error(e)
-                    setCreateError(e instanceof Error ? e.message : props.lang['Create failed'])
-                } finally {
-                    closeModal(loading)
-                }
-            },
-        })
+    // The address follows the name until it is edited by hand: "Maker City
+    // 深圳" suggests maker-city. A name with no Latin letters suggests nothing.
+    const onNickname = (value: string) => {
+        setNickname(value)
+        if (!handleEdited) setHandle(suggestHandle(value))
     }
 
-    const handleChange = (value: string) => {
-        // Same normalisation as the username screen — one rule, one filter.
-        const v = toHandleInput(value)
-        setHandle(v)
-        setError(verifyHandle(v, props.lang) || '')
+    const popupStarted = !!(location.trim() || startDate || endDate || cover)
+
+    const popupError = (): string => {
+        if (!popupStarted) return ''
+        if (!location.trim()) return lang['Please input the city name']
+        if (!startDate || !endDate) return lang['Please pick the start and end dates']
+        if (startDate > endDate) return lang['The start time should be before the end time']
+        return ''
     }
 
-    const handleSkip = () => {
-        router.push(`/group/${handle}`)
-    }
-
-    const handleCreatePopupCity = async () => {
-        if (!imageUrl) {
-            setDetailError(props.lang['Please upload a cover image'])
+    const submit = async () => {
+        if (handleStatus !== 'available' && handleStatus !== 'error') return
+        const pErr = popupError()
+        if (pErr) {
+            setError(pErr)
             return
         }
-        if (!location.trim()) {
-            setDetailError(props.lang['Please input the city name'])
+        const authToken = getAuth()
+        if (!authToken) {
+            clientToSignIn()
             return
         }
-        if (!startDate || !endDate) {
-            setDetailError(props.lang['Please input the duration'])
-            return
-        }
-        if (startDate >= endDate) {
-            setDetailError(props.lang['The start time should be before the end time'])
-            return
-        }
-        if (!groupDetail?.timezone) {
-            setDetailError(props.lang['Please select the timezone'])
-            return
-        }
-        setDetailError('')
-
+        setError('')
         const loading = showLoading()
         try {
-            const authToken = getAuth()
-            await updateGroup({
+            const group = await createGroup({
                 params: {
-                    group: {...groupDetail!, nickname: nickname || groupDetail!.nickname},
-                    authToken: authToken!
+                    groupName: handle,
+                    authToken,
+                    fields: {
+                        nickname: nickname.trim() || null,
+                        timezone,
+                        ...(popupStarted ? {
+                            location: location.trim(),
+                            start_date: startDate!.replace(/\//g, '-'),
+                            end_date: endDate!.replace(/\//g, '-'),
+                            featured_image_url: cover,
+                        } : {})
+                    }
                 },
                 clientMode: CLIENT_MODE
             })
-            await createPopupCity({
-                params: {
-                    popupCityDraft: {
-                        image_url: imageUrl,
-                        location: location.trim(),
-                        start_date: startDate,
-                        end_date: endDate,
-                        group_id: groupDetail!.id
-                    },
-                    authToken: authToken!
-                },
-                clientMode: CLIENT_MODE
+            toast({
+                title: group.popup_city_status === 'pending'
+                    ? lang['Group created; pop-up city request sent']
+                    : lang['Group created'],
+                variant: 'success'
             })
-            toast({title: props.lang['You have create a Popup-City'], variant: 'success'})
-            setTimeout(() => {
-                router.push(`/group/${handle}`)
-            }, 1500)
+            router.push(`/group/${group.name}`)
         } catch (e: unknown) {
-            console.error(e)
-            setDetailError(e instanceof Error ? e.message : props.lang['Save failed'])
+            setError(e instanceof Error ? e.message : lang['Create failed'])
         } finally {
             closeModal(loading)
         }
     }
 
-    if (step === 1) {
-        return <div className="w-full max-w-[500px] mx-auto p-4">
-            <div className="font-semibold text-2xl">{props.lang['More Details']}</div>
-            <div className="mt-1 text-secondary-foreground">
-                {props.lang['Set the detailed information for your Popup-City']}
+    const canSubmit = (handleStatus === 'available' || handleStatus === 'error')
+
+    return <div className="flex flex-col gap-6">
+        <section className="flex flex-col gap-4">
+            <Field label={lang['Group name']} hint={lang['Group name hint']}>
+                <Input className="w-full" autoFocus value={nickname} maxLength={30}
+                       placeholder={lang['e.g. Maker City Shenzhen']}
+                       endAdornment={<span className="text-xs text-gray-400">{nickname.length}/30</span>}
+                       onChange={e => onNickname(e.target.value)}/>
+            </Field>
+
+            <Field label={lang['Group address']} hint={lang['Group address hint']}>
+                <HandleInput kind="group" lang={lang} value={handle}
+                             onChange={v => { setHandle(v); setHandleEdited(true) }}
+                             onStatusChange={setHandleStatus}
+                             onEnter={submit}/>
+            </Field>
+
+            <Field label={lang['Timezone']} hint={lang['Group timezone hint']}>
+                <TimezonePicker className="w-full" value={timezone} onChange={setTimezone}>
+                    <Input readOnly className="w-full" inputSize="md" value={timezone}
+                           endAdornment={<i className="uil-angle-down text-lg"/>}/>
+                </TimezonePicker>
+            </Field>
+        </section>
+
+        <section className="rounded-xl border border-gray-200 p-4 flex flex-col gap-4">
+            <div>
+                <div className="font-semibold text-lg">{lang['Pop-up city (optional)']}</div>
+                <p className="text-sm text-gray-600 mt-1">{lang['Pop-up city explainer']}</p>
+                <p className="text-xs text-gray-500 mt-1">{lang['Pop-up city where to change']}</p>
             </div>
-            <div className="my-4">
-                <div className="my-3">
-                    <div className="font-semibold">{props.lang['Popup-City Name']}</div>
-                    <Input
-                        className="w-full"
-                        value={nickname}
-                        placeholder={props.lang['Popup-City Name']}
-                        onChange={e => setNickname(e.target.value)}
-                    />
-                </div>
 
-                <div className="my-3">
-                    <div className="font-semibold">{props.lang['Cover']}</div>
-                    <div onClick={() => {
-                        uploadImage().then(url => setImageUrl(url))
-                    }}
-                         className="cursor-pointer bg-secondary rounded-lg h-[120px] flex-col flex justify-center items-center">
-                        {imageUrl
-                            ? <img className="max-h-[100px]" src={cfImage(imageUrl, {width: 400, format: 'auto'})} alt=""/>
-                            : <img className="w-[100px] h-[100px] rounded-full" src='/images/upload_default.png' alt=""/>
-                        }
-                    </div>
-                </div>
+            <Field label={lang['City Name']}>
+                <Input className="w-full" inputSize="md" value={location}
+                       placeholder={lang['e.g. Shenzhen']}
+                       onChange={e => setLocation(e.target.value)}/>
+            </Field>
 
-                <div className="my-3">
-                    <div className="font-semibold">{props.lang['City Name']}</div>
-                    <Input placeholder={props.lang['City Name']}
-                           inputSize={'md'}
-                           className="w-full"
-                           value={location}
-                           onChange={e => setLocation(e.target.value)}/>
+            <Field label={lang['Dates']} hint={lang['Pop-up city dates hint']}>
+                <div className="flex-row-item-center">
+                    <DatePicker initDate={startDate || Dayjs().format('YYYY/MM/DD')} className="flex-1"
+                                onChange={setStartDate}>
+                        <Input placeholder={lang['Start date']} inputSize="md" className="w-full" readOnly
+                               startAdornment={<i className="uil-calendar-alt"/>} value={startDate || ''}/>
+                    </DatePicker>
+                    <div className="mx-3 text-gray-500">–</div>
+                    <DatePicker initDate={endDate || startDate || Dayjs().format('YYYY/MM/DD')} className="flex-1"
+                                onChange={setEndDate}>
+                        <Input placeholder={lang['End date']} inputSize="md" className="w-full" readOnly
+                               startAdornment={<i className="uil-calendar-alt"/>} value={endDate || ''}/>
+                    </DatePicker>
                 </div>
+            </Field>
 
-                <div className="my-3">
-                    <div className="font-semibold">{props.lang['Timezone']}</div>
-                    <TimezonePicker
-                        className="w-full"
-                        value={groupDetail?.timezone || 'UTC'}
-                        onChange={(tz) => setGroupDetail({...groupDetail!, timezone: tz})}>
-                        <Input
-                            readOnly
-                            placeholder={props.lang['Timezone']}
-                            endAdornment={<i className="uil-angle-down text-lg"/>}
-                            value={groupDetail?.timezone || ''}
-                            className="w-full"
-                            inputSize="md"/>
-                    </TimezonePicker>
+            <Field label={lang['Cover image']} hint={lang['Pop-up city cover hint']}>
+                <div onClick={() => uploadImage().then(url => url && setCover(url))}
+                     className="cursor-pointer bg-secondary rounded-lg h-[120px] flex flex-col justify-center items-center overflow-hidden">
+                    {cover
+                        ? <img className="h-full w-full object-cover" src={cfImage(cover, {width: 600, format: 'auto'})} alt=""/>
+                        : <span className="text-sm text-gray-500"><i className="uil-image-upload text-xl mr-1"/>{lang['Upload']}</span>}
                 </div>
+            </Field>
+        </section>
 
-                <div className="my-3">
-                    <div className="font-semibold">{props.lang['Duration']}</div>
-                    <div className="flex-row-item-center">
-                        <DatePicker
-                            initDate={startDate || Dayjs().format('YYYY/MM/DD')}
-                            className="flex-1"
-                            onChange={setStartDate}>
-                            <Input placeholder={'YYYY/MM/DD'}
-                                   inputSize={'md'}
-                                   className="w-full"
-                                   startAdornment={<i className="uil-calendar-alt"/>}
-                                   value={startDate || ''}
-                                   readOnly/>
-                        </DatePicker>
-                        <div className="mx-3">To</div>
-                        <DatePicker
-                            initDate={endDate || Dayjs().format('YYYY/MM/DD')}
-                            className="flex-1"
-                            onChange={setEndDate}>
-                            <Input placeholder={'YYYY/MM/DD'}
-                                   inputSize={'md'}
-                                   className="w-full"
-                                   startAdornment={<i className="uil-calendar-alt"/>}
-                                   value={endDate || ''}
-                                   readOnly/>
-                        </DatePicker>
-                    </div>
-                </div>
-
-                <div className="flex-row-item-center mt-4">
-                    <Button onClick={handleSkip} variant={'secondary'} className="w-full mr-3">
-                        {props.lang['Skip']}
-                    </Button>
-                    <Button onClick={handleCreatePopupCity} variant={'primary'} className="w-full">
-                        {props.lang['Create Popup-City']}
-                    </Button>
-                </div>
-                {!!detailError && <div className="text-red-400 text-sm mt-2">{detailError}</div>}
-            </div>
+        <div>
+            <Button variant="primary" className="w-full" disabled={!canSubmit} onClick={submit}>
+                {lang['Create Group']}
+            </Button>
+            <p className="text-xs text-gray-500 mt-2 text-center">{lang['Group address is permanent']}</p>
+            {!!error && <div className="text-red-500 text-sm mt-2">{error}</div>}
         </div>
-    }
+    </div>
+}
 
-    return <>
-        {/* The rules were invisible here: you typed, and found out what was
-            wrong one character at a time. Same list the username screen
-            shows, because it is now the same rule. */}
-        <ul className="text-sm text-gray-500 mb-3 list-disc pl-5">
-            <li>{props.lang['Contain the English-language letters a-z, the digits 0-9 and hyphens']}</li>
-            <li>{`${props.lang['Should be equal or longer than']} ${HANDLE_MIN_LENGTH}`}</li>
-        </ul>
-        <Input
-            className="w-full"
-            autoFocus
-            maxLength={HANDLE_MAX_LENGTH}
-            autoComplete={'off'}
-            value={handle}
-            placeholder={props.lang['Group handle']}
-            onChange={(e) => {
-                handleChange(e.target.value)
-            }}
-        />
-        <Button onClick={handleRegister}
-                disabled={!!error || !handle}
-                variant={"primary"}
-                className="my-4 w-full">
-            {props.lang['Confirm']}
-        </Button>
-        {!!error && <div className="text-red-400 text-sm h-10">{error}</div>}
-        {!!createError && <div className="text-red-400 text-sm h-10">{createError}</div>}
-    </>
+function Field({label, hint, children}: {label: string, hint?: string, children: React.ReactNode}) {
+    return <div>
+        <div className="font-semibold mb-1.5">{label}</div>
+        {children}
+        {!!hint && <div className="text-xs text-gray-500 mt-1.5">{hint}</div>}
+    </div>
+}
+
+function suggestHandle(name: string): string {
+    return name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, HANDLE_MAX_LENGTH)
+        .replace(/-+$/, '')
 }

@@ -1,6 +1,6 @@
 import {ClientMode} from '../client'
 import {request, requestOrNull, requestAllPages} from '../request'
-import {Community, Group, GroupDetail, GroupWithOwner, Membership, MembershipDetail} from './types'
+import {Community, Group, GroupDetail, GroupWithOwner, HandleCheckResult, Membership, MembershipDetail} from './types'
 import {InviteDetail} from '../badge/types'
 import {SolaSdkFunctionParams} from '../types'
 
@@ -103,12 +103,55 @@ export const updateGroup = async ({params: {group, authToken}, clientMode}: Sola
     })
 }
 
-export const createGroup = async ({params, clientMode}: SolaSdkFunctionParams<{groupName: string, authToken: string}>) => {
-    return await request<Group>('/groups', {
+export type NewGroupFields = Partial<Pick<GroupDetail,
+    'nickname' | 'timezone' | 'location' | 'start_date' | 'end_date' | 'featured_image_url' | 'image_url'>>
+
+/**
+ * Creates a group with its handle (fixed from then on) and, optionally, the
+ * rest of what the create screen asks. City and dates together ask for a
+ * homepage pop-up city spot (popup_city_status becomes 'pending').
+ */
+export const createGroup = async ({params, clientMode}: SolaSdkFunctionParams<{groupName: string, authToken: string, fields?: NewGroupFields}>) => {
+    return await request<GroupDetail>('/groups', {
         method: 'POST',
         clientMode,
         authToken: params.authToken,
-        body: {group: {name: params.groupName}}
+        body: {group: {...params.fields, name: params.groupName}}
+    })
+}
+
+/**
+ * Whether a handle can be taken, and if not why (a reason code the screen turns
+ * into words) with a few free alternatives. `for: 'user'` with the caller's
+ * token treats their own current handle as theirs.
+ */
+export const checkHandle = async ({params, clientMode}: SolaSdkFunctionParams<{name: string, for?: 'user' | 'group', authToken?: string}>) => {
+    return await request<HandleCheckResult>('/handles/check', {
+        clientMode,
+        authToken: params.authToken,
+        noCache: true,
+        params: {name: params.name, for: params.for}
+    })
+}
+
+/** Platform admins: groups waiting for a pop-up city decision, oldest first. */
+export const getPopupCityApplications = async ({params, clientMode}: SolaSdkFunctionParams<{authToken: string}>) => {
+    const res = await request<{data: GroupDetail[]}>('/groups/popup_city_applications', {
+        clientMode,
+        authToken: params.authToken,
+        noCache: true,
+        params: {limit: 100}
+    })
+    return res.data
+}
+
+/** Platform admins: approve (shown on the homepage) or reject a request. */
+export const reviewPopupCity = async ({params, clientMode}: SolaSdkFunctionParams<{groupId: string, decision: 'approve' | 'reject', authToken: string}>) => {
+    return await request<GroupDetail>(`/groups/${params.groupId}/popup_city_review`, {
+        method: 'POST',
+        clientMode,
+        authToken: params.authToken,
+        body: {decision: params.decision}
     })
 }
 

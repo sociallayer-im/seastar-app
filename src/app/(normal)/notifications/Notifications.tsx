@@ -20,8 +20,11 @@ const INVITE_ACTIONS = ['group_invite/send', 'group_invite/update_role']
 const BADGE_ACTIONS = ['voucher/send_badge', 'badge/transfer']
 const EVENT_ACTIONS = ['registration/requested', 'registration/confirmed', 'comment/created',
     'recommendation/created', 'event/cancelled', 'campaign/published', 'event/late_payment_requires_refund']
+// A platform admin's answer to a group's homepage pop-up city request
+// (soon PopupCityApplication); listed under All only.
+const GROUP_ACTIONS = ['group/popup_city_approved', 'group/popup_city_rejected']
 // Notices that read as a sentence of their own rather than "<who> did <what>".
-const IMPERSONAL_ACTIONS = ['event/late_payment_requires_refund']
+const IMPERSONAL_ACTIONS = ['event/late_payment_requires_refund', ...GROUP_ACTIONS]
 
 const payloadString = (a: ActivityDetail, key: string) =>
     typeof a.payload?.[key] === 'string' || typeof a.payload?.[key] === 'number' ? String(a.payload[key]) : ''
@@ -30,7 +33,8 @@ const payloadString = (a: ActivityDetail, key: string) =>
 // does not know yet still shows up (as a generic line) so the unread badge in
 // the menu never points at an empty page.
 function describe(a: ActivityDetail, lang: Dictionary) {
-    const known = (INVITE_ACTIONS.includes(a.action) || BADGE_ACTIONS.includes(a.action) || EVENT_ACTIONS.includes(a.action))
+    const known = (INVITE_ACTIONS.includes(a.action) || BADGE_ACTIONS.includes(a.action) || EVENT_ACTIONS.includes(a.action)
+        || GROUP_ACTIONS.includes(a.action))
     const template = (known ? lang[`Notice ${a.action}` as keyof Dictionary] : null) || lang['Notice other']
     const group = payloadString(a, 'group_display_name') || payloadString(a, 'group_name')
     return String(template)
@@ -75,7 +79,7 @@ export default function Notifications({activities, lang}: { activities: Activity
             return
         }
         const groupName = payloadString(a, 'group_name')
-        if (INVITE_ACTIONS.includes(a.action) && groupName) {
+        if ((INVITE_ACTIONS.includes(a.action) || GROUP_ACTIONS.includes(a.action)) && groupName) {
             router.push(`/group/${groupName}`)
             return
         }

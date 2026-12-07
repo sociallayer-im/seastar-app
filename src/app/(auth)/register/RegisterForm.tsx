@@ -1,35 +1,31 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {Dictionary} from '@/lang'
-import {getProfileDetailByName, updateProfile} from '@sola/sdk'
+import {updateProfile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import {Button} from '@/components/shadcn/Button'
-import {Input} from '@/components/shadcn/Input'
-import {clientRedirectToReturn, getAuth, HANDLE_MAX_LENGTH, HANDLE_MIN_LENGTH, toHandleInput, verifyHandle} from '@/utils'
+import {clientRedirectToReturn, getAuth, toHandleInput} from '@/utils'
+import HandleInput, {HandleStatus} from '@/components/client/HandleInput'
 import {useRouter} from 'next/navigation'
 
 export default function RegisterForm({lang, prefill}: {lang: Dictionary, prefill?: string}) {
     const router = useRouter()
-    const [username, setUsername] = useState(prefill || '')
+    const [username, setUsername] = useState(toHandleInput(prefill || '').slice(0, 20))
+    const [status, setStatus] = useState<HandleStatus>('empty')
     const [error, setError] = useState('')
     const {showLoading, closeModal} = useModal()
     const {toast} = useToast()
 
-    // Shared with the group-handle screen and kept in step with soon's
-    // HandleName concern — a user name and a group handle are one rule now.
-    const validate = (value: string): string => verifyHandle(value, lang) || ''
-
-    useEffect(() => {
-        setError(username ? validate(username) : '')
-        // validate closes over `lang`, which is stable for the page's lifetime.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [username])
+    // The same field as the group-creation screen (HandleInput): the address
+    // it becomes, every rule answered as you type, availability checked with
+    // the rules the save applies.
+    const ready = status === 'available' || status === 'error'
 
     const submit = async () => {
-        if (error || !username) return
+        if (!ready) return
         const authToken = getAuth()
         if (!authToken) {
             router.push('/signin')
@@ -39,14 +35,7 @@ export default function RegisterForm({lang, prefill}: {lang: Dictionary, prefill
         const loading = showLoading()
         try {
             const name = username.trim()
-            // A courtesy pre-check for a clearer message than the API's 422.
-            // Not a guarantee — the backend's uniqueness constraint is what
-            // actually decides, and it still reports a conflict below.
-            if (await getProfileDetailByName({params: {name}, clientMode: CLIENT_MODE})) {
-                setError(lang['User already exists'])
-                return
-            }
-
+            setError('')
             await updateProfile({params: {profile: {name}, authToken}, clientMode: CLIENT_MODE})
 
             // Registration is the LAST onboarding step — /bind-email runs before
@@ -66,32 +55,14 @@ export default function RegisterForm({lang, prefill}: {lang: Dictionary, prefill
         }
     }
 
-    return <div className="max-w-[400px] w-full px-4 mx-auto">
-        <div className="text-xl font-semibold mb-2">{lang['Set a unique Social Layer username']}</div>
-        <ul className="text-sm text-gray-500 mb-4 list-disc pl-5">
-            <li>{lang['Contain the English-language letters a-z, the digits 0-9 and hyphens']}</li>
-            <li>{lang['The minimum length of username is '] + HANDLE_MIN_LENGTH}</li>
-        </ul>
+    return <div className="max-w-[440px] w-full px-4 mx-auto">
+        <div className="text-xl font-semibold mb-1">{lang['Choose your username']}</div>
+        <p className="text-sm text-gray-500 mb-4">{lang['Username address hint']}</p>
 
-        <Input
-            className={`w-full shadow-xs ${error ? 'border-red-400' : ''}`}
-            type="text"
-            name="username"
-            autoFocus
-            autoComplete="off"
-            maxLength={HANDLE_MAX_LENGTH}
-            value={username}
-            placeholder={lang['Your username']}
-            onChange={e => {
-                    // Normalised at the keystroke rather than shown as an
-                    // error for something we would not accept anyway.
-                    setUsername(toHandleInput(e.target.value))
-                }}
-            onKeyDown={e => {
-                if (e.key === 'Enter') submit()
-            }}/>
+        <HandleInput kind="user" lang={lang} value={username} autoFocus
+                     onChange={setUsername} onStatusChange={setStatus} onEnter={submit}/>
 
-        <Button variant="special" className="w-full my-4" disabled={!!error || !username} onClick={submit}>
+        <Button variant="special" className="w-full my-4" disabled={!ready} onClick={submit}>
             {lang['Confirm']}
         </Button>
         <div className="text-red-400 text-sm min-h-6">{error}</div>

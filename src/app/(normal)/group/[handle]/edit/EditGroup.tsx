@@ -4,7 +4,7 @@ import {Dictionary} from "@/lang"
 import {Button, buttonVariants} from "@/components/shadcn/Button"
 import {Input} from "@/components/shadcn/Input"
 import {Textarea} from "@/components/shadcn/Textarea"
-import {useState} from "react"
+import {useEffect, useState} from "react"
 import {Media_Meta, urlToUsername} from "@/utils/social_media_meta"
 import useUploadAvatar from "@/hooks/useUploadAvatar"
 import useModal from "@/components/client/Modal/useModal"
@@ -17,6 +17,7 @@ import useConfirmDialog from '@/hooks/useConfirmDialog'
 import {getAuth} from '@/utils'
 import {CLIENT_MODE, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
 import Avatar from '@/components/Avatar'
+import PopupCitySettings from './PopupCitySettings'
 import {useRouter} from 'next/navigation'
 
 export interface EditProfileProps {
@@ -32,6 +33,9 @@ export interface EditProfileProps {
 export default function EditProfile({group, lang, isManager, isOwner, members, currProfileHref}: EditProfileProps) {
     const router = useRouter()
     const [newGroup, setNewGroup] = useState<GroupDetail>(group)
+    // Shown, not editable: a group's handle is fixed once created (soon refuses a change).
+    const [groupAddress, setGroupAddress] = useState(`sola.day/group/${group.name}`)
+    useEffect(() => setGroupAddress(`${window.location.host}/group/${group.name}`), [group.name])
     const [parentGroup, setParentGroup] = useState<Group | null>(group.parent || null)
     const [parentHandleInput, setParentHandleInput] = useState(group.parent?.name || '')
     const [parentSearching, setParentSearching] = useState(false)
@@ -159,7 +163,7 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
 
     return <div className="min-h-svh w-full">
         <div className="page-width-md min-h-svh px-3 pb-12! pt-0">
-            <div className="py-6 font-semibold text-center text-xl">{lang['Edit Profile']}</div>
+            <div className="py-6 font-semibold text-center text-xl">{lang['Edit group']}</div>
 
             <div className="flex flex-col mx-auto">
                 <div className="flex-1 mb-4">
@@ -186,13 +190,12 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
                            endAdornment={<span>{newGroup.nickname?.length || 0}/30</span>}
                            className="w-full mb-4"/>
 
-                    <div className="font-semibold pb-2">{lang['Location']}</div>
-                    <Input value={newGroup.location || ''}
-                           placeholder={lang['Location']}
-                           onChange={e => {
-                               setNewGroup({...newGroup, location: e.target.value})
-                           }}
-                           className="w-full mb-4"/>
+                    <div className="font-semibold pb-2">{lang['Group address']}</div>
+                    <div className="w-full rounded-lg bg-[#F8F8F8] px-3 py-3 text-gray-600 break-all">{groupAddress}</div>
+                    <div className="text-xs text-gray-500 mt-1.5 mb-4">{lang['Group address cannot be changed']}</div>
+
+                    <PopupCitySettings group={newGroup} lang={lang}
+                                       onChange={patch => setNewGroup({...newGroup, ...patch})}/>
 
                     <div className="font-semibold pb-2">{lang['Bio']}</div>
                     <Textarea value={newGroup.bio || ''}

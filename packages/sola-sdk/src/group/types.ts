@@ -31,6 +31,13 @@ export interface GroupDetail extends Group {
     featured_image_url: string | null
     social_links: SocialMedia | null
     group_tags: string[] | null
+    /**
+     * The homepage pop-up city request: null (never asked), pending,
+     * approved (shown on the homepage) or rejected. Asking is filling in the
+     * group's city and dates; a platform admin decides.
+     */
+    popup_city_status?: PopupCityStatus | null
+    popup_city_requested_at?: string | null
     event_tag_list: string[] | null
     requirement_tag_list: string[] | null
     venue_tag_list: string[] | null
@@ -200,4 +207,17 @@ export interface Track {
 
 export interface TrackDetail extends Track {
     track_roles: TrackRole[]
+}
+
+export type PopupCityStatus = 'pending' | 'approved' | 'rejected'
+
+/** GET /handles/check — see soon's HandleCheck. */
+export type HandleCheckReason =
+    'blank' | 'invalid_characters' | 'too_short' | 'too_long' | 'hyphen_edge' | 'hyphen_repeat' | 'reserved' | 'taken'
+
+export interface HandleCheckResult {
+    name: string
+    available: boolean
+    reason: HandleCheckReason | null
+    suggestions: string[]
 }
