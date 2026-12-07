@@ -97,6 +97,27 @@ export const getEvents = async ({params: {filters, authToken, limit, noCache}, c
     return res.data
 }
 
+/**
+ * The local dates ('YYYY-MM-DD', in filters.timezone) on which matching events
+ * start: what the schedule's day strip needs to mark days, without loading
+ * the events. Same filters as getEvents plus the two the schedule applies
+ * itself. start_date..end_date must be at most 62 days.
+ */
+export const getEventDays = async ({params: {filters, joined, skipMultiDay, authToken}, clientMode}: SolaSdkFunctionParams<{
+    filters: EventListFilterProps,
+    joined?: boolean,
+    skipMultiDay?: boolean,
+    authToken?: string
+}>) => {
+    const res = await request<{days: string[]}>('/events/days', {
+        params: {...filters, joined: joined ? 1 : undefined, skip_multi_day: skipMultiDay ? 1 : undefined},
+        authToken,
+        clientMode,
+        noCache: false
+    })
+    return res.days
+}
+
 export const getEventDetailById = async ({params: {eventId, authToken, includeParticipants}, clientMode}: SolaSdkFunctionParams<{
     eventId: string,
     authToken?: string

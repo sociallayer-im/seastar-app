@@ -10,14 +10,18 @@ interface WeeklyPaginationProps {
     currStartDate: string,
     timezone: string,
     lang: Dictionary,
-    /** Days of this week that have events, as the list keys them ('MMM DD', English). */
+    /** Days of this week that have events, as the list keys them ('MMM DD', English).
+     *  Omit when unknown (a one-day view): then no day is marked or dimmed. */
     eventDays?: string[],
+    /** A one-day view: the phone strip's arrows step a day instead of a week
+     *  (a swipe on the strip still moves a week). */
+    stepByDay?: boolean,
 
     onChange?: (searchParams: IframeSchedulePageSearchParams) => void
     onSelectDate?: (searchParams: IframeSchedulePageSearchParams) => void
 }
 
-export default function ListPagination({currStartDate, timezone, lang, eventDays = [], onChange, onSelectDate}: WeeklyPaginationProps) {
+export default function ListPagination({currStartDate, timezone, lang, eventDays, stepByDay, onChange, onSelectDate}: WeeklyPaginationProps) {
     const toNextWeek = () => {
         const nextWeek = dayjs.tz(currStartDate, timezone).add(1, 'week').startOf('week').format('YYYY-MM-DD')
         const url = new URL(location.href)
@@ -51,6 +55,10 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
         }
     }
 
+    const toDay = (offset: number) => toSelected(dayjs.tz(currStartDate, timezone).add(offset, 'day'))
+    const phonePrev = stepByDay ? () => toDay(-1) : toPrevWeek
+    const phoneNext = stepByDay ? () => toDay(1) : toNextWeek
+
     const interval = useMemo(() => {
         const interval = []
         const curr = dayjs.tz(currStartDate, timezone).startOf('week')
@@ -61,7 +69,7 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
     }, [timezone, currStartDate])
 
     const today = dayjs.tz(new Date(), timezone).format('YYYY-MM-DD')
-    const withEvents = new Set(eventDays)
+    const withEvents = eventDays ? new Set(eventDays) : null
 
     // A horizontal swipe on the phone strip changes the week.
     const touchStart = useRef<{x: number, y: number} | null>(null)
@@ -93,7 +101,7 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
                             onClick={() => toSelected(day)}
                             id={isSelected ? 'selected' : ''}
                             style={isSelected ? {backgroundColor: '#EFFFF9'} : {}}
-                            className="px-8 flex-1 shrink-0 cursor-pointer h-[52px] leading-[52px] text-center border border-[#F1F1F1]"
+                            className="hover:bg-[#cdcfd2] hover:border-[#cdcfd2] px-8 flex-1 shrink-0 cursor-pointer h-[52px] leading-[52px] text-center border border-[#F1F1F1]"
                             key={index}>
                             <strong>{day.format('DD')}</strong>
                             <span className="ml-1">{day.format('ddd')}</span>
@@ -115,8 +123,8 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
                     ` – ${withLocale(interval[6], lang).format(datePattern('yearMonth', lang))}`}
             </div>
             <div className="flex flex-row items-center">
-                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={toPrevWeek}
-                        aria-label="previous week">
+                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={phonePrev}
+                        aria-label={stepByDay ? 'previous day' : 'previous week'}>
                     <i className="uil-angle-left text-2xl"></i>
                 </button>
                 <div className="flex-1 min-w-0 grid grid-cols-7 gap-0.5">
@@ -124,7 +132,8 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
                         const date = day.format('YYYY-MM-DD')
                         const isSelected = date === currStartDate
                         const isToday = date === today
-                        const hasEvents = withEvents.has(day.locale('en').format('MMM DD'))
+                        const hasEvents = !withEvents || withEvents.has(day.locale('en').format('MMM DD'))
+                        const showDot = !!withEvents && hasEvents
                         return <button
                             key={index}
                             onClick={() => toSelected(day)}
@@ -133,12 +142,12 @@ export default function ListPagination({currStartDate, timezone, lang, eventDays
                                 ${!isSelected && !hasEvents ? 'text-gray-400' : ''}`}>
                             <span className="text-[11px]">{withLocale(day, lang).format('dd')}</span>
                             <span className="text-base font-semibold mt-1">{day.format('D')}</span>
-                            <span className={`w-1 h-1 rounded-full mt-0.5 ${hasEvents ? (isSelected ? 'bg-white' : 'bg-[#6CD7B2]') : 'bg-transparent'}`}/>
+                            <span className={`w-1 h-1 rounded-full mt-0.5 ${showDot ? (isSelected ? 'bg-white' : 'bg-[#6CD7B2]') : 'bg-transparent'}`}/>
                         </button>
                     })}
                 </div>
-                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={toNextWeek}
-                        aria-label="next week">
+                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={phoneNext}
+                        aria-label={stepByDay ? 'next day' : 'next week'}>
                     <i className="uil-angle-right text-2xl"></i>
                 </button>
             </div>

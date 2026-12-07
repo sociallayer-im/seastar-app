@@ -1401,5 +1401,7 @@ export const zh: Dictionary = {
   "Search Failed": "搜索失败，请重试",
   "Copy user ID": "复制 ID",
   "Search group events": "搜索本社群的活动",
+  "Schedule day events count": "{count} 个活动",
+  "Schedule day no events": "这一天没有活动",
   "Search Loading": "加载中…",
 }

@@ -1451,6 +1451,8 @@ export const en = {
     "Search Failed": "Search failed. Try again.",
     "Copy user ID": "Copy ID",
     "Search group events": "Search events",
+    "Schedule day events count": "{count} events",
+    "Schedule day no events": "No events on this day",
     "Search Loading": "Loading…",
 }
 
