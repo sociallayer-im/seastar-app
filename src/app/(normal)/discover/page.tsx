@@ -1,3 +1,4 @@
+import {profilePath} from '@/utils'
 import DiscoverPageData from '@/app/(normal)/discover/data'
 import { selectLang } from '@/app/actions'
 import SelectedBadgeWannaSend from '@/components/client/SelectedBadgeWannaSend'
@@ -90,7 +91,7 @@ export default async function DiscoverPage() {
                         </div>
                     </SelectedBadgeWannaSend>
 
-                    {currProfile.name && <a href={`/profile/${currProfile.name}?tab=badges`}
+                    <a href={`${profilePath(currProfile)}?tab=badges`}
                         className="h-[144px] rounded-sm shadow-sm p-4 duration-200 hover:translate-y-[-6px]"
                         style={{ 'background': 'linear-gradient(180deg, #FEFFF3 0%, rgba(255, 255, 255, 0.00) 100%)' }}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
@@ -99,9 +100,9 @@ export default async function DiscoverPage() {
                                 fill="#272928" />
                         </svg>
                         <div className="text-lg font-semibold mt-2">{lang['My Badge']}</div>
-                    </a>}
+                    </a>
 
-                    {currProfile.name && <a href={`/profile/${currProfile.name}?tab=groups`}
+                    <a href={`${profilePath(currProfile)}?tab=groups`}
                         className="h-[144px] rounded-sm shadow-sm p-4 duration-200 hover:translate-y-[-6px]"
                         style={{ 'background': 'linear-gradient(180deg, #F3F7FF 0%, rgba(255, 255, 255, 0.00) 100%)' }}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
@@ -110,9 +111,9 @@ export default async function DiscoverPage() {
                                 fill="#272928" />
                         </svg>
                         <div className="text-lg font-semibold mt-2">{lang['My Groups']}</div>
-                    </a>}
+                    </a>
 
-                    {currProfile.name && <a href={`/profile/${currProfile.name}/edit`}
+                    <a href={`${profilePath(currProfile)}/edit`}
                         className="h-[144px] rounded-sm shadow-sm p-4 duration-200 hover:translate-y-[-6px]"
                         style={{ 'background': 'linear-gradient(180deg, #FDF3FF 0%, rgba(255, 255, 255, 0.00) 100%)' }}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
@@ -121,7 +122,7 @@ export default async function DiscoverPage() {
                                 fill="#272928" />
                         </svg>
                         <div className="text-lg font-semibold mt-2">{lang['Setting']}</div>
-                    </a>}
+                    </a>
                 </>
                 }
 

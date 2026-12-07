@@ -1,6 +1,6 @@
 import {Badge, Profile} from '@sola/sdk'
 import {Dictionary} from '@/lang'
-import {cfImage, displayProfileName, getAvatar} from '@/utils'
+import {cfImage, displayProfileName, getAvatar, profilePath} from '@/utils'
 import Avatar from '@/components/Avatar'
 import DynamicShowTime from './FormatTimeClientOnly'
 
@@ -14,7 +14,7 @@ export function CreatorLink({lang, creator, groupCreator, className}: {
     className: string
 }) {
     const who = groupCreator || creator
-    return <a href={groupCreator ? `/group/${who.name}` : `/profile/${who.name}`} className={className}>
+    return <a href={groupCreator ? `/group/${who.name}` : profilePath(who)} className={className}>
         <div className="font-semibold">{lang['Creator']}</div>
         <Avatar className="mx-2" profile={who} size={24}/>
         <div>{displayProfileName(who)}</div>
@@ -26,7 +26,7 @@ export function BadgeReceipt({lang, badge}: {lang: Dictionary, badge: Pick<Badge
     return <>
         <div className="mb-3">
             <div className={"font-semibold mb-1"}>{lang['Receiver']}</div>
-            <a href={`/profile/${badge.owner.name}`}
+            <a href={profilePath(badge.owner)}
                className="flex-row-item-center">
                 <img
                     className="w-6 h-6 rounded-full mr-2"

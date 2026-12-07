@@ -556,6 +556,20 @@ export function shortWalletAddress(address: string) {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
 }
 
+/**
+ * The URL of a user's profile page. Use it for every link to a user: thousands
+ * of accounts have no handle (name is null), and the profile page resolves an
+ * id just as well, so those link by id instead of to /profile/null.
+ */
+export function profilePath(user: {id: string, name?: string | null}) {
+    return `/profile/${encodeURIComponent(profileHandle(user))}`
+}
+
+/** What identifies a user in a profile URL or a /users/:id lookup: the handle, else the id. */
+export function profileHandle(user: {id: string, name?: string | null}) {
+    return user.name || user.id
+}
+
 export function displayProfileName(profile: Profile) {
     return profile.nickname || profile.name
 }

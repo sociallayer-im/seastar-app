@@ -10,7 +10,7 @@ import {
 } from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {CLIENT_MODE} from '@/app/config'
-import {displayProfileName, getAuth} from '@/utils'
+import {displayProfileName, getAuth, profilePath} from '@/utils'
 import Avatar from '@/components/Avatar'
 import {Button} from '@/components/shadcn/Button'
 import DropdownMenu from '@/components/client/DropdownMenu'
@@ -191,7 +191,7 @@ export default function ConversationThread({lang, conversationId}: {
         {id: 'delete', label: lang['DM Delete conversation']},
     ]
     const onMenu = (opt: MenuOption) => {
-        if (opt.id === 'profile' && other) router.push(`/profile/${other.name}`)
+        if (opt.id === 'profile' && other) router.push(profilePath(other))
         if (opt.id === 'mute') run(authToken => conversationAction({
             params: {id: conversationId, action: detail?.muted ? 'unmute' : 'mute', authToken}, clientMode: CLIENT_MODE
         }))
@@ -213,7 +213,7 @@ export default function ConversationThread({lang, conversationId}: {
                 <i className="uil-angle-left text-2xl"/>
             </Link>
             {other
-                ? <Link href={`/profile/${other.name}`} className="flex-row-item-center gap-2 min-w-0">
+                ? <Link href={profilePath(other)} className="flex-row-item-center gap-2 min-w-0">
                     <Avatar profile={other} size={32}/>
                     <span className="font-semibold truncate">{otherName}</span>
                 </Link>

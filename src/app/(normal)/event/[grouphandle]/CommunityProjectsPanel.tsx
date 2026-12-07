@@ -4,7 +4,7 @@ import {ArrowLeft, ArrowUpRight} from 'lucide-react'
 import {useEffect, useState, type FormEvent} from 'react'
 import {request, uploadFile, type GroupDetail} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {getAuth} from '@/utils'
+import {getAuth, profilePath} from '@/utils'
 
 interface Person { id: string; name: string | null; nickname: string | null; image_url: string | null }
 interface Member { id: string; user: Person; role: string | null; accepted: boolean }
@@ -28,9 +28,7 @@ function PersonLink({person}: {person: Person}) {
         {person.image_url && <img className="size-7 rounded-full object-cover" src={person.image_url} alt="" />}
         <span>{person.nickname || person.name || 'Sola member'}</span>
     </>
-    return person.name
-        ? <a href={`/profile/${encodeURIComponent(person.name)}`} className="inline-flex items-center gap-2 hover:underline">{content}</a>
-        : <span className="inline-flex items-center gap-2">{content}</span>
+    return <a href={profilePath(person)} className="inline-flex items-center gap-2 hover:underline">{content}</a>
 }
 
 export default function CommunityProjectsPanel({group, projectId = '', viewerId, canSubmit, canManage, zh}: {

@@ -11,7 +11,7 @@ import {
     getMySocialProfile, getSocialProfile, getSocialProfiles, hideSocialProfile, unhideSocialProfile,
 } from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {cfImage, getAuth, getAvatar} from '@/utils'
+import {cfImage, getAuth, getAvatar, profilePath} from '@/utils'
 import Img from '@/components/Img'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {Badge} from '@/components/shadcn/Badge'
@@ -284,11 +284,8 @@ function ProfileDetail({lang, profileId, onBack, editHref}: {
                 <div className="flex min-w-0 items-center gap-3">
                     <UserAvatar user={profile.user} size={56}/>
                     <div className="min-w-0">
-                        {profile.user.name
-                            ? <a href={`/profile/${encodeURIComponent(profile.user.name)}`}
-                                className="text-lg font-semibold hover:underline">{profileUserName(profile.user)}</a>
-                            : <div className="text-lg font-semibold">{profileUserName(profile.user)}</div>
-                        }
+                        <a href={profilePath(profile.user)}
+                           className="text-lg font-semibold hover:underline">{profileUserName(profile.user)}</a>
                         {profile.headline && <div className="text-sm text-gray-600">{profile.headline}</div>}
                     </div>
                 </div>

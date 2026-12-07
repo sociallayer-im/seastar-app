@@ -1449,6 +1449,7 @@ export const en = {
     "Search See all results": "See all results for “{keyword}”",
     "Search Keyword too short": "Type at least 2 characters",
     "Search Failed": "Search failed. Try again.",
+    "Copy user ID": "Copy ID",
     "Search Loading": "Loading…",
 }
 

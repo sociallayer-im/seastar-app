@@ -7,6 +7,7 @@ import {redirect} from "next/navigation"
 import BtnShowAddress from "@/app/(normal)/profile/[handle]/BtnShowAddress"
 import {selectLang} from "@/app/actions"
 import BtnProfileQrcode from "@/app/(normal)/profile/[handle]/BtnProfileQrcode"
+import ClickToCopy from "@/components/client/ClickToCopy"
 import MessageButton from "@/components/client/MessageButton"
 import {buttonVariants} from "@/components/shadcn/Button"
 import TabGroups from "@/app/(normal)/profile/[handle]/TabGroups/TabGroups"
@@ -17,7 +18,7 @@ import NavTabs from "@/components/client/NavTabs"
 import Avatar from '@/components/Avatar'
 import {HandleCorner, SocialLinks} from '@/app/(normal)/ProfileHeaderParts'
 import SelectedBadgeWannaSend from '@/components/client/SelectedBadgeWannaSend'
-import {displayProfileName, getAvatar, isPlatformAdmin, pickSearchParam, AsyncProps} from '@/utils'
+import {displayProfileName, getAvatar, isPlatformAdmin, pickSearchParam, AsyncProps, profilePath, profileHandle} from '@/utils'
 import {Badge} from '@/components/shadcn/Badge'
 import {cache} from 'react'
 
@@ -48,7 +49,7 @@ export async function generateMetadata(props: AsyncProps<ProfileDataProps>) {
                 title: `${displayProfileName(data.profile)} | Social Layer`,
                 description: data.profile.bio || undefined,
                 type: 'website',
-                url: `${CANONICAL_ORIGIN}/profile/${data.profile.name}`,
+                url: `${CANONICAL_ORIGIN}${profilePath(data.profile)}`,
                 images: getAvatar(data.profile.id, data.profile.image_url),
             }
         }
@@ -77,7 +78,7 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
             <div className="flex flex-col items-start sm:flex-row">
                 <div className="bg-white w-full sm:w-[375px] mb-3 relative">
                     <img src="/images/profile_bg.png" className="w-full h-[140px]"/>
-                    <HandleCorner name={profile.name} editHref={isSelf ? `/profile/${profile.name}/edit` : undefined}/>
+                    <HandleCorner name={profile.name} editHref={isSelf ? `${profilePath(profile)}/edit` : undefined}/>
 
                     <div className="px-3 mt-[-40px]">
                         <Avatar profile={profile} size={60}/>
@@ -113,6 +114,12 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                             <BtnProfileQrcode profile={profile}>
                                 <i className="uil-qrcode-scan h-5 px-2 bg-gray-100 rounded-lg flex-row-item-center ml-2 cursor-pointer hover:bg-gray-200"/>
                             </BtnProfileQrcode>
+                            {/* The user id: what support and admin tools ask for, and the only
+                                stable link for accounts without a handle. */}
+                            <ClickToCopy text={profile.id}
+                                         className="h-5 px-2 bg-gray-100 rounded-lg flex-row-item-center ml-2 text-xs cursor-pointer hover:bg-gray-200 whitespace-nowrap">
+                                {lang['Copy user ID']}
+                            </ClickToCopy>
                             {!isSelf && !!currProfile &&
                                 <MessageButton user={profile.name || profile.id} viewerId={currProfile.id} label={lang['DM Message']}
                                                className="h-5 px-2 bg-gray-100 rounded-lg flex-row-item-center ml-2 text-xs hover:bg-gray-200">
@@ -155,7 +162,7 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                         soft navigation, so the page isn't reloaded to do it. */}
                     <NavTabs
                         current={tab}
-                        basePath={`/profile/${profile.name}`}
+                        basePath={profilePath(profile)}
                         tabs={[
                             {key: 'events', label: lang['Events']},
                             {key: 'groups', label: lang['Groups']},
@@ -165,13 +172,13 @@ export default async function Profile(props: AsyncProps<ProfileDataProps>) {
                         <div className="tab-contents">
                             {tab === 'groups' && <TabGroups profile={profile}/>}
 
-                            {tab === 'events' && <TabEvents name={profile.name} list={pickSearchParam(list)}/>}
+                            {tab === 'events' && <TabEvents name={profileHandle(profile)} list={pickSearchParam(list)}/>}
 
-                            {tab === 'badges' && <TabBadges name={profile.name}
+                            {tab === 'badges' && <TabBadges name={profileHandle(profile)}
                                                             isSelf={isSelf}/>
                             }
 
-                            {tab === 'sending' && <TabVouchers name={profile.name}/>}
+                            {tab === 'sending' && <TabVouchers name={profileHandle(profile)}/>}
                         </div>
                     </NavTabs>
                 </div>

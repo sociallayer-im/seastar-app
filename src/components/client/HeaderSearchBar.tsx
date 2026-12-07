@@ -7,7 +7,7 @@ import {SearchSuggestions, searchSuggest} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import Avatar from '@/components/Avatar'
 import Highlight from '@/components/search/Highlight'
-import {displayProfileName} from '@/utils'
+import {displayProfileName, profilePath} from '@/utils'
 import {addRecentSearch, clearRecentSearches, getRecentSearches} from '@/utils/recent_searches'
 
 // Typing pauses this long before the typeahead asks the API.
@@ -95,7 +95,9 @@ export default function HeaderSearchBar({lang}: { lang: Dictionary }) {
             {
                 title: lang['Search Users'],
                 options: suggestions.users.map((u): Option => ({
-                    key: `u${u.id}`, href: `/profile/${u.name}`, label: displayProfileName(u), sub: `@${u.name}`, avatar: u
+                    // No handle on many accounts; the profile page also resolves an id.
+                    key: `u${u.id}`, href: profilePath(u), label: displayProfileName(u),
+                    sub: u.name ? `@${u.name}` : undefined, avatar: u
                 }))
             }
         ].filter(g => g.options.length)

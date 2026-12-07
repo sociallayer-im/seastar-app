@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic'
 import Avatar from '@/components/Avatar'
 import { useState } from 'react'
 import useModal from '@/components/client/Modal/useModal'
-import { cfImage, getAuth, clientToSignIn, displayProfileName } from '@/utils'
+import { cfImage, getAuth, clientToSignIn, displayProfileName, profilePath } from '@/utils'
 import { CLIENT_MODE } from '@/app/config'
 import {useRouter} from 'next/navigation'
 
@@ -87,7 +87,7 @@ export default function DialogVoucherDetail({
             // dialog before leaving, and refresh so the badge tab is current.
             closeModal(loading)
             close?.()
-            router.push(`/profile/${currProfile!.name}?tab=badges`)
+            router.push(`${profilePath(currProfile!)}?tab=badges`)
             router.refresh()
         } catch (e: unknown) {
             closeModal(loading)
@@ -110,7 +110,7 @@ export default function DialogVoucherDetail({
             if (close) {
                 close()
             } else {
-                router.push(`/profile/${currProfile!.name}?tab=badges`)
+                router.push(`${profilePath(currProfile!)}?tab=badges`)
             }
         } catch (e: unknown) {
             closeModal(loading)
@@ -142,7 +142,7 @@ export default function DialogVoucherDetail({
             </div>
 
             <div className="text-center">
-                <a href={`/profile/${voucherDetail.sender.name}`}
+                <a href={profilePath(voucherDetail.sender)}
                     className="inline-flex! whitespace-nowrap flex-row-item-center justify-center mx-auto bg-secondary rounded-full py-2 px-6">
                     <div className="font-semibold">{lang['Creator']}</div>
                     <Avatar profile={voucherDetail.sender} size={24} className="mx-2" />

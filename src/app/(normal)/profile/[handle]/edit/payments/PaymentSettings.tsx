@@ -70,7 +70,7 @@ function WechatSection({lang, handle}: { lang: Dictionary, handle: string }) {
             })
     }, [])
 
-    const withdrawalsHref = `/profile/${handle}/edit/withdrawals`
+    const withdrawalsHref = `/profile/${encodeURIComponent(handle)}/edit/withdrawals`
 
     return <Section icon="/images/payment_icon/wechat_pay.svg" iconClass="rounded-sm"
                     title={lang['WeChat Pay']} summary={lang['WeChat Pay rail summary']}>

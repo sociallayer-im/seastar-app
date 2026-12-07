@@ -13,7 +13,7 @@ import {Button} from '@/components/shadcn/Button'
 import CardEvent from '@/components/CardEvent'
 import Avatar from '@/components/Avatar'
 import Highlight from '@/components/search/Highlight'
-import {displayProfileName, getAuth} from '@/utils'
+import {displayProfileName, getAuth, profilePath} from '@/utils'
 import {addRecentSearch} from '@/utils/recent_searches'
 import {CLIENT_MODE} from '@/app/config'
 import {PAGE_LIMIT, SEARCH_TABS, SearchLists, SearchPageData} from '@/app/(normal)/search/data'
@@ -294,12 +294,14 @@ function GroupRow({group, keyword, lang, onClick}: {
 }
 
 function UserRow({user, keyword, onClick}: { user: SearchUser, keyword: string, onClick: () => void }) {
-    return <Link href={`/profile/${user.name}`} onClick={onClick}
+    // Thousands of accounts have no handle; the profile page also resolves an id.
+    return <Link href={profilePath(user)} onClick={onClick}
                  className="flex-row-item-center shadow-sm rounded-lg px-4 py-3 duration-200 hover:scale-[1.02] bg-background">
         <Avatar profile={user} size={40}/>
         <div className="ml-3 min-w-0 flex-1">
             <div className="font-semibold truncate"><Highlight text={displayProfileName(user)} keyword={keyword}/></div>
-            <div className="text-xs text-gray-500 truncate">@<Highlight text={user.name} keyword={keyword}/></div>
+            {!!user.name &&
+                <div className="text-xs text-gray-500 truncate">@<Highlight text={user.name} keyword={keyword}/></div>}
             {!!user.bio && <div className="text-xs text-gray-500 truncate">{user.bio.split('\n')[0]}</div>}
         </div>
     </Link>

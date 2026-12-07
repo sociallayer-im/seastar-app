@@ -25,10 +25,11 @@ export interface EditProfileProps {
     isManager: boolean
     isOwner: boolean
     members: Membership[]
-    currProfileHandle?: string
+    /** Where to go after freezing the group: the viewer's own profile. */
+    currProfileHref?: string
 }
 
-export default function EditProfile({group, lang, isManager, isOwner, members, currProfileHandle}: EditProfileProps) {
+export default function EditProfile({group, lang, isManager, isOwner, members, currProfileHref}: EditProfileProps) {
     const router = useRouter()
     const [newGroup, setNewGroup] = useState<GroupDetail>(group)
     const [parentGroup, setParentGroup] = useState<Group | null>(group.parent || null)
@@ -145,7 +146,7 @@ export default function EditProfile({group, lang, isManager, isOwner, members, c
                         params: {groupId: group.id, authToken: authToken!},
                         clientMode: CLIENT_MODE
                     })
-                    router.push(`/profile/${currProfileHandle}`)
+                    router.push(currProfileHref || '/')
                     router.refresh()
                 } catch (e: unknown) {
                     console.error(e)

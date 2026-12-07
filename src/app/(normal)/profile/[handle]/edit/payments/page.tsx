@@ -1,4 +1,4 @@
-import {awaitProps, AsyncProps} from '@/utils'
+import {awaitProps, AsyncProps, profileHandle} from '@/utils'
 import EditProfileData, {EditProfileDataProps} from '@/app/(normal)/profile/[handle]/edit/data'
 import {selectLang} from '@/app/actions'
 import PaymentSettings from './PaymentSettings'
@@ -19,5 +19,5 @@ export default async function ProfilePaymentSettings(props: AsyncProps<EditProfi
     const profile = await EditProfileData(await awaitProps(props))
     const {lang} = await selectLang()
 
-    return <PaymentSettings lang={lang} handle={profile.name}/>
+    return <PaymentSettings lang={lang} handle={profileHandle(profile)}/>
 }

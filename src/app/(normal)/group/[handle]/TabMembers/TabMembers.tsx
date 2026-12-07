@@ -2,7 +2,7 @@
 
 import {Button} from "@/components/shadcn/Button"
 import NoData from "@/components/NoData"
-import {cfImage, getAvatar} from "@/utils"
+import {cfImage, getAvatar, profilePath} from "@/utils"
 import type {Dictionary} from "@/lang"
 import {Badge} from "@/components/shadcn/Badge"
 import {useMemo, useState} from "react"
@@ -193,7 +193,7 @@ export default function TabMembers({members, isManager, isMember, currProfile, i
                     // wrapped second line does not start with a stray margin.
                     return <a key={i}
                               className="flex flex-wrap items-center gap-x-2 gap-y-1 shadow-sm rounded-lg px-4 sm:px-6 py-4 duration-300 hover:scale-105"
-                              href={`/profile/${member.user.name}`}>
+                              href={profilePath(member.user)}>
                     <div className="relative shrink-0">
                             <img
                                 className="w-7 h-7 rounded-full"

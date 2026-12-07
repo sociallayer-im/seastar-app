@@ -9,7 +9,7 @@ import {
     eventCoverTimeStr,
     genGoogleMapLink,
     getAvatar,
-    getEventDetailPageTimeStr, pickSearchParam
+    getEventDetailPageTimeStr, pickSearchParam, profilePath
 } from "@/utils"
 import { selectLang } from "@/app/actions"
 import RichTextDisplayer from '@/components/RichTextDisplayer'
@@ -233,7 +233,7 @@ export default async function EventDetail(
                                     </div>
                                 </a>
                                 : <a className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={`/profile/${owner.name}`}>
+                                    href={profilePath(owner)}>
                                     <Avatar profile={owner} size={44} className="mr-2" />
                                     <div>
                                         <div className="font-semibold text-sm text-nowrap">

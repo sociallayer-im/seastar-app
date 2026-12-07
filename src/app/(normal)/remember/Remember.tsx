@@ -17,7 +17,7 @@ import {Dictionary} from '@/lang'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import Avatar from '@/components/Avatar'
-import {bindEmailUrl, cfImage, clientToSignIn, displayProfileName, getAuth} from '@/utils'
+import {bindEmailUrl, cfImage, clientToSignIn, displayProfileName, getAuth, profilePath} from '@/utils'
 import {Button} from '@/components/shadcn/Button'
 import QrCode from '@/components/client/QRcode'
 import useScanQrcode from '@/hooks/useScanQrcode'
@@ -209,7 +209,7 @@ export default function Remember({currProfile}: { lang: Dictionary, currProfile:
                     <svg className={styles['btn']}
                          onClick={() => {
                              close()
-                             router.push(`/profile/${user!.name}?tab=badges`)
+                             router.push(`${profilePath(user!)}?tab=badges`)
                          }}
                          width="227" height="58" viewBox="0 0 227 58" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect width="227" height="58" rx="18" fill="#250258"/>

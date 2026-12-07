@@ -8,7 +8,7 @@ import {
     displayProfileName,
     genGoogleMapLink,
     getAvatar,
-    getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam
+    getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam, profilePath
 } from "@/utils"
 import { selectLang } from "@/app/actions"
 import { Button, buttonVariants } from "@/components/shadcn/Button"
@@ -538,7 +538,7 @@ export default async function EventDetail(
                                     name={groupHost.display_name}
                                     label={lang['Host']}/>
                                 : <RoleChip
-                                    href={`/profile/${owner.name}`}
+                                    href={profilePath(owner)}
                                     avatar={<Avatar profile={owner} size={44} className="mr-2" />}
                                     name={displayProfileName(owner)}
                                     label={lang['Host']}/>

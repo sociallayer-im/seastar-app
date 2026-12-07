@@ -3,7 +3,7 @@
 import useModal from "@/components/client/Modal/useModal"
 import {ReactNode, useRef} from "react"
 import QRcode from "@/components/client/QRcode"
-import {cfImage, getAvatar} from "@/utils"
+import {cfImage, getAvatar, profilePath} from "@/utils"
 import {Profile} from '@sola/sdk'
 
 export default function BtnProfileQrcode(props: { profile: Profile, children: ReactNode }) {
@@ -28,7 +28,7 @@ export default function BtnProfileQrcode(props: { profile: Profile, children: Re
 function ProfileCard(props: {profile: Profile,  close: () => void }) {
     const cardRef = useRef(null)
 
-    const url = `${window.location.origin}/profile/${props.profile.name}`
+    const url = `${window.location.origin}${profilePath(props.profile)}`
     return <div className="w-[316px] h-[486px]">
         <div className="card relative w-[316px] h-[486px]" ref={cardRef}>
             <img src="/images/qrcode_bg.png"

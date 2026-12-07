@@ -1,7 +1,7 @@
 import MarkerDetailData, {MarkerDetailPageDataProps} from '@/app/(normal)/marker/detail/[markerid]/data'
 import {Badge} from '@/components/shadcn/Badge'
 import Avatar from '@/components/Avatar'
-import {cfImage, displayProfileName, awaitProps, AsyncProps} from '@/utils'
+import {cfImage, displayProfileName, awaitProps, AsyncProps, profilePath} from '@/utils'
 import {selectLang} from '@/app/actions'
 import NoData from '@/components/NoData'
 import RichTextDisplayer from '@/components/RichTextDisplayer'
@@ -57,7 +57,7 @@ export default async function MarkerDetailPage(props: AsyncProps<MarkerDetailPag
                     <div className="hide-scroll whitespace-nowrap overflow-auto">
                         <a
                             className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                            href={`/profile/${markerDetail.owner!.name}`}>
+                            href={profilePath(markerDetail.owner!)}>
                             <Avatar profile={markerDetail.owner!} size={44} className="mr-2"/>
                             <div>
                                 <div className="font-semibold text-sm text-nowrap">

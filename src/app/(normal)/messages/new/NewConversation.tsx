@@ -6,7 +6,7 @@ import {useRouter} from 'next/navigation'
 import {DmRefusal, ProfileDetail, sendDirectMessage} from '@sola/sdk'
 import {Dictionary} from '@/lang'
 import {CLIENT_MODE} from '@/app/config'
-import {displayProfileName, getAuth} from '@/utils'
+import {displayProfileName, getAuth, profilePath} from '@/utils'
 import Avatar from '@/components/Avatar'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -54,7 +54,7 @@ export default function NewConversation({lang, currProfile, recipient, canSend, 
         <div className="rounded-xl border border-gray-200 bg-white p-5">
             <div className="text-sm text-gray-500 mb-3">{lang['DM New message to']}</div>
             {recipient
-                ? <Link href={`/profile/${recipient.name}`} className="flex-row-item-center gap-3 mb-4">
+                ? <Link href={profilePath(recipient)} className="flex-row-item-center gap-3 mb-4">
                     <Avatar profile={recipient} size={44}/>
                     <div>
                         <div className="font-semibold">{displayProfileName(recipient)}</div>

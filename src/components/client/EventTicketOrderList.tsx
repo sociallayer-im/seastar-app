@@ -1,6 +1,6 @@
 'use client'
 
-import {displayProfileName, formatOrderAmount} from '@/utils'
+import {displayProfileName, formatOrderAmount, profilePath} from '@/utils'
 import {Dictionary} from '@/lang'
 import {EventOrderSummaryEntry, TicketItemOrder} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
@@ -248,7 +248,7 @@ export default function EventTicketOrderList({
                             never fit beside an avatar at 390px — they used to
                             simply run off the edge. */}
                         <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-0">
-                            <a className="flex-row-item-center min-w-0" href={`/profile/${order.user?.name}`}>
+                            <a className="flex-row-item-center min-w-0" href={order.user ? profilePath(order.user) : '#'}>
                                 <Avatar profile={order.user || {id: order.id, name: '', nickname: null, image_url: null}} className="mr-2 shrink-0" size={32}/>
                                 <div className="text-xs min-w-0">
                                     <div className="truncate">{order.user ? displayProfileName(order.user) : ''}</div>

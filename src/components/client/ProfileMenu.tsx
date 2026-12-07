@@ -6,7 +6,7 @@ import {useEffect, useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {Dictionary} from '@/lang'
 import {ProfileDetail} from '@sola/sdk'
-import {bindEmailUrl, signOut} from '@/utils'
+import {bindEmailUrl, signOut, profilePath} from '@/utils'
 import {MESSAGES} from '@/app/config'
 import {DM_UNREAD} from '@/components/client/dm'
 
@@ -28,8 +28,8 @@ export default function ProfileMenu({lang, currentPath, ...props}: { profile: Pr
 
     const menus: Menu[] = props.profile.name
         ? [
-            {id: 'Profile', label: lang['Profile'], href: `/profile/${props.profile.name}`},
-            {id: 'Settings', label: lang['Settings'], href: `/profile/${props.profile.name}/edit`},
+            {id: 'Profile', label: lang['Profile'], href: profilePath(props.profile)},
+            {id: 'Settings', label: lang['Settings'], href: `${profilePath(props.profile)}/edit`},
         ]
         : [
             {id: 'Set Username', label: lang['Set Username'], href: '/register'},

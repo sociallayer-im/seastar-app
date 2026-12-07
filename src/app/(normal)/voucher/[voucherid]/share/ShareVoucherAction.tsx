@@ -10,7 +10,7 @@ export interface ShareVoucherActionProps {
     lang: Dictionary
     badgeName: string
     code?: string
-    profileHandle: string
+    profileHref: string
 }
 
 export default function ShareVoucherAction(props: ShareVoucherActionProps) {
@@ -31,7 +31,7 @@ export default function ShareVoucherAction(props: ShareVoucherActionProps) {
     }
     
     const toProfile = () => {
-        router.push(`/profile/${props.profileHandle}`)
+        router.push(props.profileHref)
     }
     
     return <div className="flex flex-col w-[330px] mx-auto">

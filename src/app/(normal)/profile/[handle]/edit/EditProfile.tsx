@@ -1,4 +1,5 @@
 'use client'
+import {profilePath} from '@/utils'
 
 import {Dictionary} from "@/lang"
 import {Button} from "@/components/shadcn/Button"
@@ -56,7 +57,7 @@ export default function EditProfile({profile, lang}: { profile: ProfileDetail, l
                 clientMode: CLIENT_MODE
             })
             toast({title: 'Profile updated'})
-            router.push('/profile/' + newProfile.name)
+            router.push(profilePath(newProfile))
             router.refresh()
         } catch (e: unknown) {
             console.error('[EditProfile]: ', e)
@@ -137,7 +138,7 @@ export default function EditProfile({profile, lang}: { profile: ProfileDetail, l
             {/* One door to everything about getting paid — Stripe keys and
                 WeChat withdrawals used to be two unrelated blocks here. */}
             {(STRIPE_ENABLED || WECHAT_PAY_ENABLED) &&
-                <Link href={`/profile/${profile.name}/edit/payments`}
+                <Link href={`${profilePath(profile)}/edit/payments`}
                     className="flex-row-item-center justify-between border border-gray-200 rounded-lg p-3 mt-6">
                     <div>
                         <div className="font-semibold text-sm">{lang['Payment settings']}</div>

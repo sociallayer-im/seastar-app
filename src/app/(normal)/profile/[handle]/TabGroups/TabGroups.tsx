@@ -1,10 +1,11 @@
+import {profileHandle} from '@/utils'
 import CardGroup from "@/components/CardGroup"
 import {UserGroupListData} from "@/app/(normal)/profile/[handle]/TabGroups/data"
 import {selectLang} from "@/app/actions"
 import {Profile} from '@sola/sdk'
 
 export default async function TabGroups(props: { profile: Profile}) {
-    const groups = await UserGroupListData(props.profile.name)
+    const groups = await UserGroupListData(profileHandle(props.profile))
     const lang = (await selectLang()).lang
 
     return <div className="py-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -19,7 +20,7 @@ export default async function TabGroups(props: { profile: Profile}) {
 
 
         {groups.map((group, i) => {
-            return <CardGroup key={i} group={group} currProfileHandle={props.profile.name}/>
+            return <CardGroup key={i} group={group} currProfileHandle={profileHandle(props.profile)}/>
         })}
     </div>
 }

@@ -1,6 +1,6 @@
-import {AsyncProps} from '@/utils'
+import {AsyncProps, profilePath} from '@/utils'
 import EditGroup from './EditGroup'
-import {selectLang} from "@/app/actions"
+import {getCurrProfile, selectLang} from "@/app/actions"
 import GroupPageData, {GroupDataProps} from '@/app/(normal)/group/[handle]/data'
 
 export const fetchCache = 'force-no-store'
@@ -27,11 +27,13 @@ export default async function EditGroupPage(props: AsyncProps<GroupDataProps>) {
 
     const {group, currUserIsManager, members, currUserIsOwner} = await GroupPageData(handle)
     const lang = (await selectLang()).lang
+    const currProfile = await getCurrProfile()
 
     return <EditGroup
         members={members}
         lang={lang}
         isOwner={currUserIsOwner}
         isManager={currUserIsManager}
-        group={group}/>
+        group={group}
+        currProfileHref={currProfile ? profilePath(currProfile) : undefined}/>
 }

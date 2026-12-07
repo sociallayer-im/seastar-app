@@ -6,7 +6,7 @@ import Avatar from '@/components/Avatar'
 import useModal from '@/components/client/Modal/useModal'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useScanQrcode from '@/hooks/useScanQrcode'
-import {displayProfileName, getAuth} from '@/utils'
+import {displayProfileName, getAuth, profilePath} from '@/utils'
 import {getBadgeDetailByBadgeId, swapBadge} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {useRouter} from 'next/navigation'
@@ -54,7 +54,7 @@ function DialogBadgeSwap(props: { badge: Badge, currProfile: ProfileDetail, code
                     setSuccess(true)
                     setTimeout(() => {
                         props.close?.()
-                        router.push(`/profile/${user.name}?tab=badges`)
+                        router.push(`${profilePath(user)}?tab=badges`)
                     }, 500)
                 } catch (e: any) {
                     console.error(e)
@@ -87,7 +87,7 @@ function DialogBadgeSwap(props: { badge: Badge, currProfile: ProfileDetail, code
                             variant: 'success'
                         })
                         props.close?.()
-                        router.push(`/profile/${user.name}?tab=badges`)
+                        router.push(`${profilePath(user)}?tab=badges`)
                     }, 1500)
                 }
             })

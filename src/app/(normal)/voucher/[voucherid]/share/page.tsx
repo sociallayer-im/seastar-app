@@ -2,7 +2,7 @@ import ShareVoucherPageData, {ShareVoucherPageDataProps} from "@/app/(normal)/vo
 import {selectLang} from "@/app/actions"
 import VoucherQRCode from "@/app/(normal)/voucher/[voucherid]/share/VoucherQRCode"
 import ShareVoucherAction from "@/app/(normal)/voucher/[voucherid]/share/ShareVoucherAction"
-import {cfImage, awaitProps, AsyncProps} from '@/utils'
+import {cfImage, awaitProps, AsyncProps, profilePath} from '@/utils'
 
 export default async function ShareVoucherPage(props: AsyncProps<ShareVoucherPageDataProps>) {
     const {voucher, voucherCode} = await ShareVoucherPageData(await awaitProps(props))
@@ -36,7 +36,7 @@ export default async function ShareVoucherPage(props: AsyncProps<ShareVoucherPag
                 voucherId={voucher.id}
                 code={voucherCode}
                 badgeName={voucher.badge_class.title}
-                profileHandle={voucher.sender.name}
+                profileHref={profilePath(voucher.sender)}
             />
         </div>
     </div>

@@ -12,7 +12,7 @@ import {
     getHackathonProject, getProfileDetailByName
 } from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {getAuth} from '@/utils'
+import {getAuth, profilePath} from '@/utils'
 import {Badge} from '@/components/shadcn/Badge'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -277,7 +277,7 @@ export default function ProjectDetail({lang, groupDetail, hackathon, project: in
 }
 
 function ProjectPersonLink({profile}: {profile: Profile}) {
-    return <Link href={`/profile/${profile.name || profile.id}`} className="flex min-w-0 items-center gap-2 text-sm hover:underline">
+    return <Link href={profilePath(profile)} className="flex min-w-0 items-center gap-2 text-sm hover:underline">
         <span className="shrink-0"><Avatar profile={profile} size={24}/></span>
         <span className="min-w-0 wrap-break-word">{profile.nickname || profile.name}</span>
     </Link>

@@ -3,7 +3,7 @@
 import CancelRegistrationBtn from '@/components/client/CancelRegistrationBtn'
 
 import React from 'react'
-import {getAuth} from '@/utils'
+import {getAuth, profilePath} from '@/utils'
 import {Dictionary} from '@/lang'
 import {cancelAttendEvent, EventDetail, EventForm, ProfileDetail, Participant, checkInEventForParticipant, approveParticipant, rejectParticipant, getEventForm, getFormSubmission, listFormSubmissions, updateMyFormSubmission, FormSubmission, getEventParticipants} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
@@ -358,7 +358,7 @@ export default function EventParticipantList({
                 participants.map(participant => {
                     return <div key={participant.id}
                                 className="border-b border-gray-200 flex flex-row justify-between items-center py-4">
-                        <a className="flex-row-item-center" href={`/profile/${participant.user.name}`}>
+                        <a className="flex-row-item-center" href={profilePath(participant.user)}>
                             <Avatar profile={participant.user} className="mr-2" size={32}/>
                             <div className="text-xs">
                                 <div>{participant.user.nickname || participant.user.name}</div>
