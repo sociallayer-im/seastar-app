@@ -1,17 +1,23 @@
 'use client'
 
 import dayjs, {DayjsType} from "@/libs/dayjs"
-import {useMemo} from "react"
+import {useMemo, useRef} from "react"
 import { IframeSchedulePageSearchParams } from "@/app/(iframe)/schedule/utils"
+import {Dictionary} from "@/lang"
+import {datePattern, withLocale} from "@/utils"
+
 interface WeeklyPaginationProps {
     currStartDate: string,
     timezone: string,
+    lang: Dictionary,
+    /** Days of this week that have events, as the list keys them ('MMM DD', English). */
+    eventDays?: string[],
 
     onChange?: (searchParams: IframeSchedulePageSearchParams) => void
     onSelectDate?: (searchParams: IframeSchedulePageSearchParams) => void
 }
 
-export default function ListPagination({currStartDate, timezone, onChange, onSelectDate}: WeeklyPaginationProps) {
+export default function ListPagination({currStartDate, timezone, lang, eventDays = [], onChange, onSelectDate}: WeeklyPaginationProps) {
     const toNextWeek = () => {
         const nextWeek = dayjs.tz(currStartDate, timezone).add(1, 'week').startOf('week').format('YYYY-MM-DD')
         const url = new URL(location.href)
@@ -54,28 +60,88 @@ export default function ListPagination({currStartDate, timezone, onChange, onSel
         return interval
     }, [timezone, currStartDate])
 
-    return <div className="flex-row-item-center sticky top-0 left-0 right-0 z-999 my-3 sm:my-6 bg-[#F8F9F8]">
-        <button className="btn btn-ghost h-[54px] rounded-xs" onClick={toPrevWeek}>
-            <i className="uil-angle-left text-3xl"></i>
-        </button>
-        <div className="flex-row-item-center bg-[#F8F9F8] w-[1000px] flex-1 overflow-auto h-[54px] overflow-y-hidden">
-            {
-                interval.map((day, index) => {
-                    const isSelected = day.format('YYYY-MM-DD') === currStartDate
-                    return <div
-                        onClick={() => toSelected(day)}
-                        id={isSelected ? 'selected' : ''}
-                        style={isSelected ? {backgroundColor: '#EFFFF9'} : {}}
-                        className="px-8 flex-1 shrink-0 cursor-pointer h-[52px] leading-[52px] text-center sm:border border-[#F1F1F1]"
-                        key={index}>
-                        <strong>{day.format('DD')}</strong>
-                        <span className="ml-1">{day.format('ddd')}</span>
-                    </div>
-                })
-            }
+    const today = dayjs.tz(new Date(), timezone).format('YYYY-MM-DD')
+    const withEvents = new Set(eventDays)
+
+    // A horizontal swipe on the phone strip changes the week.
+    const touchStart = useRef<{x: number, y: number} | null>(null)
+    const onTouchStart = (e: React.TouchEvent) => {
+        touchStart.current = {x: e.touches[0].clientX, y: e.touches[0].clientY}
+    }
+    const onTouchEnd = (e: React.TouchEvent) => {
+        const start = touchStart.current
+        touchStart.current = null
+        if (!start) return
+        const dx = e.changedTouches[0].clientX - start.x
+        const dy = e.changedTouches[0].clientY - start.y
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+        if (dx < 0) toNextWeek()
+        else toPrevWeek()
+    }
+
+    return <div className="sticky top-0 left-0 right-0 z-999 my-3 sm:my-6 bg-[#F8F9F8]">
+        {/* Desktop: one wide cell per day. */}
+        <div className="hidden sm:flex flex-row items-center">
+            <button className="btn btn-ghost h-[54px] rounded-xs" onClick={toPrevWeek}>
+                <i className="uil-angle-left text-3xl"></i>
+            </button>
+            <div className="flex-row-item-center bg-[#F8F9F8] w-[1000px] flex-1 overflow-auto h-[54px] overflow-y-hidden">
+                {
+                    interval.map((day, index) => {
+                        const isSelected = day.format('YYYY-MM-DD') === currStartDate
+                        return <div
+                            onClick={() => toSelected(day)}
+                            id={isSelected ? 'selected' : ''}
+                            style={isSelected ? {backgroundColor: '#EFFFF9'} : {}}
+                            className="px-8 flex-1 shrink-0 cursor-pointer h-[52px] leading-[52px] text-center border border-[#F1F1F1]"
+                            key={index}>
+                            <strong>{day.format('DD')}</strong>
+                            <span className="ml-1">{day.format('ddd')}</span>
+                        </div>
+                    })
+                }
+            </div>
+            <button className="btn btn-ghost h-[52px] rounded-xs" onClick={toNextWeek}>
+                <i className="uil-angle-right text-3xl"></i>
+            </button>
         </div>
-        <button className="btn btn-ghost h-[52px] rounded-xs" onClick={toNextWeek}>
-            <i className="uil-angle-right text-3xl"></i>
-        </button>
+
+        {/* Phone: the whole week fits the screen (no hidden horizontal
+            scroll); swipe or tap the arrows for the next week. */}
+        <div className="sm:hidden py-1" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div className="text-xs text-gray-500 text-center">
+                {withLocale(interval[0], lang).format(datePattern('yearMonth', lang))}
+                {interval[6].month() !== interval[0].month() &&
+                    ` – ${withLocale(interval[6], lang).format(datePattern('yearMonth', lang))}`}
+            </div>
+            <div className="flex flex-row items-center">
+                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={toPrevWeek}
+                        aria-label="previous week">
+                    <i className="uil-angle-left text-2xl"></i>
+                </button>
+                <div className="flex-1 min-w-0 grid grid-cols-7 gap-0.5">
+                    {interval.map((day, index) => {
+                        const date = day.format('YYYY-MM-DD')
+                        const isSelected = date === currStartDate
+                        const isToday = date === today
+                        const hasEvents = withEvents.has(day.locale('en').format('MMM DD'))
+                        return <button
+                            key={index}
+                            onClick={() => toSelected(day)}
+                            className={`h-12 rounded-lg flex flex-col items-center justify-center leading-none
+                                ${isSelected ? 'bg-[#6CD7B2] text-white' : isToday ? 'border border-[#6CD7B2]' : ''}
+                                ${!isSelected && !hasEvents ? 'text-gray-400' : ''}`}>
+                            <span className="text-[11px]">{withLocale(day, lang).format('dd')}</span>
+                            <span className="text-base font-semibold mt-1">{day.format('D')}</span>
+                            <span className={`w-1 h-1 rounded-full mt-0.5 ${hasEvents ? (isSelected ? 'bg-white' : 'bg-[#6CD7B2]') : 'bg-transparent'}`}/>
+                        </button>
+                    })}
+                </div>
+                <button className="w-8 h-12 shrink-0 flex items-center justify-center" onClick={toNextWeek}
+                        aria-label="next week">
+                    <i className="uil-angle-right text-2xl"></i>
+                </button>
+            </div>
+        </div>
     </div>
 }

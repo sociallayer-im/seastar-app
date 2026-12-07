@@ -183,6 +183,8 @@ export default function ScheduleListView({groupDetail, groupedEventByStartDate, 
             onSelectDate={handleSelectDate}
             onChange={handleFilterChange}
             timezone={data.group.timezone}
+            lang={lang}
+            eventDays={Object.keys(events)}
             currStartDate={currStartDate} />
 
             <div>

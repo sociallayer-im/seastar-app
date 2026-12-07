@@ -12,5 +12,6 @@ export default async function SchedulePage(
     const {grouphandle} = params
     const validViews = ['list', 'week', 'day']
     const targetView = validViews.includes(view) ? view : 'list'
-    redirect(`/event/${grouphandle}/schedule/${targetView}?start_date=${date}`)
+    // No date: let the view pick today rather than carrying start_date=undefined.
+    redirect(`/event/${grouphandle}/schedule/${targetView}${date ? `?start_date=${encodeURIComponent(date)}` : ''}`)
 }
