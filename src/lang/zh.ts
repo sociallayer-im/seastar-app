@@ -1400,5 +1400,6 @@ export const zh: Dictionary = {
   "Search Keyword too short": "至少输入 2 个字符",
   "Search Failed": "搜索失败，请重试",
   "Copy user ID": "复制 ID",
+  "Search group events": "搜索本社群的活动",
   "Search Loading": "加载中…",
 }

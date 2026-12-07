@@ -47,7 +47,9 @@ export default async function GroupEventHomeData({
         timezone: groupDetail.timezone || undefined,
         ...searchParams
     }
-    if (!filterOpts.collection) {
+    // A title search covers upcoming and ended events together (the API
+    // ranks upcoming first), so it takes no collection.
+    if (!filterOpts.collection && !filterOpts.search_title) {
         filterOpts.collection = 'upcoming'
     }
 

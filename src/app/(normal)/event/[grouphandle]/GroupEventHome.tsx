@@ -11,7 +11,9 @@ import EventListGroupedByDate from '@/components/EventListGroupedByDate'
 import dynamic from 'next/dynamic'
 // Map code (~68 KB) only loads for a group that actually shows a map.
 const EventHomeMap = dynamic(() => import('@/app/(normal)/event/[grouphandle]/EventHomeMap'), {ssr: false})
-import { useState } from "react"
+import { useRef, useState } from "react"
+import CardEvent from "@/components/CardEvent"
+import Highlight from "@/components/search/Highlight"
 import { EventListFilterProps, EventWithJoinStatus, getEvents } from "@sola/sdk"
 import { Dictionary } from "@/lang"
 import useModal from '@/components/client/Modal/useModal'
@@ -115,7 +117,12 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
 
     const [uiStatus, setUiStatus] = useState(checkUiStatus(currFilter))
 
-    const handleFilterChange = async (filter: EventListFilterProps) => {
+    // Only the latest request may update the list: search-as-you-type sends
+    // one per pause, and an earlier keyword's answer can arrive last.
+    const requestSeq = useRef(0)
+
+    const handleFilterChange = async (filter: EventListFilterProps, {quiet = false}: {quiet?: boolean} = {}) => {
+        const seq = ++requestSeq.current
         setCurrFilter(filter)
         const searchParams = new URLSearchParams()
         for (const key in filter) {
@@ -127,7 +134,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
 
         window.history.replaceState({}, '', `?${searchParams.toString()}`)
 
-        const loading = showLoading()
+        const loading = quiet ? null : showLoading()
         try {
             const events = await getEvents({
                 params: {
@@ -140,6 +147,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                     limit: PAGE_SIZE
                 }, clientMode: CLIENT_MODE
             })
+            if (seq !== requestSeq.current) return
             setHasMore(events.length === PAGE_SIZE)
             setEventList(filter.page === 1 ? events : [...eventList, ...events])
 
@@ -147,7 +155,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
         } catch (e) {
             console.error(e)
         } finally {
-            closeModal(loading)
+            if (loading) closeModal(loading)
         }
     }
 
@@ -248,20 +256,23 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                 }
                 <EventHomeFilter
                     filterOpts={currFilter}
-                    onFilterChange={(filter) => handleFilterChange({ ...filter, page: 1 })}
+                    onFilterChange={(filter, opts) => handleFilterChange({ ...filter, page: 1 }, opts)}
                     groupDetail={groupDetail}
                     isManager={isManager}
                     unionVenues={[]}
                     isFiltered={uiStatus.isFiltered}
                     lang={lang} />
                 <div className="my-3">
-                    <EventListGroupedByDate
-                        langType={langType}
-                        isManager={isManager || isOwner}
-                        highlightedEvents={uiStatus.showHighlight ? highlightedEvents : []}
-                        events={eventList}
-                        group={groupDetail}
-                        lang={lang} />
+                    {currFilter.search_title
+                        ? <SearchResults events={eventList} keyword={currFilter.search_title} lang={lang}
+                                         isManager={isManager || isOwner}/>
+                        : <EventListGroupedByDate
+                            langType={langType}
+                            isManager={isManager || isOwner}
+                            highlightedEvents={uiStatus.showHighlight ? highlightedEvents : []}
+                            events={eventList}
+                            group={groupDetail}
+                            lang={lang} />}
 
                     {hasMore && <Button variant="secondary" className="w-full mb-3"
                         onClick={() => handleFilterChange({ ...currFilter, page: currFilter.page ? Number(currFilter.page) + 1 : 2 })}>
@@ -391,4 +402,32 @@ function TabButton({active, onClick, children}: {
             active ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-400 hover:text-gray-600'}`}>
         {children}
     </button>
+}
+
+/**
+ * The search box's results: upcoming and ongoing events first, then the ended
+ * ones, in the API's relevance order rather than by date. Every occurrence of
+ * a recurring series is listed — here people are often after one session.
+ */
+function SearchResults({events, keyword, lang, isManager}: {
+    events: EventWithJoinStatus[], keyword: string, lang: Dictionary, isManager?: boolean
+}) {
+    if (!events.length) {
+        return <div className="py-8 text-center text-gray-500">{lang['Search No results'].replace('{keyword}', keyword)}</div>
+    }
+    const now = Date.now()
+    const ended = (e: EventWithJoinStatus) => new Date(e.end_time).getTime() < now
+    const groups = [
+        {title: lang['Search Upcoming and ongoing'], items: events.filter(e => !ended(e))},
+        {title: lang['Search Ended'], items: events.filter(ended)},
+    ].filter(g => g.items.length)
+
+    return <div className="grid grid-cols-1 gap-3 mb-3">
+        {groups.map(group => <div key={group.title} className="grid grid-cols-1 gap-3">
+            <div className="font-semibold">{group.title}</div>
+            {group.items.map(event =>
+                <CardEvent key={event.id} event={event} lang={lang} isManager={isManager}
+                           title={<Highlight text={event.title} keyword={keyword}/>}/>)}
+        </div>)}
+    </div>
 }

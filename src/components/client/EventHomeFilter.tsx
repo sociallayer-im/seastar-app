@@ -5,7 +5,7 @@ import {Input} from '@/components/shadcn/Input'
 import {Button, buttonVariants} from '@/components/shadcn/Button'
 import AddToCalendarAppBtn from '@/components/client/AddtoCalendarApp'
 import {Dictionary} from '@/lang'
-import {useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import useModal from '@/components/client/Modal/useModal'
 import DialogEventHomeFilter from '@/components/client/DialogEventHomeFilter'
 
@@ -15,12 +15,31 @@ export interface EventHomeFilterProps {
     unionVenues: VenueDetail[]
     lang: Dictionary
     isManager?: boolean
-    onFilterChange: (filter: EventListFilterProps) => void
+    /** quiet: a search-as-you-type refresh, which should not block the page. */
+    onFilterChange: (filter: EventListFilterProps, opts?: {quiet?: boolean}) => void
     isFiltered?: boolean
 }
 
 export default function EventHomeFilter({filterOpts, groupDetail, lang, isManager, unionVenues,  isFiltered ,onFilterChange}: EventHomeFilterProps) {
     const [search, setSearch] = useState(filterOpts.search_title || '')
+    // The tab to return to when the search box is cleared: a search covers
+    // upcoming and ended events together, so it runs without a collection.
+    const lastCollection = useRef(filterOpts.collection || 'upcoming')
+    if (filterOpts.collection) lastCollection.current = filterOpts.collection
+
+    const runSearch = (value: string, quiet: boolean) => {
+        const keyword = value.trim()
+        if (keyword === (filterOpts.search_title || '')) return
+        onFilterChange?.(keyword
+            ? {...filterOpts, search_title: keyword, collection: undefined}
+            : {...filterOpts, search_title: undefined, collection: lastCollection.current}, {quiet})
+    }
+
+    // Search as you type, once typing pauses.
+    useEffect(() => {
+        const timer = setTimeout(() => runSearch(search, true), 300)
+        return () => clearTimeout(timer)
+    }, [search])
     const {openModal} = useModal()
 
     const showFilterDialog = () => {
@@ -54,13 +73,10 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
                 value={search}
                 onInput={(e) => setSearch(e.currentTarget.value)}
                 onKeyUp={(e) => {
-                    if (e.key === 'Enter') {
-                        const keyword = e.currentTarget.value.trim()
-                        onFilterChange?.({...filterOpts, search_title: keyword || undefined})
-                    }
+                    if (e.key === 'Enter') runSearch(e.currentTarget.value, false)
                 }}
                 startAdornment={<i className="uil-search text-lg"/>}
-                placeholder={'Search...'}/>
+                placeholder={lang['Search group events']}/>
             <Button variant="outline"
                     onClick={showFilterDialog}
                     className="ml-3 relative">
