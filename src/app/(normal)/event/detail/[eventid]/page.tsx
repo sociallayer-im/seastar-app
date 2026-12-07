@@ -8,7 +8,8 @@ import {
     displayProfileName,
     genGoogleMapLink,
     getAvatar,
-    getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam, profilePath
+    getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam, profilePath,
+    eventRoleHref,
 } from "@/utils"
 import { selectLang } from "@/app/actions"
 import { Button, buttonVariants } from "@/components/shadcn/Button"
@@ -190,7 +191,7 @@ export default async function EventDetail(
             </div>
 
             <div className="flex-row-item-center">
-                {!!eventDetail.tickets?.length && isEventOperator &&
+                {!!eventDetail.tickets?.length && isEventOperator && eventDetail.can_manage_tickets !== false &&
                     <a href={`/event/detail/${eventDetail.id}/promo-code`}
                         className="cursor-pointer hover:bg-gray-300 flex-row-item-center ml-2 h-8 font-semibold text-base bg-gray-200 rounded-lg px-2">
                         <i className="uil-ticket text-lg" />
@@ -531,7 +532,7 @@ export default async function EventDetail(
                     <div className="hide-scroll whitespace-nowrap overflow-auto max-w-[640px]">
                         {!!customHost ?
                             <RoleChip key={customHost.id}
-                                href={customHost.item_id ? `/profile/${customHost.item_id}` : '#'}
+                                href={eventRoleHref(customHost)}
                                 avatar={<RoleAvatar itemId={customHost.item_id} imageUrl={customHost.image_url}/>}
                                 name={customHost.display_name}
                                 label={lang['Host']}/>
@@ -551,7 +552,7 @@ export default async function EventDetail(
                         {
                             eventDetail.event_roles?.filter(role => role.role === 'co_host').map(role =>
                                 <RoleChip key={role.id}
-                                    href={role.item_id ? `/profile/${role.item_id}` : '#'}
+                                    href={eventRoleHref(role)}
                                     avatar={<RoleAvatar itemId={role.item_id} imageUrl={role.image_url}/>}
                                     name={role.display_name}
                                     label={lang['Co-Host']}/>
@@ -564,7 +565,7 @@ export default async function EventDetail(
                             {
                                 eventDetail.event_roles?.filter(role => role.role === roleName).map(role =>
                                     <RoleChip key={role.id}
-                                        href={role.item_id ? `/profile/${role.item_id}` : undefined}
+                                        href={eventRoleHref(role)}
                                         avatar={<RoleAvatar itemId={role.item_id} imageUrl={role.image_url}/>}
                                         name={role.display_name}
                                         label={label}/>

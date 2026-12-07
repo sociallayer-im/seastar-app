@@ -15,10 +15,10 @@ import {
   getAuth,
   isEventTimeSuitable,
 } from "@/utils"
-import SelectedEventHost from "@/components/client/SelectedEventHost"
+import EventHostInput from "@/components/client/EventPeople/EventHostInput"
 import useModal from "@/components/client/Modal/useModal"
 import SelectedEventBadge from "@/components/client/SelectedEventBadge"
-import EventRoleInput from "@/components/client/EventRoleInput"
+import EventPeopleInput from "@/components/client/EventPeople/EventPeopleInput"
 import TicketForm, {
   Checker,
 } from "@/app/(normal)/event/[grouphandle]/create/TicketForm"
@@ -211,6 +211,11 @@ export default function EventForm({
     const _draft = { ...draft, ...(enableNote ? {} : { notes: null, image_note: null }) }
     if (!enableTicket) {
       _draft.tickets = []
+    }
+    // Not theirs to change, so not sent: the API would refuse the write.
+    if (!data.canManageTickets) {
+      delete (_draft as Partial<EventDraftType>).tickets
+      delete (_draft as Partial<EventDraftType>).event_roles
     }
 
     onConfirm?.(_draft, repeatForm,
@@ -515,30 +520,6 @@ export default function EventForm({
               </div>
             </div>
 
-            {!!data.availableHost.length && (
-              <div className="mb-8">
-                <div className="font-semibold mb-1">{lang["Host"]}</div>
-                <SelectedEventHost
-                  lang={lang}
-                  availableHost={data.availableHost}
-                  state={{ event: draft, setEvent: setDraft }}
-                />
-              </div>
-            )}
-
-            <div className="mb-8">
-              <div className="font-semibold">{lang["Custom Host"]}</div>
-              <div className="text-xs text-gray-500 font-normal mb-2">
-                {lang["When set, this appears as the event host."]}
-              </div>
-              <EventRoleInput
-                lang={lang}
-                multiple={false}
-                state={{ event: draft, setEvent: setDraft }}
-                role={"custom_host" as Solar.EventRoleType}
-              />
-            </div>
-
             {!!data.tags?.length && (
               <div className="mb-8">
                 <div className="font-semibold mb-1">{lang["Tags"]}</div>
@@ -560,42 +541,34 @@ export default function EventForm({
               </div>
             )}
 
-            <div className="mb-8">
-              <div className="font-semibold mb-1">
-                {lang["Invite Co-hosts"]}
-              </div>
-              <EventRoleInput
-                lang={lang}
-                state={{ event: draft, setEvent: setDraft }}
-                role={"co_host" as Solar.EventRoleType}
-              />
-            </div>
+            {/* Who hosts it and who is on it, in one place. A speaker edits
+                the event but not this or the tickets (EventPolicy#manage_tickets?). */}
+            {data.canManageTickets ? (
+              <div className="mb-8 rounded-xl border border-gray-200 p-4" data-testid="hosts-and-guests">
+                <div className="font-semibold text-lg mb-3">{lang["Hosts and guests"]}</div>
 
-            <div className="mb-8">
-              <div className="font-semibold mb-1">
-                {lang["Invite Speakers"]}
-              </div>
-              <EventRoleInput
-                lang={lang}
-                state={{ event: draft, setEvent: setDraft }}
-                role={"speaker" as Solar.EventRoleType}
-              />
-            </div>
+                <div className="font-semibold mb-1">{lang["Host"]}</div>
+                <EventHostInput
+                  lang={lang}
+                  availableHost={data.availableHost}
+                  state={{ event: draft, setEvent: setDraft }}
+                />
 
-            {/* Hackathon jury. Listed on the event; unlike co-hosts and
-                speakers, a judge cannot edit it (soon EventPolicy::EDITOR_ROLES). */}
-            <div className="mb-8">
-              <div className="font-semibold mb-1">
-                {lang["Invite Judges"]}
+                <div className="font-semibold mt-6">{lang["People on this event"]}</div>
+                <div className="text-xs text-gray-500 mb-2">{lang["People on this event hint"]}</div>
+                <EventPeopleInput
+                  lang={lang}
+                  allowJudge={data.hackathonEnabled}
+                  state={{ event: draft, setEvent: setDraft }}
+                />
               </div>
-              <EventRoleInput
-                lang={lang}
-                state={{ event: draft, setEvent: setDraft }}
-                role={"judge" as Solar.EventRoleType}
-              />
-            </div>
+            ) : (
+              <div className="mb-8 rounded-xl bg-[#F8F8F8] p-4 text-sm text-gray-600" data-testid="speaker-notice">
+                {lang["Speakers cannot manage tickets or people"]}
+              </div>
+            )}
 
-            <div className="mb-8">
+            {data.canManageTickets && <div className="mb-8">
               <div className="flex flex-row items-center justify-between w-full mb-2">
                 <div className="font-semibold">{lang["Ticket Setting"]}</div>
                 <Switch
@@ -659,7 +632,7 @@ export default function EventForm({
                   />
                 </>
               )}
-            </div>
+            </div>}
 
             <div className="mb-8">
               <div className="border border-gray-200 rounded-lg">

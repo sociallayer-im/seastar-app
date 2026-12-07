@@ -147,6 +147,8 @@ export default async function EditEventData({
     isGroupMember: isMember,
     isGroupIssuer: isIssuer,
     availableHost,
+    canManageTickets: eventDetail.can_manage_tickets !== false,
+    hackathonEnabled: !!groupDetail?.hackathon_enabled,
     tracks: groupDetail?.tracks || [],
     venues: availableVenues,
     tags: groupDetail?.event_tag_list || [],

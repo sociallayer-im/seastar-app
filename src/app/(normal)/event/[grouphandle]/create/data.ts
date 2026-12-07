@@ -41,6 +41,11 @@ export interface CreateEventPageDataType {
   isGroupMember: boolean
   isGroupIssuer: boolean
   availableHost: Array<Profile | Group>
+  /** False for a speaker editing the event: tickets, hosts and people are
+   *  not theirs to change, so the form leaves those sections out. */
+  canManageTickets: boolean
+  /** Judges are offered as a role only where the group runs hackathons. */
+  hackathonEnabled: boolean
   tracks: Track[]
   venues: VenueDetail[]
   tags: string[]
@@ -186,6 +191,8 @@ export default async function CreateEventPageData({
     isGroupMember: isMember,
     isGroupIssuer: isIssuer,
     availableHost,
+    canManageTickets: true,
+    hackathonEnabled: !!groupDetail?.hackathon_enabled,
     tracks: groupDetail?.tracks || [],
     venues: availableVenues,
     tags: groupDetail?.event_tag_list || [],

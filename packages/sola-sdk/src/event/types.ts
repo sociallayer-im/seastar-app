@@ -87,6 +87,9 @@ export interface EventDetail extends Event {
      *  the API's own rule (EventPolicy#update?). Prefer it to rebuilding the
      *  rule from memberships and roles. */
     can_edit?: boolean
+    /** Narrower than can_edit (EventPolicy#manage_tickets?): false for a
+     *  speaker, who edits the event but not its tickets, promo codes or roles. */
+    can_manage_tickets?: boolean
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
     activity_history_categories?: string[] | null

@@ -741,6 +741,11 @@ export const EVENT_EDITOR_ROLES = ['group_host', 'custom_host', 'co_host', 'spea
  * rule: the creator, a group manager/owner, or an editor role. The fallback
  * can't see roles matched by email or private-track passes — the API decides.
  */
+/** Where an event role's name leads: the group or profile it names, or nowhere
+ *  for an entry that is only a name (a guest without an account). */
+export const eventRoleHref = (role: {item_id?: string | number | null, item_type?: string | null}): string | undefined =>
+    role.item_id ? `/${role.item_type === 'Group' ? 'group' : 'profile'}/${role.item_id}` : undefined
+
 export const canOperateEvent = (eventDetail: EventDetail, isGroupManager: boolean, profile?: Profile | null) => {
     if (!profile) return false
     if (typeof eventDetail.can_edit === 'boolean') return eventDetail.can_edit

@@ -46,7 +46,8 @@ export default async function PromoCodePageData({params}: PromoCodePageProps) {
 
     const isEventOperator = canOperateEvent(eventDetail, isGroupManager, currProfile)
 
-    if (!isEventOperator) {
+    // Promo codes are ticketing: a speaker may edit the event, not these.
+    if (!isEventOperator || eventDetail.can_manage_tickets === false) {
         redirect(`/event/detail/${eventDetail.id}`)
     }
 

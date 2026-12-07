@@ -9,7 +9,8 @@ import {
     eventCoverTimeStr,
     genGoogleMapLink,
     getAvatar,
-    getEventDetailPageTimeStr, pickSearchParam, profilePath
+    getEventDetailPageTimeStr, pickSearchParam, profilePath,
+    eventRoleHref,
 } from "@/utils"
 import { selectLang } from "@/app/actions"
 import RichTextDisplayer from '@/components/RichTextDisplayer'
@@ -210,7 +211,7 @@ export default async function EventDetail(
                         {!!customHost ?
                             <a key={customHost.id}
                                 className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                href={customHost.item_id ? `/profile/${customHost.item_id}` : '#'}>
+                                href={eventRoleHref(customHost)}>
                                 <img className="w-11 h-11 rounded-full mr-2"
                                     src={cfImage(getAvatar(customHost.item_id, customHost.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
                                 <div>
@@ -248,7 +249,7 @@ export default async function EventDetail(
                             eventDetail.event_roles?.filter(role => role.role === 'co_host').map(role => {
                                 return <a key={role.id}
                                     className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={role.item_id ? `/profile/${role.item_id}` : '#'}>
+                                    href={eventRoleHref(role)}>
                                     <img className="w-11 h-11 rounded-full mr-2"
                                         src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
                                     <div>
@@ -267,7 +268,7 @@ export default async function EventDetail(
                             eventDetail.event_roles?.filter(role => role.role === 'speaker').map(role => {
                                 return <a key={role.id}
                                     className="my-3 shrink-0 grow-0 inline-flex flex-row items-center mr-6 overflow-auto"
-                                    href={role.item_id ? `/profile/${role.item_id}` : undefined}>
+                                    href={eventRoleHref(role)}>
                                     <img className="w-11 h-11 rounded-full mr-2"
                                         src={cfImage(getAvatar(role.item_id, role.image_url), { width: 48, height: 48, fit: 'cover' })} alt="" />
                                     <div>
