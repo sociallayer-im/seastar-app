@@ -11,7 +11,12 @@ import EventListGroupedByDate from '@/components/EventListGroupedByDate'
 import dynamic from 'next/dynamic'
 // Map code (~68 KB) only loads for a group that actually shows a map.
 const EventHomeMap = dynamic(() => import('@/app/(normal)/event/[grouphandle]/EventHomeMap'), {ssr: false})
-import { useRef, useState } from "react"
+import { type MouseEvent, useEffect, useRef, useState } from "react"
+import {
+    consumeEventListSnapshot,
+    markInAppEventNavigation,
+    saveEventListSnapshot,
+} from '@/utils/eventListScroll'
 import CardEvent from "@/components/CardEvent"
 import Highlight from "@/components/search/Highlight"
 import { EventListFilterProps, EventWithJoinStatus, getEvents } from "@sola/sdk"
@@ -98,6 +103,40 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
     const [eventList, setEventList] = useState<EventWithJoinStatus[]>(events)
     const [currFilter, setCurrFilter] = useState<EventListFilterProps>(filterOpts)
     const [hasMore, setHasMore] = useState<boolean>(!!events.length)
+
+    useEffect(() => {
+        const snapshot = consumeEventListSnapshot(window.location.pathname + window.location.search)
+        if (!snapshot) return
+
+        if (snapshot.events.length > 0) {
+            setEventList(snapshot.events)
+        }
+        setCurrFilter(prev => ({ ...prev, page: snapshot.page }))
+        setHasMore(snapshot.hasMore)
+
+        let raf2 = 0
+        const raf1 = window.requestAnimationFrame(() => {
+            raf2 = window.requestAnimationFrame(() => {
+                window.scrollTo({ top: snapshot.scrollY, behavior: 'instant' })
+            })
+        })
+        return () => {
+            window.cancelAnimationFrame(raf1)
+            if (raf2) window.cancelAnimationFrame(raf2)
+        }
+    }, [])
+
+    const handleEventListClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+        const target = e.target as HTMLElement | null
+        if (!target?.closest('a[href*="/event/detail/"]')) return
+        saveEventListSnapshot(window.location.pathname + window.location.search, {
+            scrollY: window.scrollY,
+            events: eventList,
+            page: currFilter.page ? Number(currFilter.page) : 1,
+            hasMore,
+        })
+        markInAppEventNavigation()
+    }
 
     const checkUiStatus = (currFilter: EventListFilterProps): {
         isFiltered: boolean,
@@ -262,7 +301,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                     unionVenues={[]}
                     isFiltered={uiStatus.isFiltered}
                     lang={lang} />
-                <div className="my-3">
+                <div className="my-3" onClickCapture={handleEventListClickCapture}>
                     {currFilter.search_title
                         ? <SearchResults events={eventList} keyword={currFilter.search_title} lang={lang}
                                          isManager={isManager || isOwner}/>

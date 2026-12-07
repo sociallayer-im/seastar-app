@@ -1,5 +1,5 @@
 import useModal from '@/components/client/Modal/useModal'
-import {EventDetail, getEventDetailById, getGroupDetailById, getProfileDetailByAuth, GroupDetail, Profile} from '@sola/sdk'
+import {EventDetail, getEventDetailById, getGroupDetailById, getProfileDetailByAuth, GroupDetail, Participant, Profile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth, withLocale} from '@/utils'
 import dayjs from '@/libs/dayjs'
@@ -57,9 +57,11 @@ const getCachedProfile = async (token: string) => {
  * and members-only events open — and without the attendee list, which the
  * popup never shows (12.5 KB → 4.7 KB for a typical muShenzhen event).
  */
-function SchedulePopupLoader({eventId, groupId, starred, lang, preview, onHighlighted, close}: {
+function SchedulePopupLoader({eventId, groupId, starred, lang, preview, onHighlighted, onAttended, close}: {
     eventId: string, groupId: string, starred: boolean, lang: Dictionary, preview?: SchedulePopupPreview,
-    onHighlighted?: (highlighted: boolean) => void, close: () => void
+    onHighlighted?: (highlighted: boolean) => void,
+    onAttended?: (eventId: string, participant: Participant) => void,
+    close: () => void
 }) {
     const {toast} = useToast()
     const [loaded, setLoaded] = useState<{event: EventDetail, group: GroupDetail, profile: Profile | null} | null>(null)
@@ -86,6 +88,7 @@ function SchedulePopupLoader({eventId, groupId, starred, lang, preview, onHighli
     if (loaded) {
         return <DynamicScheduleEventPopup
             onHighlighted={onHighlighted}
+            onAttended={onAttended}
             profile={loaded.profile || undefined}
             groupDetail={loaded.group}
             starred={starred}
@@ -128,14 +131,15 @@ export default function useScheduleEventPopup() {
 
     // Opens at once: no full-screen loader in front of the click.
     const showPopup = (eventId: string, groupId: string, starred: boolean, lang: Dictionary,
-                       onHighlighted?: (highlighted: boolean) => void, preview?: SchedulePopupPreview) => {
+                       onHighlighted?: (highlighted: boolean) => void, preview?: SchedulePopupPreview,
+                       onAttended?: (eventId: string, participant: Participant) => void) => {
         const url = new URL(window.location.href)
         url.searchParams.set('popup', eventId)
         window.history.pushState({}, '', url.toString())
         openModal({
             content: (close) => <SchedulePopupLoader
                 eventId={eventId} groupId={groupId} starred={starred} lang={lang}
-                preview={preview} onHighlighted={onHighlighted} close={close!}/>,
+                preview={preview} onHighlighted={onHighlighted} onAttended={onAttended} close={close!}/>,
             onClose: () => {
                 const url = new URL(window.location.href)
                 url.searchParams.delete('popup')
