@@ -10,7 +10,7 @@ import { getLabelColor } from "@/utils/label_color"
 import RichTextDisplayer from "@/components/client/RichTextDisplayerClient"
 import { Button, buttonVariants } from "@/components/shadcn/Button"
 import { Badge } from '@/components/shadcn/Badge'
-import { EventDetail, GroupDetail, Profile } from '@sola/sdk'
+import { EventDetail, EventForm, GroupDetail, Participant, Profile } from '@sola/sdk'
 import { Dictionary } from '@/lang'
 import StarEventBtn from '@/components/client/StarEventBtn'
 import AttendEventBtn from '@/components/client/AttendEventBtn'
@@ -24,12 +24,14 @@ export interface ScheduleEventPopupProps {
     timezone: string
     starred?: boolean
     groupDetail: GroupDetail
-    profile?: Profile,
+    profile?: Profile
+    form?: EventForm | null
     onHighlighted?: (highlighted: boolean) => void
+    onAttended?: (eventId: string, participant: Participant) => void
     close?: () => void
 }
 
-export default function ScheduleEventPopup({ event, timezone, lang, starred, profile, groupDetail, onHighlighted, close }: ScheduleEventPopupProps) {
+export default function ScheduleEventPopup({ event, timezone, lang, starred, profile, groupDetail, form, onHighlighted, onAttended, close }: ScheduleEventPopupProps) {
     const { showConfirmDialog } = useConfirmDialog()
     const eventProcess = checkProcess(event.start_time, event.end_time)
 
@@ -51,10 +53,19 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
             }
             : event.owner || (event as any).profile
 
-    const { canAccess, isEventOperator, attended, checkedIn } = checkEventPermissionsForProfile(event!, groupDetail!, profile)
-    const checkPassOnDetail = groupDetail?.can_join_event === 'ticket' &&
-        event?.visibility !== 'open_registration' && event?.id !== groupDetail.group_ticket_event_id
+    const { canAccess: baseCanAccess, isEventOperator, attended, checkedIn } = checkEventPermissionsForProfile(event!, groupDetail!, profile)
+    const isGroupTicketEvent = groupDetail.group_ticket_event_id === event.id
+    const groupPassDenied = event.group_pass_required === true && event.group_pass_allows_join !== true
+    const canAccess = baseCanAccess || isGroupTicketEvent || event.visibility === 'open_registration'
+    const isEventClosed = ['cancelling', 'cancelled', 'closed', 'archived'].includes(event.status || '')
+    const isEventOpenForRsvp = eventProcess !== 'past' && !isEventClosed
+    const hasTickets = !!event.tickets?.length
+    const needsDetailForForm = !!event.form_id && !form
+
     const [attendedEvent, setAttendedEvent] = useState(attended)
+    const [pendingApproval, setPendingApproval] = useState(
+        event.current_participant?.status === 'pending' && event.current_participant?.payment_status !== 'pending'
+    )
     const [waitlisted, setWaitlisted] = useState(event.current_participant?.status === 'waitlisted')
 
     return <div className="flex flex-col max-h-[90svh] sm:max-w-[725px] max-w-[365px] w-[95vw] shadow-sm bg-(--background) sm:p-9 rounded-lg p-3">
@@ -122,6 +133,18 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
             <RichTextDisplayer markdownStr={event.content || ''} />
         </div>
 
+        {groupPassDenied && !!profile && !attendedEvent && !pendingApproval && !waitlisted && !checkedIn && isEventOpenForRsvp &&
+            <div className="mt-3 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span>{lang['This event requires a group pass valid for its dates.']}</span>
+                <a
+                    href={`/event/detail/${groupDetail.group_ticket_event_id || event.id}`}
+                    className="font-semibold underline whitespace-nowrap"
+                >
+                    {lang['Group passes']}
+                </a>
+            </div>
+        }
+
         <div className="mt-3 flex sm:flex-row flex-col sm:justify-between w-full shrink-0">
             <div className="sm:order-1 order-2 flex mt-3 justify-center sm:justify-start">
                 {isEventOperator &&
@@ -146,29 +169,36 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                 }
             </div>
             <div className="sm:order-2 order-1 flex sm:flex-row flex-col items-center flex-wrap">
-                {canAccess && !checkPassOnDetail && !!profile && !attendedEvent && !waitlisted && !checkedIn && eventProcess !== 'past' && !['closed', 'cancelled', 'archived'].includes(event.status || '') && !event.tickets?.length &&
+                {canAccess && !groupPassDenied && !!profile && !attendedEvent && !pendingApproval && !waitlisted && !checkedIn && isEventOpenForRsvp && !hasTickets && !needsDetailForForm &&
                     <AttendEventBtn
                         onAttended={participant => {
                             if (participant.status === 'waitlisted') setWaitlisted(true)
+                            else if (participant.status === 'pending') setPendingApproval(true)
                             else setAttendedEvent(true)
+                            onAttended?.(event.id, participant)
+                            close?.()
                         }}
+                        form={form}
+                        requireApproval={!!event.require_approval}
                         showWaitlist={event.waitlist_enabled && event.registration_full}
                         eventId={event.id}
                         lang={lang}
                         className="sm:mr-3 mt-3 sm:w-auto w-full" />
                 }
 
+                {pendingApproval && <a href={`/event/detail/${event.id}`} className="px-3 py-2 text-sm underline">{lang['Under review']}</a>}
+
                 {waitlisted && <a href={`/event/detail/${event.id}`} className="px-3 py-2 text-sm underline">{lang['Waitlisted']}</a>}
 
-                {(canAccess || checkPassOnDetail) && !!profile && !attendedEvent && !waitlisted && !checkedIn &&
-                    (!!event.tickets?.length || checkPassOnDetail) &&
-                    <a href={`/event/detail/${event.id}${event.tickets?.length ? '?tab=tickets' : ''}`}
+                {canAccess && !groupPassDenied && !!profile && !attendedEvent && !pendingApproval && !waitlisted && !checkedIn &&
+                    ((hasTickets && !isEventClosed) || (!hasTickets && needsDetailForForm && isEventOpenForRsvp)) &&
+                    <a href={`/event/detail/${event.id}${hasTickets ? '?tab=tickets' : ''}`}
                         className={`${buttonVariants({ variant: 'special' })} sm:mr-3 mt-3 sm:w-auto w-full`}>
-                        {event.tickets?.length ? lang['Buy Tickets'] : lang['Join Event(RSVP)']}
+                        {hasTickets ? lang['Buy Tickets'] : lang['Join Event(RSVP)']}
                     </a>
                 }
 
-                {!canAccess && !!profile && !!(groupDetail as GroupDetail & {ticket_link?: string | null}).ticket_link && event.status !== 'cancelled' && event.status !== 'closed' &&
+                {!canAccess && !groupPassDenied && !!profile && !!(groupDetail as GroupDetail & {ticket_link?: string | null}).ticket_link && event.status !== 'cancelled' && event.status !== 'closed' &&
                     <Button variant={'special'}
                         className="sm:mr-3 mt-3 sm:w-auto w-full"
                         onClick={() => {
@@ -194,7 +224,7 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                     </Button>
                 }
 
-                {!checkedIn && attendedEvent && !isEventOperator &&
+                {!checkedIn && attendedEvent && !pendingApproval && !isEventOperator &&
                     <a className={`${buttonVariants({ variant: 'primary' })} sm:mr-3 mt-3 sm:w-auto w-full`}
                         href={`/event/checkin/${event.id}`}>
                         <span>{lang['Check In']}</span>
