@@ -16,7 +16,7 @@ import { rememberEventList, takeEventList } from "@/utils/eventListReturn"
 import CardEvent from "@/components/CardEvent"
 import Highlight from "@/components/search/Highlight"
 import { EventListFilterProps, EventWithJoinStatus, getEvents, getMyPendingApprovalEvent } from "@sola/sdk"
-import { Dictionary } from "@/lang"
+import { Dictionary, fill } from "@/lang"
 import useModal from '@/components/client/Modal/useModal'
 import { CLIENT_MODE, DISCUSSION } from "@/app/config"
 import DiscussionPanel from '@/app/(normal)/event/[grouphandle]/DiscussionPanel'
@@ -239,7 +239,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                         }
                         {showProjects &&
                             <TabButton active={tab === 'projects'} onClick={() => switchTab('projects')}>
-                                {langType.startsWith('zh') ? '项目' : 'Projects'}
+                                {lang['Community projects']}
                             </TabButton>
                         }
                         {showSocialProfile &&
@@ -273,7 +273,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
 
                 {tab === 'projects' && showProjects &&
                     <CommunityProjectsPanel key={projectId || 'list'} group={groupDetail} projectId={projectId} viewerId={currProfile?.id}
-                        canSubmit={!!currProfile && isMember} canManage={isManager} zh={langType.startsWith('zh')} />
+                        canSubmit={!!currProfile && isMember} canManage={isManager} lang={lang} />
                 }
 
                 {tab === 'people' && showSocialProfile &&
@@ -459,7 +459,7 @@ function SearchResults({events, keyword, lang, isManager}: {
     events: EventWithJoinStatus[], keyword: string, lang: Dictionary, isManager?: boolean
 }) {
     if (!events.length) {
-        return <div className="py-8 text-center text-gray-500">{lang['Search No results'].replace('{keyword}', keyword)}</div>
+        return <div className="py-8 text-center text-gray-500">{fill(lang['Search No results'], {keyword})}</div>
     }
     const now = Date.now()
     const ended = (e: EventWithJoinStatus) => new Date(e.end_time).getTime() < now

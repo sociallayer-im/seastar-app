@@ -39,6 +39,7 @@ import useConfirmDialog from "@/hooks/useConfirmDialog"
 import { EditorRef } from "@/components/client/Editor/RichTextEditor"
 import DropdownMenu from "@/components/client/DropdownMenu"
 import DefaultEventCover from "@/app/(normal)/event/DefaultEventCover"
+import {fill} from '@/lang'
 
 const RichTextEditorDynamic = dynamic(
   () => import("@/components/client/Editor/RichTextEditor"),
@@ -907,7 +908,7 @@ export default function EventForm({
                   {reviewReasonLines(underReview ? [] : reviewReasons, lang, { group: groupLabel, venue: pickedVenue?.name }).map((line) => (
                     <div key={line}>{line}</div>
                   ))}
-                  <div>{lang[underReview ? "Review who decides" : "Review who will decide"].replace("{group}", groupLabel)}</div>
+                  <div>{fill(lang[underReview ? "Review who decides" : "Review who will decide"], {group: groupLabel})}</div>
                   <div>{lang["Review visibility for submitter"]}</div>
                 </div>
               </div>
@@ -937,7 +938,7 @@ export default function EventForm({
                   disabled={true}
                   className="w-full"
                 >
-                  {lang["Event Canceled"]}
+                  {lang["Event cancelled"]}
                 </Button>
               )}
             </div>

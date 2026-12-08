@@ -234,10 +234,10 @@ export default function SocialProfileForm({lang, group}: {lang: Dictionary, grou
             {published
                 ? <>
                     <Button variant="special" disabled={busy} onClick={() => save()}>{lang['Save']}</Button>
-                    <Button variant="secondary" disabled={busy} onClick={() => save(false)}>{lang['Unpublish card']}</Button>
+                    <Button variant="secondary" disabled={busy} onClick={() => save(false)}>{lang['Unpublish']}</Button>
                 </>
                 : <>
-                    <Button variant="special" disabled={busy} onClick={() => save(true)}>{lang['Publish card']}</Button>
+                    <Button variant="special" disabled={busy} onClick={() => save(true)}>{lang['Publish']}</Button>
                     <Button variant="secondary" disabled={busy} onClick={() => save(mine ? undefined : false)}>{lang['Save draft']}</Button>
                 </>
             }

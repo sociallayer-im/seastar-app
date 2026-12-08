@@ -1,6 +1,6 @@
 'use client'
 
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {
     Community, EventWithJoinStatus, SEARCH_COUNT_CAP, SearchEvent, SearchTab, SearchType, SearchUser,
     reportSearchClick, searchByType
@@ -80,8 +80,8 @@ export default function SearchResult({lang, data}: { lang: Dictionary, data: Sea
     const counts = all?.counts
     const nothing = !!all && !counts!.events && !counts!.groups && !counts!.users
     const tabLabels: Record<SearchTab, string> = {
-        all: lang['Search All'],
-        event: lang['Search Events'],
+        all: lang['All'],
+        event: lang['Events'],
         group: lang['Search Groups'],
         user: lang['Search Users']
     }
@@ -130,7 +130,7 @@ export default function SearchResult({lang, data}: { lang: Dictionary, data: Sea
             {nothing &&
                 <div>
                     <div className="py-8 text-center text-gray-500">
-                        {lang['Search No results'].replace('{keyword}', keyword)}
+                        {fill(lang['Search No results'], {keyword})}
                     </div>
                     {!!data.suggestions.length &&
                         <div className="grid grid-cols-1 gap-3">
@@ -144,7 +144,7 @@ export default function SearchResult({lang, data}: { lang: Dictionary, data: Sea
 
             {!!all && !nothing && tab === 'all' &&
                 <div className="flex flex-col gap-8">
-                    <Section title={lang['Search Events']} count={counts!.events} lang={lang}
+                    <Section title={lang['Events']} count={counts!.events} lang={lang}
                              onViewAll={() => changeTab('event')} shown={all.events.length}>
                         {all.events.map((event, i) =>
                             <EventRow key={event.id} event={event} keyword={keyword} lang={lang}
@@ -200,7 +200,7 @@ function Section({title, count, shown, lang, onViewAll, children}: {
             <div className="font-semibold">{title} <span className="text-gray-500 text-sm">{countLabel(count)}</span></div>
             {count > shown &&
                 <button type="button" className="text-sm text-primary-foreground" onClick={onViewAll}>
-                    {lang['Search View all'].replace('{count}', countLabel(count))}
+                    {fill(lang['Search View all'], {count: countLabel(count)})}
                 </button>}
         </div>
         {children}
@@ -211,7 +211,7 @@ function EventRow({event, keyword, lang, onClick}: {
     event: SearchEvent, keyword: string, lang: Dictionary, onClick: () => void
 }) {
     const series = event.recurring_count && event.recurring_count > 1
-        ? <span className="text-gray-500">{lang['Search Series count'].replace('{count}', String(event.recurring_count))}</span>
+        ? <span className="text-gray-500">{fill(lang['Search Series count'], {count: String(event.recurring_count)})}</span>
         : undefined
     return <div onClickCapture={onClick}>
         <CardEvent event={event} lang={lang} title={<Highlight text={event.title} keyword={keyword}/>}
@@ -269,7 +269,7 @@ function PagedList({page, loading, lang, keyword, onMore, children}: {
     return <div className="grid grid-cols-1 gap-3">
         {children}
         {!!page && !page.items.length &&
-            <div className="py-8 text-center text-gray-500">{lang['Search No results'].replace('{keyword}', keyword)}</div>}
+            <div className="py-8 text-center text-gray-500">{fill(lang['Search No results'], {keyword})}</div>}
         {loading && <div className="py-4 text-center text-sm text-gray-500">{lang['Search Loading']}</div>}
         {hasMore && <div ref={sentinel} className="h-1"/>}
     </div>
@@ -286,7 +286,7 @@ function GroupRow({group, keyword, lang, onClick}: {
             <div className="text-xs text-gray-500 truncate">
                 @<Highlight text={group.name} keyword={keyword}/>
                 {!!group.memberships_count &&
-                    <span className="ml-2">{lang['Search Members count'].replace('{count}', String(group.memberships_count))}</span>}
+                    <span className="ml-2">{fill(lang['Search Members count'], {count: String(group.memberships_count)})}</span>}
             </div>
             {!!group.bio && <div className="text-xs text-gray-500 truncate">{group.bio.split('\n')[0]}</div>}
         </div>

@@ -9,6 +9,7 @@ import {Button} from '@/components/shadcn/Button'
 import {CLIENT_MODE} from '@/app/config'
 import {getAuth} from '@/utils'
 import type {Dictionary} from '@/lang'
+import {fill} from '@/lang'
 
 type Recipient = {email: string, passes: GroupPassTrackItem[]}
 
@@ -68,7 +69,7 @@ export default function ManagePrivateTrackPasses({groupId, tracks, tickets, lang
                 ...row, passes: row.passes.map(pass => updated.get(pass.ticket_item_id) ?? pass)
             })))
             setSelected([])
-            setFeedback({text: lang['Updated {count} passes'].replace('{count}', String(result.passes.filter(pass => pass.changed).length))})
+            setFeedback({text: fill(lang['Updated {count} passes'], {count: String(result.passes.filter(pass => pass.changed).length)})})
         })
     }
 

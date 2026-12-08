@@ -2,7 +2,7 @@
 
 import {useState} from 'react'
 import {EventDraftType, EventRole, EventRoleType} from '@sola/sdk'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Input} from '@/components/shadcn/Input'
 import {cfImage, getAvatar} from '@/utils'
 import useUploadAvatar from '@/hooks/useUploadAvatar'
@@ -48,8 +48,7 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
     const addAccount = (profile: Found) => {
         const held = roleOfAccount(roles, profile.kind, profile.id)
         if (held) {
-            setNotice(lang['{name} is already on this event as {role}']
-                .replace('{name}', foundLabel(profile)).replace('{role}', roleName(held.role)))
+            setNotice(fill(lang['{name} is already on this event as {role}'], {name: foundLabel(profile), role: roleName(held.role)}))
             return
         }
         setNotice('')
@@ -104,7 +103,7 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
                         {!linked &&
                             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <Input inputSize="md" className="w-full" value={role.display_name || ''}
-                                       aria-label={lang['Person name']} placeholder={lang['Person name']}
+                                       aria-label={lang['Name']} placeholder={lang['Name']}
                                        onChange={e => change(index, {display_name: e.target.value})}/>
                                 {role.role !== 'judge' &&
                                     <Input inputSize="md" className="w-full" type="email" value={role.email || ''}

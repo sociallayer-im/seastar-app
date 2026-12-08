@@ -2,7 +2,7 @@
 
 import { GroupDetail, getEventDays } from "@sola/sdk"
 import { IframeSchedulePageDataType, IframeSchedulePageSearchParams, scheduleDays, replaceUrlSearchParams, scheduleFilterLabels } from "@/app/(iframe)/schedule/utils"
-import { Dictionary } from "@/lang"
+import { Dictionary, fill } from "@/lang"
 import { calculateGridPosition, IframeSchedulePageDataEventDetail } from "./data"
 import ShareScheduleBtn from "@/components/client/ShareScheduleBtn"
 import MonthlyPagination from "./MonthlyPagination"
@@ -228,7 +228,7 @@ export default function ScheduleCompactView({data: initialData, groupDetail, eve
                 <div className="font-semibold">{withLocale(interval[0], lang).format(datePattern('dayShort', lang))}</div>
                 {!!events.length &&
                     <div className="text-sm text-gray-500">
-                        {lang['Schedule day events count'].replace('{count}', String(events.length))}
+                        {fill(lang['Schedule day events count'], {count: String(events.length)})}
                     </div>}
             </div>
             {events.length

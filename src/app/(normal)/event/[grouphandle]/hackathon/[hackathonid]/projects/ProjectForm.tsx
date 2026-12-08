@@ -95,7 +95,7 @@ export default function ProjectForm({lang, group, hackathon, project}: {
             </div>
         </fieldset>}
 
-        <label className={label}>{lang['Cover Image']}</label>
+        <label className={label}>{lang['Cover image']}</label>
         <div className="flex-row-item-center gap-3 mt-1">
             {coverUrl && <img src={coverUrl} className="w-24 h-24 rounded-lg bg-stone-50 object-contain" alt=""/>}
             <Button variant="secondary" size="sm" onClick={() => uploadImage().then(setCoverUrl).catch(() => {})}>{lang['Upload']}</Button>

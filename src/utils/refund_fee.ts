@@ -1,5 +1,6 @@
 import type {Dictionary} from '@/lang'
 import type {RefundFeeMode} from '@sola/sdk'
+import {fill} from '@/lang'
 
 export type {RefundFeeMode}
 
@@ -19,5 +20,5 @@ const RULE_KEY: Record<RefundFeeMode, keyof Dictionary> = {
  */
 export function refundFeeRuleText(lang: Dictionary, mode?: RefundFeeMode | null, percent?: number | null) {
     const key = mode && RULE_KEY[mode] ? RULE_KEY[mode] : 'Refund fee rule unknown'
-    return lang[key].replace('{pct}', String(percent ?? 4))
+    return fill(lang[key], {pct: String(percent ?? 4)})
 }

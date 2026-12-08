@@ -1,4 +1,4 @@
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 
 /**
  * Why an event is held for review, as sentences: the group's rule, the venue's
@@ -9,7 +9,7 @@ export function reviewReasonLines(reasons: string[] | null | undefined, lang: Di
     group: string, venue?: string | null
 }): string[] {
     const lines: string[] = []
-    if (reasons?.includes('group')) lines.push(lang['Review reason group'].replace('{group}', names.group))
-    if (reasons?.includes('venue')) lines.push(lang['Review reason venue'].replace('{venue}', names.venue || lang['Venue']))
+    if (reasons?.includes('group')) lines.push(fill(lang['Review reason group'], {group: names.group}))
+    if (reasons?.includes('venue')) lines.push(fill(lang['Review reason venue'], {venue: names.venue || lang['Venue']}))
     return lines
 }

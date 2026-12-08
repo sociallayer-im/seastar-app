@@ -8,6 +8,7 @@ import NoData from '@/components/NoData'
 import {reviewReasonLines} from '@/components/client/EventReview/reviewText'
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
+import {fill} from '@/lang'
 
 export default async function MyEventsPage({searchParams}: {searchParams: Promise<{group?: string | string[]}>}) {
     // ?group= comes from a community page's "Pending Requests" button: show
@@ -75,7 +76,7 @@ export default async function MyEventsPage({searchParams}: {searchParams: Promis
                             className="hover:shadow-md"
                             additionalElement={<div className="mt-3" data-testid="review-item">
                                 <div className="text-xs text-gray-600 flex flex-col gap-0.5 mb-3">
-                                    <div>{lang['Submitted by {name}'].replace('{name}', event.owner?.nickname || event.owner?.name || '')}</div>
+                                    <div>{fill(lang['Submitted by {name}'], {name: event.owner?.nickname || event.owner?.name || ''})}</div>
                                     {reviewReasonLines(event.review_reasons, lang, {
                                         group: event.group?.nickname || event.group?.name || '',
                                         venue: event.venue?.name

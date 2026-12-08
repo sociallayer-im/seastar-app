@@ -1,7 +1,7 @@
 'use client'
 
 import {displayProfileName, formatOrderAmount, profilePath} from '@/utils'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {EventOrderSummaryEntry, TicketItemOrder} from '@sola/sdk'
 import Avatar from '@/components/Avatar'
 import dynamic from 'next/dynamic'
@@ -219,9 +219,7 @@ export default function EventTicketOrderList({
                                     </span>
                                 </div>
                                 <div className="text-xs text-gray-400 mt-1">
-                                    {lang['WeChat Pay charges a {wechat_pct}% fee and sola charges a {sola_pct}% fee; the rest is available to withdraw.']
-                                        .replace('{wechat_pct}', String(entry.wechat_fee_pct))
-                                        .replace('{sola_pct}', String(entry.sola_fee_pct))}
+                                    {fill(lang['WeChat Pay charges a {wechat_pct}% fee and sola charges a {sola_pct}% fee; the rest is available to withdraw.'], {wechat_pct: String(entry.wechat_fee_pct), sola_pct: String(entry.sola_fee_pct)})}
                                 </div>
                             </>
                         }

@@ -6,7 +6,7 @@ import {CLIENT_MODE} from '@/app/config'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {formatOrderAmount, getAuth} from '@/utils'
 
 export default function SelfServiceTicketCancellation({order, title, lang}: {
@@ -31,7 +31,7 @@ export default function SelfServiceTicketCancellation({order, title, lang}: {
     // Under the group's rule the buyer may get back less than they paid: say
     // how much is withheld before they confirm, not on their bank statement.
     const feeNote = refund && cancellation.fee_amount
-        ? lang['Refund fee deducted'].replace('{fee}', formatOrderAmount(cancellation.fee_amount, cancellation.currency))
+        ? fill(lang['Refund fee deducted'], {fee: formatOrderAmount(cancellation.fee_amount, cancellation.currency)})
         : null
 
     const submit = async () => {

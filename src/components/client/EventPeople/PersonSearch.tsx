@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {searchSuggest} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {cfImage, getAvatar} from '@/utils'
 
 /** The shortest keyword the search API answers (SiteSearch::MIN_LENGTH). */
@@ -123,7 +123,7 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
                 {!searching && !results.length &&
                     <div className="px-3 py-2 text-xs text-gray-500">
                         {typed.length < MIN_KEYWORD
-                            ? lang['Type at least {n} characters to search'].replace('{n}', String(MIN_KEYWORD))
+                            ? fill(lang['Type at least {n} characters to search'], {n: String(MIN_KEYWORD)})
                             : lang['No Sola account matches']}
                     </div>}
 
@@ -135,7 +135,7 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
                     </span>
                     <span className="min-w-0">
                         <span className="block text-sm font-semibold truncate">
-                            {lang['Add "{name}" without an account'].replace('{name}', typed)}
+                            {fill(lang['Add "{name}" without an account'], {name: typed})}
                         </span>
                         <span className="block text-xs text-gray-500">{lang['For someone who has not joined Sola yet']}</span>
                     </span>

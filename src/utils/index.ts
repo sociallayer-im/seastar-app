@@ -38,7 +38,7 @@ export interface VenueTimeslot {
     end_at: string
     role: string
 }
-import { Dictionary, langTypeOf } from '@/lang'
+import { Dictionary, langTypeOf, fill } from '@/lang'
 import type { Dayjs } from 'dayjs'
 import {CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN, REQUIRE_HANDLE, SOLA_APP_SUBDOMAINS} from '@/app/config'
 
@@ -1224,11 +1224,11 @@ export const formatVenueDate = (venue: VenueDetail, lang: Dictionary) => {
     }
 
     if (start_date && !end_date) {
-        return lang['After {date}'].replace('{date}', start_date)
+        return fill(lang['After {date}'], {date: start_date})
     }
 
     if (!start_date && end_date) {
-        return lang['Before {date}'].replace('{date}', end_date)
+        return fill(lang['Before {date}'], {date: end_date})
     }
 
     const locale = dayjsLocale(lang)

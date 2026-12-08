@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {checkHandle, HandleCheckReason} from '@sola/sdk'
 import {CANONICAL_HOST, CLIENT_MODE} from '@/app/config'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {getAuth, HANDLE_MAX_LENGTH, HANDLE_MIN_LENGTH} from '@/utils'
 
 export type HandleStatus = 'empty' | 'invalid' | 'checking' | 'available' | 'unavailable' | 'error'
@@ -113,7 +113,7 @@ export default function HandleInput({kind, value, onChange, onStatusChange, lang
         <div className="mt-1.5 text-sm min-h-5" aria-live="polite">
             {status === 'available' &&
                 <span className="text-[#2BA876]">
-                    {lang['Handle available'].replace('{url}', `${host}${path}${value}`)}
+                    {fill(lang['Handle available'], {url: `${host}${path}${value}`})}
                 </span>}
             {status === 'checking' && <span className="text-gray-400">{lang['Checking…']}</span>}
             {status === 'error' && <span className="text-gray-500">{lang['Could not check right now; it will be checked when you submit']}</span>}
@@ -123,7 +123,7 @@ export default function HandleInput({kind, value, onChange, onStatusChange, lang
 
         {!!dropped &&
             <div className="text-xs text-amber-700 mt-1">
-                {lang['Left out characters an address cannot hold'].replace('{chars}', dropped)}
+                {fill(lang['Left out characters an address cannot hold'], {chars: dropped})}
             </div>}
 
         {suggestions.length > 0 &&
@@ -150,9 +150,9 @@ export function localReason(value: string): HandleCheckReason | null {
 function reasonText(reason: HandleCheckReason, value: string, lang: Dictionary): string {
     switch (reason) {
         case 'too_short':
-            return lang['Handle too short'].replace('{min}', String(HANDLE_MIN_LENGTH)).replace('{left}', String(HANDLE_MIN_LENGTH - value.length))
+            return fill(lang['Handle too short'], {min: String(HANDLE_MIN_LENGTH), left: String(HANDLE_MIN_LENGTH - value.length)})
         case 'too_long':
-            return lang['Handle too long'].replace('{max}', String(HANDLE_MAX_LENGTH))
+            return fill(lang['Handle too long'], {max: String(HANDLE_MAX_LENGTH)})
         case 'hyphen_edge':
             return lang['Handle hyphen edge']
         case 'hyphen_repeat':

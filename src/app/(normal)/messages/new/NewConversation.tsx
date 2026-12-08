@@ -70,7 +70,7 @@ export default function NewConversation({lang, currProfile, recipient, canSend, 
                               className="resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-400"/>
                     <div className="flex justify-end">
                         <Button variant="primary" size="sm" disabled={!draft.trim() || sending} onClick={send}>
-                            {lang['DM Send']}
+                            {lang['Send']}
                         </Button>
                     </div>
                 </div>

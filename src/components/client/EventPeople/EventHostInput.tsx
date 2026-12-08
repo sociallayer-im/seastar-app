@@ -3,7 +3,7 @@
 import {useState} from 'react'
 import {EventDraftType, EventRole, getAvailableGroupsForEventHost, Group, Profile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Input} from '@/components/shadcn/Input'
 import {Badge} from '@/components/shadcn/Badge'
 import {buttonVariants} from '@/components/shadcn/Button'
@@ -83,8 +83,7 @@ export default function EventHostInput({lang, availableHost, groupsOf, state: {e
         // host: one entry per group, and the save would drop the second.
         const held = roleOfAccount(withoutHosts(), 'Group', String(g.id))
         if (held) {
-            setNotice(lang['{name} is already on this event as {role}']
-                .replace('{name}', g.nickname || g.name || '').replace('{role}', roleLabel(held)))
+            setNotice(fill(lang['{name} is already on this event as {role}'], {name: g.nickname || g.name || '', role: roleLabel(held)}))
             return
         }
         setNotice('')
@@ -102,9 +101,7 @@ export default function EventHostInput({lang, availableHost, groupsOf, state: {e
     const pickAccount = (profile: Found) => {
         const held = roleOfAccount(roles.filter(r => r !== custom), profile.kind, profile.id)
         if (held) {
-            setNotice(lang['{name} is already on this event as {role}']
-                .replace('{name}', foundLabel(profile))
-                .replace('{role}', roleLabel(held)))
+            setNotice(fill(lang['{name} is already on this event as {role}'], {name: foundLabel(profile), role: roleLabel(held)}))
             return
         }
         setNotice('')

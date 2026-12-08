@@ -2,7 +2,7 @@
 
 import {useState} from 'react'
 import {refundFeeOn, refundTicketItem, SolaApiError, TicketItemOrder} from '@sola/sdk'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {CLIENT_MODE} from '@/app/config'
@@ -112,8 +112,7 @@ export default function DialogRefund({order, lang, close, onDone}: {
                     <span>{formatOrderAmount(payout, order.currency)}</span>
                 </div>
                 <div className="mt-0.5">
-                    {lang[feeMode === 'buyer' ? 'Refund fee kept buyer' : 'Refund fee kept organizer']
-                        .replace('{fee}', formatOrderAmount(fee, order.currency))}
+                    {fill(lang[feeMode === 'buyer' ? 'Refund fee kept buyer' : 'Refund fee kept organizer'], {fee: formatOrderAmount(fee, order.currency)})}
                 </div>
             </div>
         }

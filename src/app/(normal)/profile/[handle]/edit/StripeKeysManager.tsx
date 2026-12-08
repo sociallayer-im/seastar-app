@@ -1,6 +1,6 @@
 'use client'
 
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -81,7 +81,7 @@ export default function StripeKeysManager({lang}: { lang: Dictionary }) {
         type: 'danger',
         title: `${lang['Remove Key']}: ${setting.name} ${setting.masked_key}`,
         content: setting.tickets_count
-            ? lang['Stripe remove key in use'].replace('{count}', String(setting.tickets_count))
+            ? fill(lang['Stripe remove key in use'], {count: String(setting.tickets_count)})
             : lang['Stripe remove key unused'],
         onConfig: () => remove(setting)
     })
@@ -153,7 +153,7 @@ export default function StripeKeysManager({lang}: { lang: Dictionary }) {
                         <div className="text-xs text-gray-400 mt-1">
                             {!!s.account_id && <span className="mr-2">{s.account_id}</span>}
                             {s.tickets_count !== undefined &&
-                                <span>{lang['Stripe key tickets count'].replace('{count}', String(s.tickets_count))}</span>}
+                                <span>{fill(lang['Stripe key tickets count'], {count: String(s.tickets_count)})}</span>}
                         </div>
                     </div>
                     {renaming?.id !== s.id &&

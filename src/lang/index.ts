@@ -29,3 +29,12 @@ export function getLangType(acceptLanguage: string | null, cookieLang?: string):
 export function langTypeOf(lang: Dictionary): LangType {
     return lang.__lang === 'zh' ? 'zh' : 'en'
 }
+
+/**
+ * A dictionary entry with its `{name}` placeholders filled in:
+ * `fill(lang['Send to {n} people'], {n: total})`. Every occurrence is
+ * replaced; a placeholder with no value is left as it is.
+ */
+export function fill(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (match, name: string) => name in values ? String(values[name]) : match)
+}

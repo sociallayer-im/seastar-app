@@ -301,7 +301,7 @@ function ProfileDetail({lang, profileId, onBack, editHref}: {
                     }
                     {profile.can_manage &&
                         <Button variant="secondary" size="sm" disabled={busy} onClick={toggleHidden}>
-                            {profile.hidden ? lang['Unhide card'] : lang['Hide card']}
+                            {profile.hidden ? lang['Unhide card'] : lang['Hide']}
                         </Button>
                     }
                 </div>

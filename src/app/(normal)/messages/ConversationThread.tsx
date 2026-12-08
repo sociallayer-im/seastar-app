@@ -202,14 +202,14 @@ export default function ConversationThread({lang, conversationId}: {
     if (detail === null) {
         return <div className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-gray-400">
             {lang['DM Select a conversation']}
-            <Link href="/messages" className="underline">{lang['DM Back']}</Link>
+            <Link href="/messages" className="underline">{lang['Back']}</Link>
         </div>
     }
 
     let lastDay = ''
     return <>
         <header className="flex-row-item-center gap-3 px-4 py-3 border-b border-gray-200">
-            <Link href="/messages" className="md:hidden text-gray-500" aria-label={lang['DM Back']}>
+            <Link href="/messages" className="md:hidden text-gray-500" aria-label={lang['Back']}>
                 <i className="uil-angle-left text-2xl"/>
             </Link>
             {other
@@ -237,8 +237,8 @@ export default function ConversationThread({lang, conversationId}: {
             <div className="px-4 py-3 bg-amber-50 border-b border-amber-100 text-sm">
                 <div className="text-gray-700 mb-2">{lang['DM Request banner']}</div>
                 <div className="flex flex-row gap-2">
-                    <Button size="sm" variant="primary" onClick={accept}>{lang['DM Accept']}</Button>
-                    <Button size="sm" variant="secondary" onClick={remove}>{lang['DM Delete request']}</Button>
+                    <Button size="sm" variant="primary" onClick={accept}>{lang['Accept']}</Button>
+                    <Button size="sm" variant="secondary" onClick={remove}>{lang['Delete']}</Button>
                     {other && !detail.blocked &&
                         <Button size="sm" variant="secondary" onClick={toggleBlock}>{lang['DM Block']}</Button>}
                 </div>
@@ -290,7 +290,7 @@ export default function ConversationThread({lang, conversationId}: {
                               maxLength={2000} rows={2} placeholder={lang['DM Type a message']}
                               className="flex-1 resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-400"/>
                     <Button variant="primary" size="sm" disabled={!draft.trim() || sending} onClick={send}>
-                        {lang['DM Send']}
+                        {lang['Send']}
                     </Button>
                 </div>
             }

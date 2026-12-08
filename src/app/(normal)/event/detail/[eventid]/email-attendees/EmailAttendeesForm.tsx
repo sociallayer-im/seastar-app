@@ -3,7 +3,7 @@
 import {useState} from 'react'
 import {EventEmailAudience, sendEmailToEventAttendees} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {getAuth} from '@/utils'
 import {Input} from '@/components/shadcn/Input'
 import {Button} from '@/components/shadcn/Button'
@@ -50,7 +50,7 @@ export default function EmailAttendeesForm({eventId, counts, lang, senderEmail}:
             if (test) {
                 toast({description: lang['Test email sent to your address'], variant: 'success'})
             } else {
-                toast({description: lang['Email queued for {n} people'].replace('{n}', String(sentCount)), variant: 'success'})
+                toast({description: fill(lang['Email queued for {n} people'], {n: String(sentCount)}), variant: 'success'})
                 setSubject('')
                 setContent('')
             }
@@ -100,10 +100,10 @@ export default function EmailAttendeesForm({eventId, counts, lang, senderEmail}:
                 onClick={() => showConfirmDialog({
                     lang,
                     title: lang['Email Attendees'],
-                    content: lang['Send this email to {n} people?'].replace('{n}', String(total)),
+                    content: fill(lang['Send this email to {n} people?'], {n: String(total)}),
                     onConfig: () => send(false)
                 })}>
-                {sending ? lang['Sending…'] : lang['Send to {n} people'].replace('{n}', String(total))}
+                {sending ? lang['Sending…'] : fill(lang['Send to {n} people'], {n: String(total)})}
             </Button>
         </div>
     </div>

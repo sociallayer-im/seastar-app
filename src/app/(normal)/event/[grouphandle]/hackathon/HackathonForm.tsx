@@ -111,7 +111,7 @@ export default function HackathonForm({lang, group, hackathon}: {
         <label className={label}>{lang['Tagline']}</label>
         <input className={input} maxLength={300} value={tagline} onChange={e => setTagline(e.target.value)}/>
 
-        <label className={label}>{lang['Cover Image']}</label>
+        <label className={label}>{lang['Cover image']}</label>
         <div className="flex-row-item-center gap-3 mt-1">
             {coverUrl && <img src={coverUrl} className="w-24 h-24 rounded-lg object-cover" alt=""/>}
             <Button variant="secondary" size="sm" onClick={() => uploadImage().then(setCoverUrl).catch(() => {})}>

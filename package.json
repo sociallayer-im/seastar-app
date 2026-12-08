@@ -9,8 +9,9 @@
     "dev": "vinext dev",
     "build": "vinext build --precompress",
     "start": "vinext start",
-    "lint": "eslint src packages/sola-sdk/src && node scripts/verify-icon-font.mjs",
+    "lint": "eslint src packages/sola-sdk/src && node scripts/verify-icon-font.mjs && node scripts/check-i18n.mts",
     "lint:fix": "eslint . --fix",
+    "i18n:check": "node scripts/check-i18n.mts",
     "verify:build": "node scripts/verify-build-perf.mjs"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 'use client'
 
 import {useState} from 'react'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {RefundFeeGroup, updateRefundFeeMode} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {Button} from '@/components/shadcn/Button'
@@ -59,7 +59,7 @@ export default function AdminRefundFees({lang, groups, q, page, totalPages}: {
             <div className="text-xl font-semibold">{lang['Admin: Refund fee rules']}</div>
             <a href="/admin/withdrawals" className="text-sm text-blue-600">{lang['WeChat Pay Withdrawals']}</a>
         </div>
-        <div className="text-xs text-gray-500 mb-4">{lang['Refund fee admin intro'].replace('{pct}', String(percent))}</div>
+        <div className="text-xs text-gray-500 mb-4">{fill(lang['Refund fee admin intro'], {pct: String(percent)})}</div>
 
         <form className="flex-row-item-center mb-4" onSubmit={e => {
             e.preventDefault()

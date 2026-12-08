@@ -7,7 +7,7 @@ import {CLIENT_MODE} from '@/app/config'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useModal from '@/components/client/Modal/useModal'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 
 export default function ApprovalBtn({children, eventId, eventTitle, langPkg, ...props}: ButtonProps & { eventId: string, eventTitle?: string, langPkg: Dictionary }) {
     const {showLoading, closeModal} = useModal()
@@ -19,7 +19,7 @@ export default function ApprovalBtn({children, eventId, eventTitle, langPkg, ...
             lang: langPkg,
             type: 'info',
             title: langPkg['Approve Event'],
-            content: langPkg['Approve event explainer'].replace('{title}', eventTitle || ''),
+            content: fill(langPkg['Approve event explainer'], {title: eventTitle || ''}),
             onConfig: async () => {
                 const loading = showLoading()
                 try {

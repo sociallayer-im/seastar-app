@@ -1,6 +1,6 @@
 'use client'
 
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {Input} from '@/components/shadcn/Input'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
@@ -199,7 +199,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                         {!!selectedGroup.refunding_amount &&
                             <BreakdownRow label={lang['Withdrawal refunding']} value={`− ${money(selectedGroup.refunding_amount)}`}/>}
                         <BreakdownRow
-                            label={lang['Withdrawal fee'].replace('{pct}', String(selectedGroup.fee_percent ?? ''))}
+                            label={fill(lang['Withdrawal fee'], {pct: String(selectedGroup.fee_percent ?? '')})}
                             value={`− ${money(selectedGroup.fee_amount)}`}/>
                         {!!selectedGroup.refund_fee_amount &&
                             <BreakdownRow label={lang['Withdrawal refund fees']} value={`− ${money(selectedGroup.refund_fee_amount)}`}/>}
@@ -213,7 +213,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                 }
                 {!!selectedGroup.overdrawn_amount &&
                     <div className="text-xs text-amber-700 bg-amber-50 rounded-sm p-2 mt-3">
-                        {lang['Withdrawal overdrawn notice'].replace('{amount}', money(selectedGroup.overdrawn_amount))}
+                        {fill(lang['Withdrawal overdrawn notice'], {amount: money(selectedGroup.overdrawn_amount)})}
                     </div>
                 }
                 {!hasBreakdown &&
@@ -228,7 +228,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                         costs. An organizer should not find either out from a
                         balance that is lower than they expected. */}
                     <div className="text-xs text-gray-500 mt-3">
-                        {lang['Withdrawal held note'].replace('{days}', String(selectedGroup.hold_days_without_event ?? 7))}
+                        {fill(lang['Withdrawal held note'], {days: String(selectedGroup.hold_days_without_event ?? 7)})}
                     </div>
                     <div className="text-xs text-gray-500 mt-1">
                         {refundFeeRuleText(lang, selectedGroup.refund_fee_mode, selectedGroup.fee_percent)}{' '}
@@ -242,7 +242,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
 
                 {!!pendingAmount &&
                     <div className="text-xs text-blue-700 bg-blue-50 rounded-sm p-2 mt-3">
-                        {lang['Withdrawal pending notice'].replace('{amount}', money(pendingAmount))}
+                        {fill(lang['Withdrawal pending notice'], {amount: money(pendingAmount)})}
                     </div>
                 }
 

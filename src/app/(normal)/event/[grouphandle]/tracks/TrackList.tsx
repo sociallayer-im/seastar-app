@@ -69,7 +69,7 @@ export default function TrackList({groupDetail, lang}: { groupDetail: GroupDetai
 
             <a href={`/event/${groupDetail.name}/tracks/create/`} className={`${buttonVariants({variant: 'secondary'})} mt-3`}>
                 <i className="uil-plus-circle text-lg"/>
-                {lang['Create a Program']}
+                {lang['Create Program']}
             </a>
         </div>
     </div>

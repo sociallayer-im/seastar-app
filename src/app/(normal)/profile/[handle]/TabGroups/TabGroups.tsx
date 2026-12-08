@@ -15,7 +15,7 @@ export default async function TabGroups(props: { profile: Profile}) {
                 className="mb-2 flex flex-row justify-center items-center w-[64px] h-[64px] bg-gray-100 rounded-full">
                 <i className="uil-plus text-3xl" />
             </div>
-            <div className="font-semibold text-center">{lang['Create a Group']}</div>
+            <div className="font-semibold text-center">{lang['Create Group']}</div>
         </a>
 
 

@@ -1,7 +1,7 @@
 'use client'
 
 import {ActivityDetail, setActivitiesRead} from '@sola/sdk'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import NoData from '@/components/NoData'
 import {Button} from '@/components/shadcn/Button'
 import {useEffect, useState} from 'react'
@@ -38,10 +38,8 @@ function describe(a: ActivityDetail, lang: Dictionary) {
         || GROUP_ACTIONS.includes(a.action))
     const template = (known ? lang[`Notice ${a.action}` as keyof Dictionary] : null) || lang['Notice other']
     const group = payloadString(a, 'group_display_name') || payloadString(a, 'group_name')
-    return String(template)
-        .replace('{group}', group)
-        .replace('{title}', payloadString(a, 'title') ? `“${payloadString(a, 'title')}”` : '')
-        .trim()
+    const title = payloadString(a, 'title')
+    return fill(String(template), {group, title: title ? `“${title}”` : ''}).trim()
 }
 
 function inTab(a: ActivityDetail, tab: Tab) {
@@ -94,8 +92,8 @@ export default function Notifications({activities, lang}: { activities: Activity
     }
 
     const tabs: { id: Tab, label: string }[] = [
-        {id: 'all', label: lang['Notifications: All']},
-        {id: 'event', label: lang['Notifications: Events']},
+        {id: 'all', label: lang['All']},
+        {id: 'event', label: lang['Events']},
         {id: 'invite', label: lang['Invites']},
         {id: 'badge', label: lang['Badge']},
     ]

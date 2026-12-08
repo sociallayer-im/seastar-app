@@ -2,7 +2,7 @@
 
 import {useRef} from 'react'
 import {approveEvent, rejectEvent} from '@sola/sdk'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {Button} from '@/components/shadcn/Button'
 import {useToast} from '@/components/shadcn/Toast/use-toast'
 import useModal from '@/components/client/Modal/useModal'
@@ -53,7 +53,7 @@ export default function EventReviewBanner({lang, eventId, title, groupName, venu
 
     const approve = () => showConfirmDialog({
         lang, type: 'info', title: lang['Approve Event'],
-        content: lang['Approve event explainer'].replace('{title}', title),
+        content: fill(lang['Approve event explainer'], {title}),
         onConfig: () => run(authToken => approveEvent({params: {eventId, authToken}, clientMode: CLIENT_MODE}),
             lang['Event approved and published'])
     })
@@ -81,12 +81,12 @@ export default function EventReviewBanner({lang, eventId, title, groupName, venu
             {canReview ? lang['This event is waiting for your review'] : lang['Waiting for review']}
         </div>
         <div className="text-sm text-gray-700 mt-1.5 flex flex-col gap-1">
-            {canReview && !!submitter && <div>{lang['Submitted by {name}'].replace('{name}', submitter)}</div>}
+            {canReview && !!submitter && <div>{fill(lang['Submitted by {name}'], {name: submitter})}</div>}
             {lines.map(line => <div key={line}>{line}</div>)}
             {canReview
                 ? <div>{lang['Review visibility for reviewer']}</div>
                 : <>
-                    <div>{lang['Review who decides'].replace('{group}', groupName)}</div>
+                    <div>{fill(lang['Review who decides'], {group: groupName})}</div>
                     <div>{lang['Review visibility for submitter']}</div>
                 </>}
         </div>

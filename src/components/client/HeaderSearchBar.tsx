@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {useRouter} from 'next/navigation'
-import {Dictionary} from '@/lang'
+import {Dictionary, fill} from '@/lang'
 import {SearchSuggestions, searchSuggest} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import Avatar from '@/components/Avatar'
@@ -78,11 +78,11 @@ export default function HeaderSearchBar({lang}: { lang: Dictionary }) {
         if (!suggestions) return []
         return [
             {
-                title: lang['Search Events'],
+                title: lang['Events'],
                 options: suggestions.events.map((e): Option => ({
                     key: `e${e.id}`, href: `/event/detail/${e.id}`, label: e.title,
                     sub: e.recurring_count && e.recurring_count > 1
-                        ? lang['Search Series count'].replace('{count}', String(e.recurring_count))
+                        ? fill(lang['Search Series count'], {count: String(e.recurring_count)})
                         : new Date(e.start_time).toLocaleDateString()
                 }))
             },
@@ -197,7 +197,7 @@ export default function HeaderSearchBar({lang}: { lang: Dictionary }) {
                     {value.length >= 2 &&
                         <button type="button" onClick={() => searchFor(value)}
                                 className={`w-full text-left px-4 py-2 text-primary-foreground hover:bg-gray-100 ${active === -1 ? 'bg-gray-50' : ''}`}>
-                            <i className="uil-search mr-2"/>{lang['Search See all results'].replace('{keyword}', value)}
+                            <i className="uil-search mr-2"/>{fill(lang['Search See all results'], {keyword: value})}
                         </button>}
                 </div>
             </div>
