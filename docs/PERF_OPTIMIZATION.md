@@ -1,3 +1,5 @@
+> 以后改代码要遵守的性能准则与发版检查见 [`PERF_GUIDELINES.md`](PERF_GUIDELINES.md)。
+
 # 升级后的精简与提速(2026-08-18)
 
 `vite-migration` 分支上,框架迁移(见 `VITE_MIGRATION.md`)完成后的第二轮工作:
@@ -102,9 +104,8 @@ curl -s http://localhost:PORT/event/detail/<id> | grep -o 'chunks/[A-Za-z0-9_.-]
 页面仍会取两次 `/users/me`。改动它会牵动“用户名未设置时返回 null”的归一化
 语义,留作后续。
 
-**SDK 的 `revalidate` 缓存通道尚未做** —— `/discover`、`/groups/directory`
-(最多 20 次串行未缓存分页)等公共只读数据现在仍是 `no-store`。这是数据新鲜度
-的产品取舍,需要先定各端点可接受的延迟。
+**SDK 的 `revalidate` 缓存通道**:2026-12-08 已对未登录访客的公共读取启用(30 秒),
+见 `PERF_GUIDELINES.md`。`/groups/directory` 仍是 `no-store`。
 
 ### 客户端导航
 
