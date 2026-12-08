@@ -9,10 +9,12 @@ import {redirect} from 'next/navigation'
 import {getServerSideAuth, selectLang} from '@/app/actions'
 import {displayProfileName} from '@/utils'
 import {cache} from 'react'
+import {PUBLIC_DATA_REVALIDATE} from '@/app/publicCache'
 
 const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
+    const authToken = await getServerSideAuth()
     return await getGroupDetailByName({
-        params: {groupName: handle!, authToken: await getServerSideAuth()},
+        params: {groupName: handle!, authToken, revalidate: authToken ? undefined : PUBLIC_DATA_REVALIDATE},
         clientMode: CLIENT_MODE
     })
 })

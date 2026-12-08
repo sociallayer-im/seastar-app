@@ -41,6 +41,13 @@ export interface RequestOptions {
     clientMode?: ClientMode
     /** Pass for auth-gated or user-specific GETs (Next.js caches fetch by default) */
     noCache?: boolean
+    /**
+     * Seconds a server-side render may reuse this response (the framework's
+     * in-process fetch cache, stale-while-revalidate). Only for public reads
+     * made for an anonymous visitor: it is ignored whenever authToken is set,
+     * and it overrides noCache. The browser ignores it.
+     */
+    revalidate?: number
 }
 
 /**
@@ -75,7 +82,9 @@ export async function request<T = any>(path: string, opts: RequestOptions = {}):
         // A signed-in response is about that viewer (current_membership,
         // is_attending, ...). Never let any fetch cache — the server's or the
         // browser's — hold one and hand it to a later request.
-        ...(opts.noCache || opts.authToken ? {cache: 'no-store' as const} : {})
+        ...(opts.authToken ? {cache: 'no-store' as const}
+            : opts.revalidate ? {next: {revalidate: opts.revalidate}}
+            : opts.noCache ? {cache: 'no-store' as const} : {})
     })
 
     if (resp.status === 204) return undefined as T

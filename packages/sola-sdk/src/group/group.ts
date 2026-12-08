@@ -16,8 +16,8 @@ import {SolaSdkFunctionParams} from '../types'
  * rendered only for people in that group — so an anonymous fetch returns the
  * public ones and a member sees an incomplete roster.
  */
-export const getGroupDetailByName = async ({params: {groupName, noCache, authToken}, clientMode}: SolaSdkFunctionParams<{groupName: string, noCache?: boolean, authToken?: string}>) => {
-    return await requestOrNull<GroupDetail>(`/groups/${encodeURIComponent(groupName)}`, {clientMode, authToken, noCache: noCache ?? true})
+export const getGroupDetailByName = async ({params: {groupName, noCache, authToken, revalidate}, clientMode}: SolaSdkFunctionParams<{groupName: string, noCache?: boolean, authToken?: string, revalidate?: number}>) => {
+    return await requestOrNull<GroupDetail>(`/groups/${encodeURIComponent(groupName)}`, {clientMode, authToken, noCache: noCache ?? true, revalidate})
 }
 
 export const getGroupDetailById = async ({params: {groupId, noCache, authToken}, clientMode}: SolaSdkFunctionParams<{groupId: string, noCache?: boolean, authToken?: string}>) => {

@@ -6,14 +6,17 @@ import { cfImage, displayProfileName, getAvatar, isPlatformAdmin } from '@/utils
 import DisplayDateTime from '@/components/client/DisplayDateTime'
 import ManagActions from '@/components/client/ManagActions'
 import { CLIENT_MODE } from '@/app/config'
+import { anonymousRevalidate } from '@/app/publicCache'
 import { popupCityStartFormat, popupCityStatus, sortPopupCities, todayYmd } from '@/utils/popupCity'
 import { PopupCityStatusPill } from '@/components/client/PopupCities'
 import PopupCityRequests from '@/components/client/PopupCityRequests'
 
 export default async function PopupCityListPage() {
     const { lang } = await selectLang()
-    const currProfile = await getCurrProfile()
-    const popupCities = await getPopupCities({ clientMode: CLIENT_MODE })
+    const [currProfile, popupCities] = await Promise.all([
+        getCurrProfile(),
+        getPopupCities({ clientMode: CLIENT_MODE, revalidate: await anonymousRevalidate() })
+    ])
 
     const today = todayYmd()
     const sortedPopupCities = sortPopupCities(popupCities, today)

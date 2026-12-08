@@ -10,6 +10,7 @@ import {
 } from '@/utils'
 import {GoogleMapMarkerProps} from '@/components/client/Map'
 import {CLIENT_MODE, DISCUSSION, HACKATHON, POLL, SOCIAL_PROFILE} from '@/app/config'
+import {PUBLIC_DATA_REVALIDATE} from '@/app/publicCache'
 
 export type GroupEventHomeParams = {
     grouphandle?: string
@@ -32,15 +33,11 @@ export default async function GroupEventHomeData({
         redirect('/404')
     }
 
-    const currProfile = await getCurrProfile()
-
-    const {
-        isManager,
-        isOwner,
-        isMember,
-        currMembershipExpiresAt,
-        canSubmitEvent
-    } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
+    // The viewer's profile and the event lists are independent reads; only
+    // the permission checks below need the profile.
+    const authToken = await getServerSideAuth()
+    const revalidate = authToken ? undefined : PUBLIC_DATA_REVALIDATE
+    const currProfilePromise = getCurrProfile()
 
     const filterOpts: EventListFilterProps = {
         group_id: groupDetail.id,
@@ -53,9 +50,8 @@ export default async function GroupEventHomeData({
         filterOpts.collection = 'upcoming'
     }
 
-    const authToken = await getServerSideAuth()
-
-    const [highlightedEvents, filteredEvents, categories] = await Promise.all([
+    const [currProfile, highlightedEvents, filteredEvents, categories] = await Promise.all([
+        currProfilePromise,
         getEvents({
             params: {
                 filters: {
@@ -65,12 +61,12 @@ export default async function GroupEventHomeData({
                     page: 1,
                     pinned: 1,
                 },
-                authToken, limit: 100
+                authToken, limit: 100, revalidate
             },
             clientMode: CLIENT_MODE,
         }),
         getEvents({
-            params: {filters: {...filterOpts, page: 1}, authToken, limit: PAGE_SIZE * (filterOpts.page ?? 1)},
+            params: {filters: {...filterOpts, page: 1}, authToken, limit: PAGE_SIZE * (filterOpts.page ?? 1), revalidate},
             clientMode: CLIENT_MODE,
         }),
         // The boards this viewer may see. Fetched here so the tab bar can be
@@ -85,13 +81,21 @@ export default async function GroupEventHomeData({
             : Promise.resolve<Category[] | null>(null)
     ])
 
+    const {
+        isManager,
+        isOwner,
+        isMember,
+        currMembershipExpiresAt,
+        canSubmitEvent
+    } = analyzeGroupMembershipAndCheckProfilePermissions(groupDetail, currProfile)
+
     // Drop pinned events that have already ended.
     const upcomingHighlightedEvents = highlightedEvents
         .filter(e => new Date(e.end_time).getTime() >= new Date().getTime()) as EventWithJoinStatus[]
 
     if (Object.keys(searchParams).length === 0 && filteredEvents.length === 0) {
         const pastEvents = await getEvents({
-            params: {filters: {...filterOpts, page: 1, collection: 'past'}, authToken, limit: PAGE_SIZE * (filterOpts.page ?? 1)},
+            params: {filters: {...filterOpts, page: 1, collection: 'past'}, authToken, limit: PAGE_SIZE * (filterOpts.page ?? 1), revalidate},
             clientMode: CLIENT_MODE,
         })
         if (!!pastEvents.length) {

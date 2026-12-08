@@ -7,10 +7,11 @@
   },
   "scripts": {
     "dev": "vinext dev",
-    "build": "vinext build",
+    "build": "vinext build --precompress",
     "start": "vinext start",
     "lint": "eslint src packages/sola-sdk/src && node scripts/verify-icon-font.mjs",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "verify:build": "node scripts/verify-build-perf.mjs"
   },
   "dependencies": {
     "@googlemaps/markerclusterer": "^2.6.2",

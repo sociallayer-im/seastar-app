@@ -3,6 +3,7 @@ import GroupEventHome from '@/app/(normal)/event/[grouphandle]/GroupEventHome'
 import { headers } from "next/headers"
 import GroupEventHomeData, { GroupEventHomeSearchParams} from '@/app/(normal)/event/[grouphandle]/data'
 import {cache} from 'react'
+import {anonymousRevalidate} from '@/app/publicCache'
 import {getGroupDetailByName} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {redirect} from 'next/navigation'
@@ -11,7 +12,7 @@ import {selectLang} from '@/app/actions'
 
 const cachedGetGroupDetailByHandle = cache(async (handle: string) => {
     return await getGroupDetailByName({
-        params: {groupName: handle!},
+        params: {groupName: handle!, revalidate: await anonymousRevalidate()},
         clientMode: CLIENT_MODE
     })
 })

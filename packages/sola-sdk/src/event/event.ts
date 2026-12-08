@@ -80,7 +80,7 @@ export type EventListFilterProps = {
  * Browse/schedule listing. Public; pass authToken to get
  * is_attending/is_starred/is_owner flags on each event.
  */
-export const getEvents = async ({params: {filters, authToken, limit, noCache}, clientMode}: SolaSdkFunctionParams<{
+export const getEvents = async ({params: {filters, authToken, limit, noCache, revalidate}, clientMode}: SolaSdkFunctionParams<{
     filters: EventListFilterProps,
     authToken?: string,
     limit?: number
@@ -89,12 +89,15 @@ export const getEvents = async ({params: {filters, authToken, limit, noCache}, c
      *  fetch cache — not Next.js's fetch cache — for high-traffic public
      *  reads like the schedule views. */
     noCache?: boolean
+    /** See RequestOptions — only for an anonymous visitor's render. */
+    revalidate?: number
 }>) => {
     const res = await request<Paginated<EventWithJoinStatus>>('/events', {
         params: {...filters, limit: limit || 100},
         authToken,
         clientMode,
-        noCache: noCache ?? true
+        noCache: noCache ?? true,
+        revalidate
     })
     return res.data
 }
@@ -163,7 +166,7 @@ export const getEventDays = async ({params: {filters, joined, skipMultiDay, auth
     return res.days
 }
 
-export const getEventDetailById = async ({params: {eventId, authToken, includeParticipants}, clientMode}: SolaSdkFunctionParams<{
+export const getEventDetailById = async ({params: {eventId, authToken, includeParticipants, revalidate}, clientMode}: SolaSdkFunctionParams<{
     eventId: string,
     authToken?: string
     /** Pass false to leave the attendee array out of the response. It grows
@@ -171,9 +174,11 @@ export const getEventDetailById = async ({params: {eventId, authToken, includePa
      *  asks for it separately via getEventParticipants. `current_participant`
      *  comes back either way. */
     includeParticipants?: boolean
+    /** See RequestOptions — only for an anonymous visitor's render. */
+    revalidate?: number
 }>) => {
     const query = includeParticipants === false ? '?include_participants=false' : ''
-    return await requestOrNull<EventDetail>(`/events/${eventId}${query}`, {authToken, clientMode, noCache: true})
+    return await requestOrNull<EventDetail>(`/events/${eventId}${query}`, {authToken, clientMode, noCache: true, revalidate})
 }
 
 /**

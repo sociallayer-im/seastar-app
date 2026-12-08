@@ -13,6 +13,7 @@ import {
 } from '@sola/sdk'
 import {AVNeeds, SeatingStyle, ExternalCatering} from '@/app/configForSpecifyGroup'
 import {CLIENT_MODE} from '@/app/config'
+import {PUBLIC_DATA_REVALIDATE} from '@/app/publicCache'
 
 export interface EventDetailPageDataProps {
     eventid: string
@@ -34,6 +35,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     // data (EventParticipantTab). `current_participant` comes back either way,
     // which is all this function needs to decide the RSVP state.
     const authToken = await getServerSideAuth()
+    const revalidate = authToken ? undefined : PUBLIC_DATA_REVALIDATE
     const [currProfile, eventDetail] = await Promise.all([
         getCurrProfile(),
         (async () => {
@@ -42,7 +44,8 @@ export default async function EventDetailPage(eventid: string, tab='content'){
                     params: {
                         eventId: eventid,
                         authToken,
-                        includeParticipants: false
+                        includeParticipants: false,
+                        revalidate
                     },
                     clientMode: CLIENT_MODE
                 })
@@ -69,7 +72,7 @@ export default async function EventDetailPage(eventid: string, tab='content'){
     // independent reads — one round trip instead of four.
     const [groupDetail, recurring, form, ticketState] = await Promise.all([
         getGroupDetailByName({
-            params: {groupName: eventDetail.group.name, authToken},
+            params: {groupName: eventDetail.group.name, authToken, revalidate},
             clientMode: CLIENT_MODE
         }),
         eventDetail.recurring_id

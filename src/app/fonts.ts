@@ -1,9 +1,14 @@
 import { Poppins } from 'next/font/google'
 import localFont from 'next/font/local'
 
+// display swap, not block: block hides all text for up to 3 s while the font
+// loads, which on a slow connection is the page's first paint. (No comments
+// inside the options object: vinext's build-time self-hosting parses it
+// statically and silently falls back to fonts.googleapis.com — blocked in
+// mainland China — when it can't.)
 export const poppins = Poppins({
     weight: ['400', '600'],
-    display: 'block',
+    display: 'swap',
     subsets: ['latin'],
 })
 

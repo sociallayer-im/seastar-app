@@ -34,8 +34,9 @@ const toPopupCity = (g: any): PopupCity => ({
 })
 
 /** The homepage payload: featured groups, popup cities, upcoming events. */
-export const discoverData = async ({clientMode}: { clientMode: ClientMode }) => {
-    const data = await request<DiscoverPayload>('/discover', {clientMode, noCache: true})
+/** `revalidate`: see RequestOptions — only for an anonymous visitor's render. */
+export const discoverData = async ({clientMode, revalidate}: { clientMode: ClientMode, revalidate?: number }) => {
+    const data = await request<DiscoverPayload>('/discover', {clientMode, noCache: true, revalidate})
 
     const popupCities = (data.popup_cities || []).map(toPopupCity)
     const featuredPopupCities = popupCities.filter(p =>
@@ -53,8 +54,8 @@ export const discoverData = async ({clientMode}: { clientMode: ClientMode }) => 
     }
 }
 
-export const getPopupCities = async ({clientMode}: { clientMode: ClientMode }) => {
-    const data = await request<DiscoverPayload>('/discover', {clientMode, noCache: true})
+export const getPopupCities = async ({clientMode, revalidate}: { clientMode: ClientMode, revalidate?: number }) => {
+    const data = await request<DiscoverPayload>('/discover', {clientMode, noCache: true, revalidate})
     return (data.popup_cities || []).map(toPopupCity)
 }
 
