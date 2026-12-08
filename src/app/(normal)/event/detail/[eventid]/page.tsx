@@ -409,6 +409,18 @@ export default async function EventDetail(
                             </div>
                         }
 
+                        {/* Same audience as the API's email_attendees? rule:
+                            the event's owner and the group's owners/managers. */}
+                        {(isEventCreator || isGroupManager || isGroupOwner) &&
+                            <div className="flex-row-item-center mt-2">
+                                <a className={`${buttonVariants({ variant: 'secondary' })} text-xs flex-1`}
+                                    href={`/event/detail/${eventDetail.id}/email-attendees`}>
+                                    <i className="uil-envelope text-base" />
+                                    <span>{lang['Email Attendees']}</span>
+                                </a>
+                            </div>
+                        }
+
                         {!currProfileCheckedIn && currProfileAttended && !isEventOperator &&
                             <div className="flex-row-item-center mt-2">
                                 <a className={`${buttonVariants({ variant: 'primary' })} text-xs flex-1`}

@@ -1563,6 +1563,23 @@ export const en = {
     "Notice event/rejected": "did not approve {title}. The event was cancelled.",
     "Review who will decide": "The owners and managers of {group} review it. They are notified as soon as you submit.",
     "Review reason label": "Reason",
+    "Email Attendees": "Email Attendees",
+    "Email attendees recipients": "Recipients",
+    "Email audience attending": "Registered",
+    "Email audience pending": "Awaiting approval",
+    "Email audience waitlisted": "Waitlisted",
+    "Email attendees note": "Only people with an email address on their account are counted. For a ticketed event, \"Registered\" means paid.",
+    "Email subject": "Subject",
+    "Email content": "Message",
+    "Email content hint": "Plain text. The email includes the event title and a link to the event.",
+    "Send test to me": "Send a test to me",
+    "Send to {n} people": "Send to {n} people",
+    "Sending…": "Sending…",
+    "Test email sent to your address": "Test email sent to your own address",
+    "Email queued for {n} people": "Sending to {n} people",
+    "Subject and message are required": "Subject and message are required",
+    "Choose at least one group of recipients": "Choose at least one group of recipients",
+    "Send this email to {n} people?": "Send this email to {n} people? This can't be undone.",
 }
 
 export type Dictionary = typeof en;

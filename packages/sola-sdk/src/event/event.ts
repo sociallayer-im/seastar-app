@@ -1022,3 +1022,40 @@ export const approveEvent = async ({params: {eventId, authToken}, clientMode}: S
 }>) => {
     await request(`/events/${eventId}/approve`, {method: 'POST', authToken, clientMode})
 }
+
+/** Who an organizer's email to registrants can reach (GET /events/:id/email_recipients). */
+export type EventEmailAudience = 'attending' | 'pending' | 'waitlisted'
+
+/**
+ * Per-audience counts of registrants with a usable email address. Event owner
+ * and group owners/managers only.
+ */
+export const getEventEmailRecipients = async ({params: {eventId, authToken}, clientMode}: SolaSdkFunctionParams<{
+    eventId: string,
+    authToken: string
+}>) => {
+    return await request<Record<EventEmailAudience, number>>(`/events/${eventId}/email_recipients`, {
+        authToken, clientMode, noCache: true
+    })
+}
+
+/**
+ * The organizer emails the event's registrants (POST /events/:id/send_email).
+ * `test` sends one copy to the sender's own address only. Plain text.
+ */
+export const sendEmailToEventAttendees = async ({params, clientMode}: SolaSdkFunctionParams<{
+    eventId: string,
+    subject: string,
+    content: string,
+    audiences: EventEmailAudience[],
+    test?: boolean,
+    authToken: string
+}>) => {
+    const res = await request<{sent_count: number, test: boolean}>(`/events/${params.eventId}/send_email`, {
+        method: 'POST',
+        clientMode,
+        authToken: params.authToken,
+        body: {subject: params.subject, content: params.content, audiences: params.audiences, test: params.test || undefined}
+    })
+    return {sentCount: res.sent_count, isTest: res.test}
+}
