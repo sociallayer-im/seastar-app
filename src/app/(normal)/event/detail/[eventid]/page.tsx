@@ -36,8 +36,8 @@ import PaymentReturn from '@/app/(normal)/event/detail/[eventid]/PaymentReturn'
 import JoinTicketEventBtn from '@/app/(normal)/event/detail/[eventid]/JoinTicketEventBtn'
 import CommentPanel from '@/components/client/CommentPanel'
 import { cache, type ReactNode } from 'react'
+import { redirect } from 'next/navigation'
 import EventParticipantTab from '@/app/(normal)/event/detail/[eventid]/EventParticipantTab'
-import EventHistory from './EventHistory'
 import EventTabs from '@/app/(normal)/event/detail/[eventid]/EventTabs'
 import VenueDetailBtn from '@/components/client/VenueDetailBtn'
 import { getLabelColor } from '@/utils/label_color'
@@ -103,6 +103,9 @@ export default async function EventDetail(
     const {
         eventid
     } = params
+
+    // History was a tab here until it moved to its own page; keep old links working.
+    if (pickSearchParam(_tab) === 'history') redirect(`/event/detail/${eventid}/history`)
 
     const paymentReturn = pickSearchParam(payment)
     const {
@@ -208,6 +211,16 @@ export default async function EventDetail(
                         <span className="sm:inline hidden ml-1 ">{lang['Promo Code']}</span>
                     </a>
                 }
+                {/* Its own page, not a tab: few organizers need it, and a tab
+                    sat in the bar everyone uses. The API only sends
+                    activity_history_categories to viewers allowed to read it. */}
+                {!!eventDetail.activity_history_categories?.length &&
+                    <a href={`/event/detail/${eventDetail.id}/history`}
+                        title={lang['Activity history']}
+                        className="cursor-pointer hover:bg-gray-300 flex-row-item-center ml-2 h-8 font-semibold text-base bg-gray-200 rounded-lg px-2">
+                        <i className="uil-clock-three" />
+                        <span className="sm:inline hidden ml-1 ">{lang['Activity history']}</span>
+                    </a>}
                 {isEventOperator &&
                     <a href={`/event/edit/${eventDetail.id}`}
                         className="cursor-pointer hover:bg-gray-300 flex-row-item-center ml-2 h-8 font-semibold text-base bg-gray-200 rounded-lg px-2">
@@ -726,11 +739,6 @@ export default async function EventDetail(
                                 groupPassDenied={groupPassDenied}
                                 form={form}
                                 isGroupTicketEvent={isGroupTicketEvent} />
-                        }] : []),
-                        ...(eventDetail.activity_history_categories?.length ? [{
-                            key: 'history' as const,
-                            label: lang['Activity history'],
-                            panel: <EventHistory eventId={eventDetail.id} lang={lang} allowedCategories={eventDetail.activity_history_categories}/>
                         }] : []),
                         ...(showParticipants ? [{
                             key: 'participants' as const,

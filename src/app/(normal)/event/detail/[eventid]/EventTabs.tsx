@@ -2,7 +2,7 @@
 
 import {ReactNode, useCallback, useEffect, useRef, useState} from 'react'
 
-export type EventTabKey = 'content' | 'tickets' | 'participants' | 'history'
+export type EventTabKey = 'content' | 'tickets' | 'participants'
 
 const SWITCH_EVENT = 'sola:event-tab'
 
