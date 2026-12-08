@@ -64,7 +64,7 @@ export default function AdminWithdrawalsList({lang, withdrawals, total, status, 
     // window.confirm) rather than a bespoke form.
     const settle = (w: WithdrawalAdmin) => showConfirmDialog({
         lang,
-        title: `${w.group_name} · ${formatOrderAmount(w.amount, w.currency)}`,
+        title: `${w.group_name}${w.payee_id ? ` · ${lang['Personal withdrawal']}` : ''} · ${formatOrderAmount(w.amount, w.currency)}`,
         content: lang['Mark this withdrawal as settled? Only do this after the bank transfer has actually been sent.'],
         onConfig: () => {
             const note = window.prompt(lang['Note for the group\'s managers (optional)']) || undefined
@@ -78,7 +78,7 @@ export default function AdminWithdrawalsList({lang, withdrawals, total, status, 
     const reject = (w: WithdrawalAdmin) => showConfirmDialog({
         lang,
         type: 'danger',
-        title: `${w.group_name} · ${formatOrderAmount(w.amount, w.currency)}`,
+        title: `${w.group_name}${w.payee_id ? ` · ${lang['Personal withdrawal']}` : ''} · ${formatOrderAmount(w.amount, w.currency)}`,
         content: lang['Reject this withdrawal? The amount becomes available to request again.'],
         onConfig: () => {
             const note = window.prompt(lang['Reason for rejecting (shown to the group\'s managers)']) || undefined
@@ -111,7 +111,15 @@ export default function AdminWithdrawalsList({lang, withdrawals, total, status, 
             {withdrawals.map(w =>
                 <div key={w.id} className="rounded-lg bg-(--background) shadow-sm p-4">
                     <div className="flex-row-item-center justify-between">
-                        <div className="font-semibold">{w.group_name}</div>
+                        <div className="font-semibold">
+                            {w.group_name}
+                            {/* The requester's own pool (revenue routed to them as an
+                                event's organizer) — pay them, not the group. */}
+                            {!!w.payee_id &&
+                                <span className="ml-2 text-xs font-normal bg-amber-50 text-amber-700 rounded px-1.5 py-0.5">
+                                    {lang['Personal withdrawal']}
+                                </span>}
+                        </div>
                         <span className={`text-xs px-2 py-1 rounded-sm whitespace-nowrap ${STATUS_TONE[w.status]}`}>
                             {w.status}
                         </span>

@@ -96,6 +96,8 @@ export interface EventDetail extends Event {
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
     activity_history_categories?: string[] | null
+    /** "owner": a group manager routed this event's WeChat revenue to its organizer personally. */
+    wechat_payee?: 'owner' | 'group'
     current_group_passes?: Ticket[]
     tickets: Ticket[] | null
 }

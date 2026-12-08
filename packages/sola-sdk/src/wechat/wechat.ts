@@ -62,6 +62,8 @@ export interface Withdrawal {
     created_at: string
     /** Which of the group's managers asked for it (absent on an older backend). */
     requested_by?: string
+    /** A request against the requester's own pool, not the group's. */
+    personal?: boolean
 }
 
 /**
@@ -97,10 +99,13 @@ export interface WithdrawalBalance {
     refund_fee_mode?: RefundFeeMode
 }
 
-/** One group the caller manages, with its pooled WeChat balance. */
+/** One group the caller manages, with its pooled WeChat balance — or, with
+ *  `personal`, the caller's own pool in that group: revenue of events a
+ *  manager routed to them as organizer (Event#wechat_payee). */
 export interface WithdrawalGroup extends WithdrawalBalance {
     id: string
     name: string
+    personal?: boolean
 }
 
 /**
@@ -126,13 +131,45 @@ export const getWithdrawalGroups = async ({params, clientMode}: SolaSdkFunctionP
     return res.groups
 }
 
+/**
+ * Every pool the caller can withdraw from: the groups they manage, then their
+ * own personal pools (entries with `personal: true`). An older backend has no
+ * `personal` key, which reads as none.
+ */
+export const getWithdrawalPools = async ({params, clientMode}: SolaSdkFunctionParams<{
+    authToken: string
+}>) => {
+    const res = await request<{ groups: WithdrawalGroup[], personal?: WithdrawalGroup[] }>('/withdrawals/groups', {
+        authToken: params.authToken,
+        clientMode,
+        noCache: true
+    })
+    return [...res.groups, ...(res.personal || []).map(p => ({...p, personal: true}))]
+}
+
+/** Where an event's WeChat revenue goes: the group's pool, or its organizer's own. Group owners/managers only. */
+export const setEventWechatPayee = async ({params, clientMode}: SolaSdkFunctionParams<{
+    eventId: string,
+    payee: 'owner' | 'group',
+    authToken: string
+}>) => {
+    return await request<{wechat_payee: 'owner' | 'group'}>(`/events/${params.eventId}/wechat_payee`, {
+        method: 'POST',
+        body: {payee: params.payee},
+        authToken: params.authToken,
+        clientMode
+    })
+}
+
 /** Every withdrawal ever requested against this group's pool, by any of its managers. */
 export const getGroupWithdrawals = async ({params, clientMode}: SolaSdkFunctionParams<{
     groupId: string,
+    /** The caller's own pool in the group instead of the group's. */
+    personal?: boolean,
     authToken: string
 }>) => {
     return await request<Withdrawal[]>('/withdrawals', {
-        params: {group_id: params.groupId},
+        params: {group_id: params.groupId, personal: params.personal ? 'true' : undefined},
         authToken: params.authToken,
         clientMode,
         noCache: true
@@ -142,10 +179,11 @@ export const getGroupWithdrawals = async ({params, clientMode}: SolaSdkFunctionP
 /** 96% of the group's net WeChat revenue (refunds already netted out), minus what's already requested/paid by any of its managers. */
 export const getWithdrawalBalance = async ({params, clientMode}: SolaSdkFunctionParams<{
     groupId: string,
+    personal?: boolean,
     authToken: string
 }>) => {
     return await request<WithdrawalBalance>('/withdrawals/balance', {
-        params: {group_id: params.groupId},
+        params: {group_id: params.groupId, personal: params.personal ? 'true' : undefined},
         authToken: params.authToken,
         clientMode,
         noCache: true
@@ -155,6 +193,7 @@ export const getWithdrawalBalance = async ({params, clientMode}: SolaSdkFunction
 /** Withdraws the group's entire available balance — there is no partial-amount input by design. */
 export const createWithdrawal = async ({params, clientMode}: SolaSdkFunctionParams<{
     groupId: string,
+    personal?: boolean,
     bankName: string,
     bankAccountNumber: string,
     bankAccountName: string,
@@ -164,6 +203,7 @@ export const createWithdrawal = async ({params, clientMode}: SolaSdkFunctionPara
         method: 'POST',
         body: {
             group_id: params.groupId,
+            personal: params.personal || undefined,
             bank_name: params.bankName,
             bank_account_number: params.bankAccountNumber,
             bank_account_name: params.bankAccountName
@@ -219,6 +259,8 @@ export interface WithdrawalAdmin extends Withdrawal {
     requested_by: string
     processed_by_id: string | null
     processed_by_name: string | null
+    /** Set when this is the payee's own pool rather than the group's. */
+    payee_id?: string | null
 }
 
 export const getAllWithdrawals = async ({params, clientMode}: SolaSdkFunctionParams<{

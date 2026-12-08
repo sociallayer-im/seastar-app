@@ -1580,6 +1580,15 @@ export const en = {
     "Subject and message are required": "Subject and message are required",
     "Choose at least one group of recipients": "Choose at least one group of recipients",
     "Send this email to {n} people?": "Send this email to {n} people? This can't be undone.",
+    "My event revenue": "My event revenue",
+    "Personal pool note": "Revenue from your events in {group} that its managers routed to you. Only you can withdraw it.",
+    "Personal withdrawal": "Personal",
+    "WeChat revenue goes to": "WeChat Pay revenue goes to",
+    "WeChat payee group": "The group",
+    "WeChat payee organizer": "Organizer ({name})",
+    "WeChat payee note": "Applies to orders placed from now on. The organizer withdraws their share themselves; a manager can then add a WeChat-paid ticket to this event.",
+    "WeChat payee saved": "Saved",
+    "WeChat payee is you": "WeChat Pay revenue from this event goes to you. Withdraw it on",
 }
 
 export type Dictionary = typeof en;

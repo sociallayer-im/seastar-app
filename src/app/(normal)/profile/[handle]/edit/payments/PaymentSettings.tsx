@@ -6,7 +6,7 @@ import {Dictionary} from '@/lang'
 import {CLIENT_MODE, CRYPTO_PAYMENT_ENABLED, STRIPE_ENABLED, WECHAT_PAY_ENABLED} from '@/app/config'
 import {formatOrderAmount, getAuth} from '@/utils'
 import {refundFeeRuleText} from '@/utils/refund_fee'
-import {WithdrawalGroup, getWithdrawalGroups} from '@sola/sdk'
+import {WithdrawalGroup, getWithdrawalPools} from '@sola/sdk'
 import StripeKeysManager from '../StripeKeysManager'
 
 /**
@@ -62,7 +62,9 @@ function WechatSection({lang, handle}: { lang: Dictionary, handle: string }) {
     useEffect(() => {
         const authToken = getAuth()
         if (!authToken) return
-        getWithdrawalGroups({params: {authToken}, clientMode: CLIENT_MODE})
+        // Groups the caller manages, plus their own pools from events whose
+        // revenue a manager routed to them.
+        getWithdrawalPools({params: {authToken}, clientMode: CLIENT_MODE})
             .then(setGroups)
             .catch(e => {
                 console.error(e)
@@ -82,9 +84,9 @@ function WechatSection({lang, handle}: { lang: Dictionary, handle: string }) {
             <div className="text-xs text-gray-400">{lang['No groups to manage withdrawals for']}</div>}
 
         {groups?.map(g =>
-            <div key={g.id} className="flex items-center justify-between gap-3 border-t border-gray-100 py-2 text-sm">
+            <div key={`${g.personal ? 'me' : 'group'}:${g.id}`} className="flex items-center justify-between gap-3 border-t border-gray-100 py-2 text-sm">
                 <div className="min-w-0">
-                    <div className="truncate">{g.name}</div>
+                    <div className="truncate">{g.name}{g.personal ? ` · ${lang['My event revenue']}` : ''}</div>
                     {!!g.held_amount &&
                         <div className="text-xs text-gray-500">
                             {lang['Withdrawal held']}: {formatOrderAmount(g.held_amount, g.currency)}

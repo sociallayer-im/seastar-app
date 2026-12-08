@@ -1530,4 +1530,13 @@ export const zh: Dictionary = {
   "Subject and message are required": "请填写主题和正文",
   "Choose at least one group of recipients": "请至少选择一类收件人",
   "Send this email to {n} people?": "确定发送给 {n} 人吗？发出后无法撤回。",
+  "My event revenue": "我的活动收入",
+  "Personal pool note": "这是你在 {group} 发起的活动中、由管理员指定归你的收入，只有你本人可以提现。",
+  "Personal withdrawal": "个人",
+  "WeChat revenue goes to": "微信收款归属",
+  "WeChat payee group": "群组",
+  "WeChat payee organizer": "发起人（{name}）",
+  "WeChat payee note": "只对之后产生的订单生效。归发起人时由发起人自己提现，管理员才能给这个活动添加微信收费票。",
+  "WeChat payee saved": "已保存",
+  "WeChat payee is you": "这个活动的微信收入归你，可在此申请提现：",
 }

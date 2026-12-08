@@ -1,4 +1,5 @@
-import {CANONICAL_ORIGIN} from '@/app/config'
+import {CANONICAL_ORIGIN, WECHAT_PAY_ENABLED} from '@/app/config'
+import WechatPayeeSetting from './WechatPayeeSetting'
 import EventReviewBanner from '@/components/client/EventReview/EventReviewBanner'
 import EventDetailPage, {
     EventDetailPageDataProps,
@@ -417,6 +418,20 @@ export default async function EventDetail(
                                     href={`/event/detail/${eventDetail.id}/email-attendees`}>
                                     <i className="uil-envelope text-base" />
                                     <span>{lang['Email Attendees']}</span>
+                                </a>
+                            </div>
+                        }
+
+                        {WECHAT_PAY_ENABLED && (isGroupManager || isGroupOwner) && !isEventCreator && !!eventDetail.owner &&
+                            <WechatPayeeSetting eventId={eventDetail.id} lang={lang}
+                                initial={eventDetail.wechat_payee === 'owner' ? 'owner' : 'group'}
+                                ownerName={displayProfileName(eventDetail.owner)}/>
+                        }
+                        {WECHAT_PAY_ENABLED && isEventCreator && eventDetail.wechat_payee === 'owner' && !!currProfile &&
+                            <div className="mt-3 text-xs text-gray-500">
+                                {lang['WeChat payee is you']}{' '}
+                                <a className="text-blue-600" href={`${profilePath(currProfile)}/edit/withdrawals`}>
+                                    {lang['WeChat Pay Withdrawals']}
                                 </a>
                             </div>
                         }

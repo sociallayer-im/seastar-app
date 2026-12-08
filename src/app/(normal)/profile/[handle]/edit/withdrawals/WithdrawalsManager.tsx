@@ -14,8 +14,13 @@ import {
     createWithdrawal,
     getGroupWithdrawals,
     getWithdrawalBalance,
-    getWithdrawalGroups
+    getWithdrawalPools
 } from '@sola/sdk'
+
+// A pool is a group's shared balance or the caller's own share in a group
+// (revenue a manager routed to them as an event's organizer), so the group
+// id alone does not name one.
+const poolKey = (g: WithdrawalGroup) => `${g.personal ? 'me' : 'group'}:${g.id}`
 
 const STATUS_LABEL: Record<Withdrawal['status'], string> = {
     pending: 'Awaiting settlement',
@@ -38,7 +43,9 @@ const STATUS_TONE: Record<Withdrawal['status'], string> = {
  *
  * Balance is pooled per GROUP: a group can have more than one manager, and
  * the balance any of them sees is the same shared pool, not a personal cut
- * — so this starts with a group picker rather than a single balance.
+ * — so this starts with a group picker rather than a single balance. A
+ * member whose event revenue a manager routed to them also sees their own
+ * pool in that group here, and only they can withdraw it.
  *
  * The page is built around the two things a manager is unsure of when asking
  * for money: "is this number right?" (the breakdown) and "is it going to the
@@ -58,19 +65,20 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
     const [showErrors, setShowErrors] = useState(false)
     const [busy, setBusy] = useState(false)
 
-    const selectedGroup = groups?.find(g => g.id === selectedGroupId) ?? null
+    const selectedGroup = groups?.find(g => poolKey(g) === selectedGroupId) ?? null
+    const personal = !!selectedGroup?.personal
     const money = (minor?: number | null) => formatOrderAmount(minor ?? 0, selectedGroup?.currency || 'cny')
 
     const loadGroups = async () => {
         const authToken = getAuth()
         if (!authToken) return
         try {
-            const list = await getWithdrawalGroups({params: {authToken}, clientMode: CLIENT_MODE})
+            const list = await getWithdrawalPools({params: {authToken}, clientMode: CLIENT_MODE})
             setGroups(list)
-            // Open on the group that has money waiting, not merely the first.
-            setSelectedGroupId(prev => prev && list.some(g => g.id === prev)
+            // Open on the pool that has money waiting, not merely the first.
+            setSelectedGroupId(prev => prev && list.some(g => poolKey(g) === prev)
                 ? prev
-                : ((list.find(g => g.available_amount > 0) ?? list[0])?.id ?? null))
+                : (() => { const g = list.find(g => g.available_amount > 0) ?? list[0]; return g ? poolKey(g) : null })())
         } catch (e) {
             // Backend without WECHAT_PAY_ENABLED 404s — render nothing useful.
             console.error(e)
@@ -78,23 +86,23 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
         }
     }
 
-    const loadWithdrawals = async (groupId: string) => {
+    const loadWithdrawals = async (pool: WithdrawalGroup) => {
         const authToken = getAuth()
         if (!authToken) return
         try {
-            setWithdrawals(await getGroupWithdrawals({params: {groupId, authToken}, clientMode: CLIENT_MODE}))
+            setWithdrawals(await getGroupWithdrawals({params: {groupId: pool.id, personal: pool.personal, authToken}, clientMode: CLIENT_MODE}))
         } catch (e) {
             console.error(e)
             setWithdrawals([])
         }
     }
 
-    const refreshSelectedGroupBalance = async (groupId: string) => {
+    const refreshSelectedGroupBalance = async (pool: WithdrawalGroup) => {
         const authToken = getAuth()
         if (!authToken) return
         try {
-            const bal = await getWithdrawalBalance({params: {groupId, authToken}, clientMode: CLIENT_MODE})
-            setGroups(prev => prev?.map(g => g.id === groupId ? {...g, ...bal} : g) ?? prev)
+            const bal = await getWithdrawalBalance({params: {groupId: pool.id, personal: pool.personal, authToken}, clientMode: CLIENT_MODE})
+            setGroups(prev => prev?.map(g => poolKey(g) === poolKey(pool) ? {...g, ...bal} : g) ?? prev)
         } catch (e) {
             console.error(e)
         }
@@ -107,7 +115,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
     useEffect(() => {
         setStep('idle')
         setWithdrawals([])
-        if (selectedGroupId) loadWithdrawals(selectedGroupId)
+        if (selectedGroup) loadWithdrawals(selectedGroup)
     }, [selectedGroupId])
 
     // The account this group was last paid to (a rejected request's account
@@ -136,6 +144,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
             await createWithdrawal({
                 params: {
                     groupId: selectedGroup.id,
+                    personal,
                     bankName: bankName.trim(),
                     bankAccountNumber: bankAccountNumber.trim(),
                     bankAccountName: bankAccountName.trim(),
@@ -153,7 +162,7 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
         } finally {
             // Also after a failure: the usual reason is that a co-manager
             // just withdrew the same pool, and the balance shown is stale.
-            await Promise.all([loadWithdrawals(selectedGroup.id), refreshSelectedGroupBalance(selectedGroup.id)])
+            await Promise.all([loadWithdrawals(selectedGroup), refreshSelectedGroupBalance(selectedGroup)])
             setBusy(false)
         }
     }
@@ -180,14 +189,18 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
                 value={selectedGroupId ?? ''}
                 disabled={busy}
                 onChange={e => setSelectedGroupId(e.target.value)}>
-                {groups.map(g => <option key={g.id} value={g.id}>
-                    {g.name} · {formatOrderAmount(g.available_amount, g.currency)}
+                {groups.map(g => <option key={poolKey(g)} value={poolKey(g)}>
+                    {g.name}{g.personal ? ` · ${lang['My event revenue']}` : ''} · {formatOrderAmount(g.available_amount, g.currency)}
                 </option>)}
             </select>
         }
 
         {!!selectedGroup &&
             <div className="border border-gray-200 rounded-lg p-4 mb-4">
+                {personal &&
+                    <div className="text-xs text-gray-500 mb-2">
+                        {lang['Personal pool note'].replace('{group}', selectedGroup.name)}
+                    </div>}
                 <div className="text-xs text-gray-500">{lang['Available to withdraw']}</div>
                 <div className="text-2xl font-semibold mt-1">{money(selectedGroup.available_amount)}</div>
 
@@ -238,7 +251,8 @@ export default function WithdrawalsManager({lang}: { lang: Dictionary }) {
 
                 {/* This balance is shared: any manager of this group sees and can
                     draw against the same pool, not a personal cut of it. */}
-                <div className="text-xs text-gray-400 mt-2">{lang['This balance is shared with the group\'s other managers.']}</div>
+                {!personal &&
+                    <div className="text-xs text-gray-400 mt-2">{lang['This balance is shared with the group\'s other managers.']}</div>}
 
                 {!!pendingAmount &&
                     <div className="text-xs text-blue-700 bg-blue-50 rounded-sm p-2 mt-3">
