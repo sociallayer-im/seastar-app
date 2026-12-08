@@ -2,7 +2,7 @@ import {Profile} from '../profile'
 import {Group} from '../group'
 import {Place} from '../place'
 
-export type EventKind = null | "talk" | "panel" | "workshop" | "activity" | "seminar" | "conference" | "meetup" | "networking" | "training" | "exhibition" | "other" | "hackathon" | "demoday" | "social" | "openmic" | "wellness"
+export type EventKind = null | "talk" | "panel" | "workshop" | "activity" | "seminar" | "conference" | "meetup" | "networking" | "training" | "exhibition" | "other" | "hackathon" | "demoday" | "social" | "openmic" | "wellness" | "tour"
 
 /** VenueRefBlueprint — all an embedded event's venue ever carries. Fetch the
  *  venue by id (getVenueDetailById) for capacity/about/amenities/etc. */

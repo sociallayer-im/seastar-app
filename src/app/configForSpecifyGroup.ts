@@ -151,6 +151,10 @@ export const eventKinds = [
     label: "Wellness",
     value: "wellness",
   },
+  {
+    label: "Tour",
+    value: "tour",
+  },
 
   {
     label: "Other",
