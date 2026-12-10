@@ -27,6 +27,14 @@ const VOID_TAGS = new Set(['img', 'br', 'hr'])
  */
 const SAFE_PROTOCOL = /^(https?:|mailto:|tel:)/i
 
+/**
+ * An image pasted into the editor arrives as an inline base64 data: URL. The
+ * old in-browser renderer showed those, so events written that way still hold
+ * them; only raster types are let through, and only as an <img> src — SVG can
+ * carry script, and a data: link can be navigated to.
+ */
+const SAFE_DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/i
+
 function escapeText(value: string): string {
     return value
         .replace(/&/g, '&amp;')
@@ -69,13 +77,15 @@ const SAFE_ATTR_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/
 
 const URL_ATTRS = new Set(['href', 'src'])
 
-function renderAttrs(attrs: Record<string, unknown>): string {
+function renderAttrs(tag: string, attrs: Record<string, unknown>): string {
     let out = ''
     for (const [name, raw] of Object.entries(attrs)) {
         if (raw === null || raw === undefined || raw === false) continue
         if (!SAFE_ATTR_NAME.test(name)) continue
         let value = String(raw)
-        if (URL_ATTRS.has(name)) {
+        if (tag === 'img' && name === 'src' && SAFE_DATA_IMAGE.test(value.trim())) {
+            value = value.trim()
+        } else if (URL_ATTRS.has(name)) {
             const safe = safeUrl(value)
             if (safe === null) continue
             value = safe
@@ -103,7 +113,7 @@ function renderSpec(spec: OutputSpec, content: string, implicitHole = false): st
 
     const maybeAttrs = spec[1]
     if (maybeAttrs && typeof maybeAttrs === 'object' && !Array.isArray(maybeAttrs)) {
-        attrs = renderAttrs(maybeAttrs as Record<string, unknown>)
+        attrs = renderAttrs(tag, maybeAttrs as Record<string, unknown>)
         index = 2
     }
 

@@ -186,6 +186,17 @@ const EXACT = [
     ['被拒协议时 href 必须消失', '[x](java+script:alert(1))', '<p><a>x</a></p>'],
     // Protocol-relative is intentionally allowed (matches the old renderer).
     ['协议相对 URL 保留', '[x](//evil.com)', '<p><a href="//evil.com">x</a></p>'],
+    // A pasted image is stored inline; raster base64 shows as an <img> src.
+    ['粘贴的 base64 PNG 图片保留', '![](data:image/png;base64,iVBORw0KGgo=)',
+        '<p><img src="data:image/png;base64,iVBORw0KGgo="></p>'],
+    ['base64 JPEG 图片保留', '![a](data:image/jpeg;base64,/9j/4AAQ)',
+        '<p><img src="data:image/jpeg;base64,/9j/4AAQ" alt="a"></p>'],
+    // …but only as an image: the same URL as a link target is dropped.
+    ['base64 图片作为链接时 href 消失', '[x](data:image/png;base64,iVBORw0KGgo=)', '<p><a>x</a></p>'],
+    // markdown-it lets any data:image/(png|gif|jpeg|webp); through, so these
+    // reach SAFE_DATA_IMAGE and must be dropped by it, not by the parser.
+    ['非 base64 的 data 图片 src 消失', '![x](data:image/png;charset=utf-8,abc)', '<p><img alt="x"></p>'],
+    ['base64 里夹杂其他字符时 src 消失', '![x](data:image/png;base64,ab"c)', '<p><img alt="x"></p>'],
 ]
 for (const [name, md, expected] of EXACT) {
     const actual = markdownToHtml(md)
@@ -218,10 +229,15 @@ const isDangerous = (html) => {
         // would flag " onmouseover=" sitting harmlessly *inside* an escaped
         // value, which is a passing result reported as a failure.
         const attrs = [...tag.matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*"([^"]*)"/g)]
-        return attrs.some(([, name, value]) =>
-            /^on/i.test(name) ||
-            (/^(href|src)$/i.test(name) &&
-                /^\s*(javascript|vbscript|data):/i.test(decodeEntities(value))))
+        const rasterImage = /^<img\b/i.test(tag)
+        return attrs.some(([, name, value]) => {
+            if (/^on/i.test(name)) return true
+            if (!/^(href|src)$/i.test(name)) return false
+            // An inline PNG/JPEG/GIF/WebP as an <img> src cannot run script.
+            if (rasterImage && /^src$/i.test(name) &&
+                /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)) return false
+            return /^\s*(javascript|vbscript|data):/i.test(decodeEntities(value))
+        })
     })
 }
 for (const [name, md] of MUST_BE_INERT) {

@@ -13,8 +13,11 @@ export default function useUploadImage() {
         const files = await chooseFile({
             accepts: ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
         })
-        const file = files[0]
+        return uploadBlob(files[0])
+    }
 
+    /** Uploads an image already in hand (a pasted or dropped file, a decoded data: URL). */
+    const uploadBlob = async (file: Blob) => {
         const loadingId = showLoading()
         let url: string
         try {
@@ -58,5 +61,5 @@ export default function useUploadImage() {
         })
     }
 
-    return {uploadImage}
+    return {uploadImage, uploadBlob}
 }

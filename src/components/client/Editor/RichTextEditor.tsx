@@ -8,6 +8,7 @@ import {editorSetup} from "./setup"
 import {Ref, useEffect, useRef, useState, useImperativeHandle} from 'react'
 import styles from '@/components/client/Editor/RichTextEditor.module.scss'
 import useUploadImage from "@/hooks/useUploadImage"
+import {pastedImages} from "./pastedImages"
 import DropdownMenu from "@/components/client/DropdownMenu"
 import {Input} from "@/components/shadcn/Input"
 import {Button} from "@/components/shadcn/Button"
@@ -71,7 +72,7 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
     const containerRef = useRef<any>(null)
     const editorViewRef = useRef<any>(null)
     const [editorState, setEditorState] = useState<any>(null)
-    const {uploadImage} = useUploadImage()
+    const {uploadImage, uploadBlob} = useUploadImage()
     const {openModal} = useModal()
     const [editorMenuCommand, setEditorMenuCommand] = useState<{
         markerMenu: MenuItemForm[],
@@ -250,14 +251,14 @@ export default function RichTextEditor({initText, onChange, editorRef}: {
                 editorViewRef.current.update({
                     state: EditorState.create({
                         doc: defaultMarkdownParser.parse(text || '')!,
-                        plugins: [UpdateEditorView, ...editorSetup({schema: markdownSchema})],
+                        plugins: [UpdateEditorView, pastedImages(uploadBlob), ...editorSetup({schema: markdownSchema})],
                     })
                 })
             } else {
                 editorViewRef.current = new EditorView(document.querySelector(`#${CSS.escape(editorId)}`), {
                     state: EditorState.create({
                         doc: defaultMarkdownParser.parse(text || '')!,
-                        plugins: [UpdateEditorView, ...editorSetup({schema: markdownSchema})],
+                        plugins: [UpdateEditorView, pastedImages(uploadBlob), ...editorSetup({schema: markdownSchema})],
                     })
                 })
             }
