@@ -1,10 +1,11 @@
 'use client'
 
 import {useEffect, useRef, useState} from 'react'
-import {searchSuggest} from '@sola/sdk'
+import {getProfileByEmail, searchSuggest} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {Dictionary, fill} from '@/lang'
-import {cfImage, getAvatar} from '@/utils'
+import {cfImage, getAuth, getAvatar} from '@/utils'
+import {EMAIL_PATTERN} from './roles'
 
 /** The shortest keyword the search API answers (SiteSearch::MIN_LENGTH). */
 const MIN_KEYWORD = 2
@@ -29,11 +30,17 @@ export const foundLabel = (f: Found) => f.nickname || f.name
  * is always "add «typed» without an account": someone who has not signed up
  * is a normal thing to add, not a failed search.
  */
-export default function PersonSearch({lang, placeholder, onPickAccount, onPickName, autoFocus}: {
+export default function PersonSearch({lang, placeholder, onPickAccount, onPickName, onPickEmail, autoFocus}: {
     lang: Dictionary
     placeholder?: string
     onPickAccount: (found: Found) => void
     onPickName: (name: string) => void
+    /**
+     * An email with no account behind it. Given, a typed email is looked up:
+     * the account with that email is offered as the result, and otherwise the
+     * email itself, for the organizer to name. Search never matches emails.
+     */
+    onPickEmail?: (email: string) => void
     autoFocus?: boolean
 }) {
     const [keyword, setKeyword] = useState('')
@@ -44,9 +51,29 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
     const box = useRef<HTMLDivElement>(null)
 
     const typed = keyword.trim()
+    const byEmail = !!onPickEmail && EMAIL_PATTERN.test(typed)
+    const [lookupFailed, setLookupFailed] = useState(false)
 
     useEffect(() => {
         const id = ++seq.current
+        setLookupFailed(false)
+        if (byEmail) {
+            setSearching(true)
+            const timer = setTimeout(async () => {
+                try {
+                    const authToken = getAuth()
+                    const profile = authToken
+                        ? await getProfileByEmail({params: {email: typed, authToken}, clientMode: CLIENT_MODE})
+                        : null
+                    if (id === seq.current) setResults(profile ? [{kind: 'User', ...profile, id: String(profile.id)}] : [])
+                } catch {
+                    if (id === seq.current) { setResults([]); setLookupFailed(true) }
+                } finally {
+                    if (id === seq.current) setSearching(false)
+                }
+            }, 300)
+            return () => clearTimeout(timer)
+        }
         if (typed.length < MIN_KEYWORD) {
             setResults([])
             setSearching(false)
@@ -68,7 +95,7 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
             }
         }, 300)
         return () => clearTimeout(timer)
-    }, [typed])
+    }, [typed, byEmail])
 
     useEffect(() => {
         const close = (e: MouseEvent) => {
@@ -118,16 +145,33 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
                         </span>
                         {profile.kind === 'Group' &&
                             <span className="ml-auto pl-2 shrink-0 text-xs text-gray-500">{lang['Group']}</span>}
+                        {byEmail &&
+                            <span className="ml-auto pl-2 shrink-0 text-xs text-gray-500">{lang['Account with this email']}</span>}
                     </button>)}
 
-                {!searching && !results.length &&
+                {!searching && !results.length && !byEmail &&
                     <div className="px-3 py-2 text-xs text-gray-500">
                         {typed.length < MIN_KEYWORD
                             ? fill(lang['Type at least {n} characters to search'], {n: String(MIN_KEYWORD)})
                             : lang['No Sola account matches']}
                     </div>}
 
-                <button type="button"
+                {byEmail && !searching && !results.length &&
+                    <button type="button"
+                            className="w-full flex items-center px-3 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                            onClick={() => { onPickEmail!(typed); done() }}>
+                        <span className="w-8 h-8 rounded-full mr-2 shrink-0 bg-gray-100 flex items-center justify-center">
+                            <i className="uil-envelope text-gray-500"/>
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold truncate">{fill(lang['Add {email}'], {email: typed})}</span>
+                            <span className="block text-xs text-gray-500">
+                                {lookupFailed ? lang['Could not check this email; add it and name the person'] : lang['No account has this email yet; name the person next']}
+                            </span>
+                        </span>
+                    </button>}
+
+                {!byEmail && <button type="button"
                         className={`w-full flex items-center px-3 py-2 text-left hover:bg-gray-100 cursor-pointer ${results.length ? 'border-t border-gray-100' : ''}`}
                         onClick={() => { onPickName(typed); done() }}>
                     <span className="w-8 h-8 rounded-full mr-2 shrink-0 bg-gray-100 flex items-center justify-center">
@@ -139,7 +183,7 @@ export default function PersonSearch({lang, placeholder, onPickAccount, onPickNa
                         </span>
                         <span className="block text-xs text-gray-500">{lang['For someone who has not joined Sola yet']}</span>
                     </span>
-                </button>
+                </button>}
             </div>}
     </div>
 }

@@ -7,7 +7,7 @@ import {Input} from '@/components/shadcn/Input'
 import {cfImage, getAvatar} from '@/utils'
 import useUploadAvatar from '@/hooks/useUploadAvatar'
 import PersonSearch, {Found, foundLabel} from './PersonSearch'
-import {blankPerson, liveRoles, PEOPLE_ROLES, roleOfAccount} from './roles'
+import {blankPerson, emailPerson, liveRoles, needsName, PEOPLE_ROLES, roleOfAccount} from './roles'
 
 /**
  * The people of an event — co-hosts, speakers and (for a hackathon) judges —
@@ -63,6 +63,18 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
         setRoles([...roles, blankPerson(addAs, name)])
     }
 
+    // An email with no account: kept as the email (never shown on the event),
+    // and the organizer types the name the event page shows.
+    const addEmail = (email: string) => {
+        const address = email.trim().toLowerCase()
+        if (liveRoles(roles).some(r => !r.item_id && r.email?.trim().toLowerCase() === address)) {
+            setNotice(fill(lang['{email} is already on this event'], {email}))
+            return
+        }
+        setNotice('')
+        setRoles([...roles, emailPerson(addAs, email.trim())])
+    }
+
     const roleSelect = (value: EventRoleType, onChange: (role: EventRoleType) => void, label: string) =>
         <select aria-label={label} value={value}
                 className="h-9 rounded-lg bg-[#F8F8F8] px-2 text-sm font-semibold cursor-pointer outline-none shrink-0"
@@ -89,8 +101,10 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="font-semibold text-sm truncate">{role.display_name || lang['Unnamed']}</div>
-                                <div className="text-xs text-gray-500">
-                                    {!linked ? lang['No account · shown as an introduction only'] : role.item_type === 'Group' ? lang['Sola group · listed only'] : lang['Sola account']}
+                                <div className="text-xs text-gray-500 truncate">
+                                    {!linked
+                                        ? (role.email?.trim() ? fill(lang['Invited by email {email} · no account yet'], {email: role.email.trim()}) : lang['No account · shown as an introduction only'])
+                                        : role.item_type === 'Group' ? lang['Sola group · listed only'] : lang['Sola account']}
                                 </div>
                             </div>
                             {roleSelect(role.role, r => change(index, {role: r}), lang['Role'])}
@@ -104,13 +118,16 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
                             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <Input inputSize="md" className="w-full" value={role.display_name || ''}
                                        aria-label={lang['Name']} placeholder={lang['Name']}
+                                       autoFocus={needsName(role)}
                                        onChange={e => change(index, {display_name: e.target.value})}/>
                                 {role.role !== 'judge' &&
                                     <Input inputSize="md" className="w-full" type="email" value={role.email || ''}
                                            aria-label={lang['Email (optional)']} placeholder={lang['Email (optional)']}
                                            onChange={e => change(index, {email: e.target.value})}/>}
-                                {role.role !== 'judge' &&
-                                    <div className="text-xs text-gray-500 sm:col-span-2">{lang['Person email hint']}</div>}
+                                {needsName(role)
+                                    ? <div className="err-msg text-xs text-red-500 sm:col-span-2">{lang['Name this person: the event shows the name, not the email']}</div>
+                                    : role.role !== 'judge' &&
+                                        <div className="text-xs text-gray-500 sm:col-span-2">{lang['Person email hint']}</div>}
                             </div>}
                     </div>
                 })}
@@ -118,7 +135,7 @@ export default function EventPeopleInput({lang, state: {event, setEvent}, allowJ
 
         <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
-                <PersonSearch lang={lang} onPickAccount={addAccount} onPickName={addName}/>
+                <PersonSearch lang={lang} onPickAccount={addAccount} onPickName={addName} onPickEmail={addEmail}/>
             </div>
             <span className="text-xs text-gray-500 shrink-0 hidden sm:inline">{lang['as']}</span>
             {roleSelect(addAs, setAddAs, lang['Add as'])}

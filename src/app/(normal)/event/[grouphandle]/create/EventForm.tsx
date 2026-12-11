@@ -20,6 +20,7 @@ import EventHostInput from "@/components/client/EventPeople/EventHostInput"
 import useModal from "@/components/client/Modal/useModal"
 import SelectedEventBadge from "@/components/client/SelectedEventBadge"
 import EventPeopleInput from "@/components/client/EventPeople/EventPeopleInput"
+import { needsName } from "@/components/client/EventPeople/roles"
 import TicketForm, {
   Checker,
 } from "@/app/(normal)/event/[grouphandle]/create/TicketForm"
@@ -214,6 +215,7 @@ export default function EventForm({
     }
 
     if (
+      (draft.event_roles || []).some(needsName) ||
       participantLimitInvalid ||
       !!venueCapacityError ||
       !!timeError ||

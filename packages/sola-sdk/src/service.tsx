@@ -159,6 +159,16 @@ export const searchSuggest = async ({params, clientMode}: SolaSdkFunctionParams<
     return await request<SearchSuggestions>('/search/suggest', {clientMode, params: {keyword: params.keyword}})
 }
 
+/**
+ * The account with exactly this email, as its public profile, or null.
+ * Signed-in only and rate limited by the API (UsersController#by_email).
+ */
+export const getProfileByEmail = async ({params, clientMode}: SolaSdkFunctionParams<{email: string, authToken: string}>): Promise<Profile | null> => {
+    return await request<Profile | null>('/users/by_email', {
+        clientMode, params: {email: params.email}, authToken: params.authToken, noCache: true
+    })
+}
+
 /** Which result a search led to. Fire and forget: it must never block navigation. */
 export const reportSearchClick = ({params, clientMode}: SolaSdkFunctionParams<{
     searchId: string, type: SearchType, position: number

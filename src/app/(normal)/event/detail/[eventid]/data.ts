@@ -211,7 +211,11 @@ export default async function EventDetailPage(eventid: string, tab='content'){
         showParticipants,
         canAccess,
         canPublishEvent: !!currProfile && canSubmitEvent,
-        canViewAllSubmissions: !!currProfile && (isGroupManager || isGroupOwner || isEventCreator),
+        // The API's rule (EventPolicy#view_submissions?) includes co-hosts; the
+        // fallback is for an API too old to send it.
+        canViewAllSubmissions: !!currProfile && (typeof eventDetail.can_view_submissions === 'boolean'
+            ? eventDetail.can_view_submissions
+            : (isGroupManager || isGroupOwner || isEventCreator)),
         ticketsPurchased,
         pendingOrders,
         cancellableOrders,

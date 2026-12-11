@@ -17,3 +17,13 @@ export const roleOfAccount = (roles: EventRole[] | null | undefined, kind: 'User
 export const blankPerson = (role: EventRoleType, name: string): EventRole => ({
     role, item_id: null, item_type: 'User', display_name: name, image_url: null, email: ''
 })
+
+export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+/** Someone added by an email that has no account: the organizer names them. */
+export const emailPerson = (role: EventRoleType, email: string): EventRole => ({
+    role, item_id: null, item_type: 'User', display_name: '', image_url: null, email
+})
+
+/** An email-only entry still waiting for the name shown on the event. */
+export const needsName = (r: EventRole) => !r._destroy && !r.item_id && !!r.email?.trim() && !r.display_name?.trim()

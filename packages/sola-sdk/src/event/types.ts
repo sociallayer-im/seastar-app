@@ -93,6 +93,8 @@ export interface EventDetail extends Event {
     /** Narrower than can_edit (EventPolicy#manage_tickets?): false for a
      *  speaker, who edits the event but not its tickets, promo codes or roles. */
     can_manage_tickets?: boolean
+    /** Registration form answers and their CSV: owner, group admins, hosts and co-hosts. */
+    can_view_submissions?: boolean
     group_pass_required?: boolean
     group_pass_allows_join?: boolean
     activity_history_categories?: string[] | null
