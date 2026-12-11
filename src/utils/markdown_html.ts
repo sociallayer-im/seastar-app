@@ -13,6 +13,7 @@
 
 import type {Mark, Node as ProseMirrorNode} from 'prosemirror-model'
 import {defaultMarkdownParser} from '@/components/client/Editor/markdown'
+import {cfImage} from '@/utils/cfImage'
 
 // prosemirror's DOMOutputSpec, narrowed to the shapes this schema actually uses.
 type OutputSpec = string | readonly [string, ...unknown[]]
@@ -77,6 +78,9 @@ const SAFE_ATTR_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/
 
 const URL_ATTRS = new Set(['href', 'src'])
 
+/** Same as the event detail cover. */
+const CONTENT_IMAGE = {width: 900, format: 'auto', quality: 85} as const
+
 function renderAttrs(tag: string, attrs: Record<string, unknown>): string {
     let out = ''
     for (const [name, raw] of Object.entries(attrs)) {
@@ -88,7 +92,10 @@ function renderAttrs(tag: string, attrs: Record<string, unknown>): string {
         } else if (URL_ATTRS.has(name)) {
             const safe = safeUrl(value)
             if (safe === null) continue
-            value = safe
+            // Our own uploads are served through Cloudflare's resizing, the
+            // same way as the event cover: an organizer's 30 MB PNG goes out
+            // as a ~100 KB WebP/AVIF no wider than the content column.
+            value = tag === 'img' && name === 'src' ? cfImage(safe, CONTENT_IMAGE) : safe
         }
         out += ` ${name}="${escapeAttr(value)}"`
     }

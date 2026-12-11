@@ -191,6 +191,12 @@ const EXACT = [
         '<p><img src="data:image/png;base64,iVBORw0KGgo="></p>'],
     ['base64 JPEG 图片保留', '![a](data:image/jpeg;base64,/9j/4AAQ)',
         '<p><img src="data:image/jpeg;base64,/9j/4AAQ" alt="a"></p>'],
+    // Our uploads are resized like the event cover; other hosts and links are left alone.
+    ['datastore 图片走压缩', '![](https://datastore.sola.day/0a23191c87a85bfe)',
+        '<p><img src="https://datastore.sola.day/cdn-cgi/image/format=auto,quality=85,width=900/0a23191c87a85bfe"></p>'],
+    ['外部图片不改', '![](https://images.lumacdn.com/a.png)', '<p><img src="https://images.lumacdn.com/a.png"></p>'],
+    ['datastore 链接不改', '[x](https://datastore.sola.day/0a23191c87a85bfe)',
+        '<p><a href="https://datastore.sola.day/0a23191c87a85bfe">x</a></p>'],
     // …but only as an image: the same URL as a link target is dropped.
     ['base64 图片作为链接时 href 消失', '[x](data:image/png;base64,iVBORw0KGgo=)', '<p><a>x</a></p>'],
     // markdown-it lets any data:image/(png|gif|jpeg|webp); through, so these
