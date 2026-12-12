@@ -1,5 +1,6 @@
 import {CANONICAL_ORIGIN} from '@/app/config'
 import EventReviewBanner from '@/components/client/EventReview/EventReviewBanner'
+import FloorPlanMini from '@/components/client/FloorPlan/FloorPlanMini'
 import EventDetailPage, {
     EventDetailPageDataProps,
     EventDetailPageSearchParams
@@ -681,6 +682,12 @@ export default async function EventDetail(
                                     }]} />
                             }
                         </div>
+                    }
+
+                    {/* Where the room is, on the group's floor plan. */}
+                    {!!eventDetail.venue && !!groupDetail.has_floor_plan &&
+                        <FloorPlanMini className="ml-11 mb-4 max-w-[420px]" groupId={groupDetail.id} groupHandle={groupDetail.name}
+                            timezone={groupDetail.timezone} lang={lang} highlightVenueId={eventDetail.venue.id}/>
                     }
 
                     {!!eventDetail.meeting_url &&

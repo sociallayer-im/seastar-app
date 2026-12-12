@@ -131,6 +131,8 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
 
                     <ScheduleViewSwitcher
                         venueUrl={data.venueUrl}
+                                floorplanUrl={data.floorplanUrl}
+                                floorplanLabel={lang['Floor plan']}
                         compactUrl={data.compactUrl}
                         weeklyUrl={data.weeklyUrl}
                         listingUrl={data.listingUrl}
@@ -173,6 +175,8 @@ export default function ScheduleWeekView({ groupDetail, data: initialData, lang,
                     <div className="mr-3">
                         <ScheduleViewSwitcher
                             venueUrl={data.venueUrl}
+                                floorplanUrl={data.floorplanUrl}
+                                floorplanLabel={lang['Floor plan']}
                             dropdown={true}
                             compactUrl={data.compactUrl}
                             weeklyUrl={data.weeklyUrl}

@@ -1,6 +1,6 @@
 import {SolaSdkFunctionParams} from '../types'
 import {request, requestOrNull} from '../request'
-import {VenueAvailability, VenueDetail} from './types'
+import {GroupFloorPlan, VenueAvailability, VenueDetail} from './types'
 import {resolvePlaceId} from '../place'
 
 /**
@@ -14,6 +14,18 @@ export const getVenueDetailById = async function ({params: {venueId, authToken},
     authToken?: string
 }>) {
     return await requestOrNull<VenueDetail>(`/venues/${encodeURIComponent(venueId)}`, {
+        authToken,
+        clientMode,
+        ...(authToken ? {noCache: true} : {})
+    })
+}
+
+/** A group's floor plan and its venues (public). */
+export const getGroupFloorPlan = async function ({params: {groupId, authToken}, clientMode}: SolaSdkFunctionParams<{
+    groupId: string,
+    authToken?: string
+}>) {
+    return await requestOrNull<GroupFloorPlan>(`/groups/${encodeURIComponent(groupId)}/floor_plan`, {
         authToken,
         clientMode,
         ...(authToken ? {noCache: true} : {})
@@ -35,7 +47,9 @@ const venueBody = (venue: Partial<VenueDetail>, placeId: string | null) => ({
         image_urls: venue.image_urls || undefined,
         track_ids: venue.track_ids || undefined,
         start_date: venue.start_date,
-        end_date: venue.end_date
+        end_date: venue.end_date,
+        bookable: venue.bookable,
+        floor_plan_zone: venue.floor_plan_zone
     }
 })
 

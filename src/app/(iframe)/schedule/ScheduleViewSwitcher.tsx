@@ -3,12 +3,15 @@
 import {buttonVariants} from '@/components/shadcn/Button'
 import DropdownMenu from '@/components/client/DropdownMenu'
 
-export default function ScheduleViewSwitcher({weeklyUrl, compactUrl, listingUrl, currView, dropdown, venueUrl}: {
+export default function ScheduleViewSwitcher({weeklyUrl, compactUrl, listingUrl, currView, dropdown, venueUrl, floorplanUrl, floorplanLabel}: {
     weeklyUrl: string,
     listingUrl: string,
     compactUrl: string,
     venueUrl: string,
-    currView: 'week' | 'day' | 'list' | 'compact' | 'venue',
+    /** Only for a group with a floor plan. */
+    floorplanUrl?: string,
+    floorplanLabel?: string,
+    currView: 'week' | 'day' | 'list' | 'compact' | 'venue' | 'floorplan',
     dropdown?: boolean
 }) {
     const activeStyle = {
@@ -22,6 +25,7 @@ export default function ScheduleViewSwitcher({weeklyUrl, compactUrl, listingUrl,
         {label: 'Venue', value: 'venue', href: venueUrl},
         {label: 'List', value: 'list', href: listingUrl},
         {label: 'Week', value: 'week', href: weeklyUrl},
+        ...(floorplanUrl ? [{label: floorplanLabel || 'Floor plan', value: 'floorplan', href: floorplanUrl}] : []),
     ]
 
     const selected = opts.find(({value}) => value === currView)
@@ -29,7 +33,7 @@ export default function ScheduleViewSwitcher({weeklyUrl, compactUrl, listingUrl,
     return !dropdown ? <div className="flex-row-item-center rounded-[8px] bg-[#ececec] py-[5px] px-[5px] ml-4">
             {
                 opts.map(({label, value, href}) => {
-                    return <a className={`${buttonVariants({ variant: "ghost", size: 'sm' })} ${value==='compact' ? 'w-[94px]': 'w-[74px]'} rounded-[6px] text-[#C3C7C3] hover:text-[#272928]`}
+                    return <a className={`${buttonVariants({ variant: "ghost", size: 'sm' })} ${value==='compact' || value==='floorplan' ? 'w-[94px]': 'w-[74px]'} rounded-[6px] text-[#C3C7C3] hover:text-[#272928]`}
                               href={href}
                               key={value}
                               style={currView === value ? activeStyle : {}}>{label}</a>

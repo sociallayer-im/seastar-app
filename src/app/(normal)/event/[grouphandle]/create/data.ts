@@ -23,6 +23,26 @@ import {
 } from "@sola/sdk"
 import { CLIENT_MODE } from "@/app/config"
 
+/** From the floor plan's "create an event here": a venue and a free slot. */
+export interface CreateEventPrefill {
+  venue_id?: string
+  start_time?: string
+  end_time?: string
+}
+
+function prefilledSlot(prefill: CreateEventPrefill | undefined, venues: VenueDetail[]): Partial<EventDraftType> {
+  if (!prefill) return {}
+  const slot: Partial<EventDraftType> = {}
+  if (prefill.venue_id && venues.some(v => v.id === prefill.venue_id)) slot.venue_id = prefill.venue_id
+  const start = prefill.start_time ? new Date(prefill.start_time) : null
+  const end = prefill.end_time ? new Date(prefill.end_time) : null
+  if (start && end && !isNaN(start.getTime()) && !isNaN(end.getTime()) && end > start) {
+    slot.start_time = start.toISOString()
+    slot.end_time = end.toISOString()
+  }
+  return slot
+}
+
 export interface CreateEventPageDataProps {
   grouphandle: string
 }
@@ -111,15 +131,18 @@ export async function filterVenuesForProfile(
   groupDetail: GroupDetail,
   currProfile: Profile | null | undefined,
   isManager: boolean,
-  authToken?: string
+  authToken?: string,
+  /** The event's current venue, kept even when it no longer takes bookings. */
+  keepVenueId?: string | null
 ): Promise<VenueDetail[]> {
   // The group payload embeds the light Venue view; the event form needs
   // availabilities/track_ids, so hydrate each venue's detail. Both callers are
   // signed in, so the token goes along.
   const lightVenues = (groupDetail.venues || []) as Venue[]
-  const venues = (await Promise.all(lightVenues.map(v =>
+  // A venue that is not bookable is on the floor plan only (soon refuses it).
+  const venues = ((await Promise.all(lightVenues.map(v =>
     getVenueDetailById({ params: { venueId: v.id, authToken }, clientMode: CLIENT_MODE }).catch(() => null)
-  ))).filter(Boolean) as VenueDetail[]
+  ))).filter(Boolean) as VenueDetail[]).filter(v => v.bookable !== false || v.id === keepVenueId)
   if (isManager) return venues
 
   const restrictedTrackIds = Array.from(new Set(
@@ -146,7 +169,8 @@ export async function filterVenuesForProfile(
 
 export default async function CreateEventPageData({
   params,
-}: CreateEventDataProps) {
+  prefill,
+}: CreateEventDataProps & { prefill?: CreateEventPrefill }) {
   const currProfile = await getCurrProfile()
   if (!currProfile) {
     redirect("/")
@@ -178,6 +202,7 @@ export default async function CreateEventPageData({
       ...emptyEvent,
       group_id: groupDetail.id,
       timezone: canonicalTimezone(groupDetail.timezone),
+      ...prefilledSlot(prefill, availableVenues),
     },
     groupDetail,
     isGroupOwner: isOwner,

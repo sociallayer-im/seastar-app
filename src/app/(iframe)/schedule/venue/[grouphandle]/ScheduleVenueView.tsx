@@ -41,7 +41,8 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
 
     // 获取所有唯一的场馆
     const venues = useMemo(() => {
-        const groupVenues = groupDetail.venues || []
+        // A space that takes no events gets no column (the floor plan shows it).
+        const groupVenues = (groupDetail.venues || []).filter(v => v.bookable !== false)
         // An event's venue isn't guaranteed to be in this group's own venue
         // list (e.g. ethchiangmai2025's events reference 4Seas Nimman venues
         // that were never added to ethchiangmai2025's own `venues`). Without
@@ -245,6 +246,8 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
                                 list={filterList}/>
                             <ScheduleViewSwitcher
                                 venueUrl={data.venueUrl}
+                                floorplanUrl={data.floorplanUrl}
+                                floorplanLabel={lang['Floor plan']}
                                 compactUrl={data.compactUrl}
                                 weeklyUrl={data.weeklyUrl}
                                 listingUrl={data.listingUrl}
@@ -273,6 +276,8 @@ export default function ScheduleVenueView({ data: initialData, groupDetail, even
                         <div className="ml-3">
                             <ScheduleViewSwitcher
                                 venueUrl={data.venueUrl}
+                                floorplanUrl={data.floorplanUrl}
+                                floorplanLabel={lang['Floor plan']}
                                 dropdown={true}
                                 compactUrl={data.compactUrl}
                                 weeklyUrl={data.weeklyUrl}

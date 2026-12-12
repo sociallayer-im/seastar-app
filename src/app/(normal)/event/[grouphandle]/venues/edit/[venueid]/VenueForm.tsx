@@ -24,7 +24,9 @@ import { Dictionary } from '@/lang'
 import { Input } from '@/components/shadcn/Input'
 import { Button, buttonVariants } from '@/components/shadcn/Button'
 import { Switch } from '@/components/shadcn/Switch'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getGroupFloorPlan, FloorPlan } from '@sola/sdk'
+import { CLIENT_MODE } from '@/app/config'
 import {
     categorizeTimeslotByWeekDay,
     checkTimeSlotOverlapInWeekDay,
@@ -141,6 +143,14 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
     const { uploadImage } = useUploadImage()
 
     const [draft, setDraft] = useState<VenueDraft>(venueDetail)
+    // The group's floor plan zones, to say which one is this venue.
+    const [zones, setZones] = useState<FloorPlan['zones']>([])
+    useEffect(() => {
+        if (!venueDetail.group_id) return
+        getGroupFloorPlan({params: {groupId: venueDetail.group_id}, clientMode: CLIENT_MODE})
+            .then(res => setZones(res?.floor_plan?.zones || []))
+            .catch(() => {})
+    }, [venueDetail.group_id])
     const [enableTimeslots, setEnableTimeslots] = useState(
         !!(venueDetail.availabilities?.some(a => a.day_of_week && !a.day))
     )
@@ -369,6 +379,30 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
                 <Input className="w-full" value={draft.website || ''}
                     onChange={(e) => setDraft({ ...draft, website: e.target.value })} />
             </div>
+
+            <div className="my-8">
+                <div className="flex-row-item-center justify-between">
+                    <div className="font-semibold mb-1">{lang['Bookable']}</div>
+                    <Switch onClick={() => setDraft({ ...draft, bookable: draft.bookable === false })}
+                        checked={draft.bookable !== false} />
+                </div>
+                <div className="text-xs text-gray-500">{lang['Turn off for spaces that are shown on the floor plan but do not host events']}</div>
+            </div>
+
+            {(zones.length > 0 || !!draft.floor_plan_zone) &&
+                <div className="my-8">
+                    <div className="font-semibold mb-1">{lang['Area on the floor plan']}</div>
+                    <select className="w-full h-10 rounded-lg bg-[#F8F8F8] px-3 text-sm outline-none"
+                        aria-label={lang['Area on the floor plan']}
+                        value={draft.floor_plan_zone || ''}
+                        onChange={e => setDraft({ ...draft, floor_plan_zone: e.target.value || null })}>
+                        <option value="">{lang['Not on the floor plan']}</option>
+                        {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+                        {!!draft.floor_plan_zone && !zones.some(z => z.id === draft.floor_plan_zone) &&
+                            <option value={draft.floor_plan_zone}>{draft.floor_plan_zone}</option>}
+                    </select>
+                </div>
+            }
 
             <div className="my-8 flex-row-item-center justify-between">
                 <div className="font-semibold mb-1">{lang['Require Approval (Optional)']}</div>

@@ -106,7 +106,7 @@ export default async function EditEventData({
           clientMode: CLIENT_MODE,
         })
       : Promise.resolve(null as Recurring | null),
-    filterVenuesForProfile(groupDetail, currProfile, isOwner || isManager, authToken),
+    filterVenuesForProfile(groupDetail, currProfile, isOwner || isManager, authToken, eventDetail.venue?.id),
     // Without this the editor showed the application-form section switched off
     // on an event that has one, so an organizer opening the page saw their
     // questions vanish — and building them again replaced the originals, taking

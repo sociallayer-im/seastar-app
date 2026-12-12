@@ -6,6 +6,7 @@ import { cfImage, displayProfileName, getAuth, prefixUrl } from '@/utils'
 import SelectedBadgeWannaSend from '@/components/client/SelectedBadgeWannaSend'
 import SignInPanel from '@/components/SignInPanel'
 import Img from '@/components/Img'
+import FloorPlanMini from '@/components/client/FloorPlan/FloorPlanMini'
 import EventHomeFilter from '@/components/client/EventHomeFilter'
 import EventListGroupedByDate from '@/components/EventListGroupedByDate'
 import dynamic from 'next/dynamic'
@@ -364,6 +365,11 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
                         <Img className="w-full h-auto"
                             src={cfImage(groupDetail.banner_image_url, { width: 656, format: 'auto', quality: 85 })} alt="" />
                     </a>
+                }
+
+                {!!groupDetail.has_floor_plan &&
+                    <FloorPlanMini className="mt-3" groupId={groupDetail.id} groupHandle={groupDetail.name}
+                        timezone={groupDetail.timezone} lang={lang}/>
                 }
 
                 {!!groupDetail.venues.length &&

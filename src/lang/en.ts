@@ -1572,6 +1572,23 @@ export const en = {
     "Row {row}": "Row {row}",
     "Invitation results": "Invitation results",
     "Email delivery runs in the background. Recipients without an account need to accept after signing in.": "Email delivery runs in the background. Recipients without an account need to accept after signing in.",
+    "Floor plan": "Floor plan",
+    "In use": "In use",
+    "Starts soon": "Starts soon",
+    "Vacant": "Vacant",
+    "Not bookable": "Not bookable",
+    "Bookable": "Bookable",
+    "Turn off for spaces that are shown on the floor plan but do not host events": "Turn off for spaces that are shown on the floor plan but do not host events",
+    "Area on the floor plan": "Area on the floor plan",
+    "Not on the floor plan": "Not on the floor plan",
+    "Events on this day": "Events on this day",
+    "No events on this day": "No events on this day",
+    "Free times": "Free times",
+    "Create an event here": "Create an event here",
+    "This space does not host events": "This space does not host events",
+    "Tap an area on the plan to see its events": "Tap an area on the plan to see its events",
+    "Capacity {n}": "Capacity {n}",
+    "Now": "Now",
 }
 
 export type Dictionary = typeof en;

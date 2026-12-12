@@ -94,12 +94,14 @@ export interface IframeSchedulePageDataType {
     isIframe?: boolean
     currDate: string
     venueUrl: string
+    /** '' when the group has no floor plan. */
+    floorplanUrl: string
 }
 
 export interface IframeSchedulePageDataProps {
     searchParams: IframeSchedulePageSearchParams,
     groupDetail: GroupDetail,
-    view: 'week' | 'day' | 'list' | 'compact' | 'venue',
+    view: 'week' | 'day' | 'list' | 'compact' | 'venue' | 'floorplan',
     authToken: string | null | undefined,
     currPath: string | null | undefined
     /** See CalculateGridPositionProps.noCache — only pass false from a
@@ -245,6 +247,7 @@ export async function IframeSchedulePageData({   searchParams,
     const listingUrl = viewPath('list') + query
     const compactUrl = viewPath('compact') + query
     const venueUrl = `/schedule/venue/${groupName}`
+    const floorplanUrl = groupDetail.has_floor_plan ? viewPath('floorplan') + query : ''
 
     const isMultiDay = (event: IframeSchedulePageDataEvent) => {
         const tz = groupDetail.timezone || 'UTC'
@@ -286,7 +289,7 @@ export async function IframeSchedulePageData({   searchParams,
         events,
         tags: groupDetail.event_tag_list || [],
         tracks: groupDetail.tracks || [],
-        venues: groupDetail.venues || [],
+        venues: (groupDetail.venues || []).filter(v => v.bookable !== false),
         filters: filters,
         currDate: startDate ? startDate : dayjs.tz(undefined, groupDetail.timezone || dayjs.tz.guess()).format('YYYY-MM-DD'),
         weeklyUrl,
@@ -295,6 +298,7 @@ export async function IframeSchedulePageData({   searchParams,
         isFiltered,
         eventHomeUrl,
         venueUrl,
+        floorplanUrl,
         isIframe
     }
 }
@@ -349,10 +353,12 @@ export function scheduleGroup(group: GroupDetail): GroupDetail {
         nickname: group.nickname,
         image_url: group.image_url,
         timezone: group.timezone,
+        has_floor_plan: group.has_floor_plan,
         event_tag_list: group.event_tag_list,
         tracks: (group.tracks || []).map(t => ({id: t.id, name: t.name, title: t.title}) as Track),
         venues: (group.venues || []).map(v => ({
-            id: v.id, name: v.name, image_urls: (v as Venue & {image_urls?: string[]}).image_urls
+            id: v.id, name: v.name, image_urls: (v as Venue & {image_urls?: string[]}).image_urls,
+            bookable: v.bookable
         }) as unknown as Venue),
     } as GroupDetail
 }

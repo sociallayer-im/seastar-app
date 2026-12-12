@@ -89,6 +89,8 @@ export interface GroupDetail extends Group {
     children: Group[]
     tracks: Track[]
     venues: Venue[]
+    /** The floor plan itself is getGroupFloorPlan. */
+    has_floor_plan?: boolean
     // No roster: pages that list members fetch getMembershipByGroupId.
     owner?: Profile | null
     managers_count?: number
@@ -171,6 +173,32 @@ export interface Venue {
     start_date: string | null
     end_date: string | null
     archived: boolean
+    /** false: shown on the floor plan and venue list, but events cannot book it. */
+    bookable?: boolean
+    /** The zone of the group's floor plan (FloorPlan.zones[].id) that is this venue. */
+    floor_plan_zone?: string | null
+}
+
+/**
+ * A group's floor plan, drawn as SVG (FloorPlanSvg). Coordinates are in a
+ * width × height box. Data, not markup: soon accepts only these keys.
+ */
+export interface FloorPlan {
+    version: 1
+    width: number
+    height: number
+    /** Line art: one path, filled even-odd. */
+    art: string
+    texts: {text: string, x: number, y: number, size: number, rotate?: number, length?: number, outline?: boolean, cjk?: boolean}[]
+    quads: [number, number][][]
+    circles: {cx: number, cy: number, r: number, dashed?: boolean}[]
+    zones: {id: string, name: string, points: [number, number][]}[]
+}
+
+export interface GroupFloorPlan {
+    group_id: string
+    floor_plan: FloorPlan | null
+    venues: VenueDetail[]
 }
 
 /**

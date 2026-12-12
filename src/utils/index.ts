@@ -1207,7 +1207,7 @@ export const formatVenueDate = (venue: VenueDetail, lang: Dictionary) => {
     }
 }
 
-export function getInterval(startDate?: string, view: 'week' | 'day' | 'list' | 'compact' | 'venue' = 'week', timezone: string = dayjs.tz.guess()) {
+export function getInterval(startDate?: string, view: 'week' | 'day' | 'list' | 'compact' | 'venue' | 'floorplan' = 'week', timezone: string = dayjs.tz.guess()) {
     let start = dayjs()
 
     try {
@@ -1226,6 +1226,7 @@ export function getInterval(startDate?: string, view: 'week' | 'day' | 'list' | 
         case 'day':
         case 'compact':
         case 'venue':
+        case 'floorplan':
             return {
                 start: start.format('YYYY-MM-DD'),
                 end: start.format('YYYY-MM-DD')
