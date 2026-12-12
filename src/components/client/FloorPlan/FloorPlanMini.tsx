@@ -1,44 +1,41 @@
 'use client'
 
 import {useEffect, useState} from 'react'
-import {getGroupFloorPlan, getScheduleEvents, GroupFloorPlan, ScheduleEvent} from '@sola/sdk'
-import {CLIENT_MODE} from '@/app/config'
-import dayjs from '@/libs/dayjs'
 import {Dictionary} from '@/lang'
 import FloorPlanSvg from './FloorPlanSvg'
+import {FloorPlanMiniData, loadFloorPlanMini} from './load'
 import {zoneStates, ZONE_STROKE} from './status'
 
 /**
  * A thumbnail of the group's floor plan tinted with what is on right now,
- * linking to the floor plan schedule. Loads after the page, so it never holds
- * the page up; `highlight` outlines one zone (an event's venue) instead.
+ * linking to the floor plan schedule. `initial` (loadFloorPlanMini on the
+ * server) puts it in the first paint; without it, it loads after the page.
+ * `highlightVenueId` outlines one zone (an event's venue) instead.
  */
-export default function FloorPlanMini({groupId, groupHandle, timezone, lang, highlightVenueId, className}: {
+export default function FloorPlanMini({groupId, groupHandle, timezone, lang, highlightVenueId, className, initial}: {
     groupId: string
     groupHandle: string
     timezone?: string | null
     lang: Dictionary
     highlightVenueId?: string | null
     className?: string
+    initial?: FloorPlanMiniData
 }) {
-    const [plan, setPlan] = useState<GroupFloorPlan | null>(null)
-    const [events, setEvents] = useState<ScheduleEvent[]>([])
-    const [now, setNow] = useState(() => new Date())
+    const [data, setData] = useState<FloorPlanMiniData | null>(initial || null)
+    // The server's clock first, so hydration matches; then the browser's.
+    const [now, setNow] = useState(() => new Date(initial?.at ?? Date.now()))
 
     useEffect(() => {
-        const tz = timezone || 'UTC'
-        const today = dayjs.tz(new Date(), tz).format('YYYY-MM-DD')
-        getGroupFloorPlan({params: {groupId}, clientMode: CLIENT_MODE}).then(setPlan).catch(() => {})
-        if (!highlightVenueId) {
-            getScheduleEvents({
-                params: {filters: {group_id: groupId, start_date: today, end_date: today, timezone: tz}, limit: 400},
-                clientMode: CLIENT_MODE
-            }).then(setEvents).catch(() => {})
+        if (!initial) {
+            loadFloorPlanMini({groupId, timezone, withEvents: !highlightVenueId}).then(setData).catch(() => {})
         }
+        setNow(new Date())
         const timer = setInterval(() => setNow(new Date()), 60 * 1000)
         return () => clearInterval(timer)
-    }, [groupId, timezone, highlightVenueId])
+    }, [groupId, timezone, highlightVenueId, initial])
 
+    const plan = data?.plan
+    const events = data?.events || []
     if (!plan?.floor_plan) return null
     const floorPlan = plan.floor_plan
     const states = zoneStates(floorPlan, plan.venues, events, now)
@@ -49,7 +46,7 @@ export default function FloorPlanMini({groupId, groupHandle, timezone, lang, hig
 
     return <a href={`/event/${groupHandle}/schedule/floorplan`} className={`block rounded-lg border border-gray-200 overflow-hidden bg-white hover:shadow-md transition-shadow ${className || ''}`}
               aria-label={lang['Floor plan']}>
-        <FloorPlanSvg plan={floorPlan}
+        <FloorPlanSvg plan={floorPlan} artUrl={plan.art_url}
                       states={highlightZone
                           ? Object.fromEntries(floorPlan.zones.map(z => [z.id, {status: z.id === highlightZone ? 'free' : 'none', venue: null, event: null}]))
                           : states}

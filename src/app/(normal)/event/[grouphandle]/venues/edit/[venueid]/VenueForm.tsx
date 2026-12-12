@@ -147,7 +147,7 @@ export default function VenueForm({ tracks = [], lang, venueDetail, onConfirm, i
     const [zones, setZones] = useState<FloorPlan['zones']>([])
     useEffect(() => {
         if (!venueDetail.group_id) return
-        getGroupFloorPlan({params: {groupId: venueDetail.group_id}, clientMode: CLIENT_MODE})
+        getGroupFloorPlan({params: {groupId: venueDetail.group_id, compact: true}, clientMode: CLIENT_MODE})
             .then(res => setZones(res?.floor_plan?.zones || []))
             .catch(() => {})
     }, [venueDetail.group_id])

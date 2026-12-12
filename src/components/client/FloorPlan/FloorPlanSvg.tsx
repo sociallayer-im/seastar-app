@@ -1,5 +1,6 @@
 'use client'
 
+import {memo} from 'react'
 import type {FloorPlan} from '@sola/sdk'
 import {ZONE_FILL, ZONE_STROKE, ZoneState} from './status'
 
@@ -9,10 +10,12 @@ const LATIN_FONT = "'DIN Alternate','Barlow Semi Condensed','Arial Narrow',Arial
 /**
  * A group's floor plan (soon's FloorPlan data) as SVG, each zone tinted by
  * its state. Zones are under the line art, so walls and labels stay on top;
- * with `onSelect` every zone is a button.
+ * with `onSelect` every zone is a button. The line art is `artUrl` (the
+ * API's cached SVG) when given, else drawn from the plan.
  */
-export default function FloorPlanSvg({plan, states, selected, onSelect, zoneTitle, className}: {
+export default function FloorPlanSvg({plan, artUrl, states, selected, onSelect, zoneTitle, className}: {
     plan: FloorPlan
+    artUrl?: string | null
     states?: Record<string, ZoneState>
     selected?: string | null
     onSelect?: (zoneId: string) => void
@@ -45,23 +48,30 @@ export default function FloorPlanSvg({plan, states, selected, onSelect, zoneTitl
                 <title>{title}</title>
             </polygon>
         })}
-        <g pointerEvents="none">
-            <path d={plan.art} fill="#111" fillRule="evenodd"/>
-            {plan.quads.map((q, i) =>
-                <polygon key={i} points={q.map(p => p.join(',')).join(' ')} fill="none" stroke="#111" strokeWidth={1.3}/>)}
-            {plan.circles.map((c, i) =>
-                <circle key={i} cx={c.cx} cy={c.cy} r={c.r} fill="none" stroke="#111" strokeWidth={1.3}
-                        strokeDasharray={c.dashed ? '4 4' : undefined}/>)}
-            {plan.texts.map((t, i) =>
-                <text key={i} x={t.x} y={t.y} fontSize={t.size}
-                      fontFamily={t.cjk ? CJK_FONT : LATIN_FONT}
-                      fontWeight={t.cjk ? 500 : 600}
-                      textLength={t.length || undefined}
-                      lengthAdjust={t.length ? 'spacingAndGlyphs' : undefined}
-                      transform={t.rotate ? `rotate(${t.rotate} ${t.x} ${t.y})` : undefined}
-                      fill={t.outline ? 'none' : '#111'}
-                      stroke={t.outline ? '#111' : undefined}
-                      strokeWidth={t.outline ? 1.2 : undefined}>{t.text}</text>)}
-        </g>
+        {artUrl
+            ? <image href={artUrl} width={plan.width} height={plan.height} pointerEvents="none"/>
+            : <StaticLayer plan={plan}/>}
     </svg>
 }
+
+/** Walls, shapes and labels: the same for every state, so drawn once per plan. */
+const StaticLayer = memo(function StaticLayer({plan}: {plan: FloorPlan}) {
+    return <g pointerEvents="none">
+        {plan.art && <path d={plan.art} fill="#111" fillRule="evenodd"/>}
+        {(plan.quads || []).map((q, i) =>
+            <polygon key={i} points={q.map(p => p.join(',')).join(' ')} fill="none" stroke="#111" strokeWidth={1.3}/>)}
+        {(plan.circles || []).map((c, i) =>
+            <circle key={i} cx={c.cx} cy={c.cy} r={c.r} fill="none" stroke="#111" strokeWidth={1.3}
+                    strokeDasharray={c.dashed ? '4 4' : undefined}/>)}
+        {(plan.texts || []).map((t, i) =>
+            <text key={i} x={t.x} y={t.y} fontSize={t.size}
+                  fontFamily={t.cjk ? CJK_FONT : LATIN_FONT}
+                  fontWeight={t.cjk ? 500 : 600}
+                  textLength={t.length || undefined}
+                  lengthAdjust={t.length ? 'spacingAndGlyphs' : undefined}
+                  transform={t.rotate ? `rotate(${t.rotate} ${t.x} ${t.y})` : undefined}
+                  fill={t.outline ? 'none' : '#111'}
+                  stroke={t.outline ? '#111' : undefined}
+                  strokeWidth={t.outline ? 1.2 : undefined}>{t.text}</text>)}
+    </g>
+})

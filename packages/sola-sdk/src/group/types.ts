@@ -182,22 +182,28 @@ export interface Venue {
 /**
  * A group's floor plan, drawn as SVG (FloorPlanSvg). Coordinates are in a
  * width × height box. Data, not markup: soon accepts only these keys.
+ * A compact read (pages) leaves out the static layer — art, texts, quads,
+ * circles — which is then GroupFloorPlan.art_url, a cached SVG image.
  */
 export interface FloorPlan {
     version: 1
     width: number
     height: number
     /** Line art: one path, filled even-odd. */
-    art: string
-    texts: {text: string, x: number, y: number, size: number, rotate?: number, length?: number, outline?: boolean, cjk?: boolean}[]
-    quads: [number, number][][]
-    circles: {cx: number, cy: number, r: number, dashed?: boolean}[]
+    art?: string
+    texts?: {text: string, x: number, y: number, size: number, rotate?: number, length?: number, outline?: boolean, cjk?: boolean}[]
+    quads?: [number, number][][]
+    circles?: {cx: number, cy: number, r: number, dashed?: boolean}[]
     zones: {id: string, name: string, points: [number, number][]}[]
 }
 
 export interface GroupFloorPlan {
     group_id: string
     floor_plan: FloorPlan | null
+    /** The static layer as SVG; changes whenever the plan does. */
+    art_path?: string | null
+    /** art_path on the API host (set by getGroupFloorPlan). */
+    art_url?: string | null
     venues: VenueDetail[]
 }
 

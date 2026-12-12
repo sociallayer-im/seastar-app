@@ -21,7 +21,7 @@ export default async function IframeScheduleFloorPlanPage(props: SchedulePagePro
 
     const [data, plan] = await Promise.all([
         IframeSchedulePageData({searchParams: {...searchParams, start_date: startDate}, groupDetail, view: 'floorplan', authToken, currPath}),
-        getGroupFloorPlan({params: {groupId: groupDetail.id}, clientMode: CLIENT_MODE}),
+        getGroupFloorPlan({params: {groupId: groupDetail.id, compact: true}, clientMode: CLIENT_MODE}),
     ])
     if (!plan?.floor_plan) redirect(data.compactUrl)
 
@@ -29,6 +29,7 @@ export default async function IframeScheduleFloorPlanPage(props: SchedulePagePro
         data={data}
         groupDetail={groupDetail}
         plan={plan.floor_plan}
+        artUrl={plan.art_url}
         venues={plan.venues}
         lang={lang}/>
 }

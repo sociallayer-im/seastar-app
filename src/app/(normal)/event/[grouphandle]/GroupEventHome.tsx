@@ -7,6 +7,7 @@ import SelectedBadgeWannaSend from '@/components/client/SelectedBadgeWannaSend'
 import SignInPanel from '@/components/SignInPanel'
 import Img from '@/components/Img'
 import FloorPlanMini from '@/components/client/FloorPlan/FloorPlanMini'
+import type { FloorPlanMiniData } from '@/components/client/FloorPlan/load'
 import EventHomeFilter from '@/components/client/EventHomeFilter'
 import EventListGroupedByDate from '@/components/EventListGroupedByDate'
 import dynamic from 'next/dynamic'
@@ -40,9 +41,11 @@ interface GroupEventHomeProps {
     initialProjectId?: string
     /** From ?tab=people&profile=<id>: open that card's detail. */
     initialProfileId?: string
+    /** The sidebar floor plan's data, loaded with the page. */
+    floorPlan?: FloorPlanMiniData
 }
 
-export default function GroupEventHome({ data, lang, langType, initialTab, initialProjectId, initialProfileId }: GroupEventHomeProps) {
+export default function GroupEventHome({ data, lang, langType, initialTab, initialProjectId, initialProfileId, floorPlan }: GroupEventHomeProps) {
     const {
         groupDetail,
         events,
@@ -369,7 +372,7 @@ export default function GroupEventHome({ data, lang, langType, initialTab, initi
 
                 {!!groupDetail.has_floor_plan &&
                     <FloorPlanMini className="mt-3" groupId={groupDetail.id} groupHandle={groupDetail.name}
-                        timezone={groupDetail.timezone} lang={lang}/>
+                        timezone={groupDetail.timezone} lang={lang} initial={floorPlan}/>
                 }
 
                 {!!groupDetail.venues.length &&

@@ -18,10 +18,11 @@ import {IframeSchedulePageData, IframeSchedulePageDataType, IframeSchedulePageSe
 const OPEN_HOUR = 8
 const CLOSE_HOUR = 22
 
-export default function ScheduleFloorPlanView({data: initialData, groupDetail, plan, venues, lang}: {
+export default function ScheduleFloorPlanView({data: initialData, groupDetail, plan, artUrl, venues, lang}: {
     data: IframeSchedulePageDataType
     groupDetail: GroupDetail
     plan: FloorPlan
+    artUrl?: string | null
     venues: VenueDetail[]
     lang: Dictionary
 }) {
@@ -254,7 +255,7 @@ export default function ScheduleFloorPlanView({data: initialData, groupDetail, p
                                 }}>{lang['Now']}</button>}
                 </div>
                 <div className="rounded-xl border border-gray-200 overflow-hidden bg-white">
-                    <FloorPlanSvg plan={plan} states={states} selected={selected}
+                    <FloorPlanSvg plan={plan} artUrl={artUrl} states={states} selected={selected}
                                   onSelect={id => select(id === selected ? null : id)}
                                   zoneTitle={zoneTitle} className="w-full h-auto block"/>
                 </div>

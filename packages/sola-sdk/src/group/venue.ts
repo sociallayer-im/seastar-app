@@ -1,3 +1,4 @@
+import {getSdkConfig} from '../client'
 import {SolaSdkFunctionParams} from '../types'
 import {request, requestOrNull} from '../request'
 import {GroupFloorPlan, VenueAvailability, VenueDetail} from './types'
@@ -20,16 +21,22 @@ export const getVenueDetailById = async function ({params: {venueId, authToken},
     })
 }
 
-/** A group's floor plan and its venues (public). */
-export const getGroupFloorPlan = async function ({params: {groupId, authToken}, clientMode}: SolaSdkFunctionParams<{
+/**
+ * A group's floor plan and its venues (public). `compact` leaves the static
+ * layer out of the plan; draw it from `art_url` instead.
+ */
+export const getGroupFloorPlan = async function ({params: {groupId, authToken, compact}, clientMode}: SolaSdkFunctionParams<{
     groupId: string,
-    authToken?: string
+    authToken?: string,
+    compact?: boolean
 }>) {
-    return await requestOrNull<GroupFloorPlan>(`/groups/${encodeURIComponent(groupId)}/floor_plan`, {
+    const plan = await requestOrNull<GroupFloorPlan>(`/groups/${encodeURIComponent(groupId)}/floor_plan${compact ? '?compact=1' : ''}`, {
         authToken,
         clientMode,
         ...(authToken ? {noCache: true} : {})
     })
+    if (plan?.art_path) plan.art_url = `${getSdkConfig(clientMode).api}${plan.art_path}`
+    return plan
 }
 
 const venueBody = (venue: Partial<VenueDetail>, placeId: string | null) => ({
