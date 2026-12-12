@@ -1,6 +1,6 @@
 import {Profile} from '../profile'
 import {Group} from '../group'
-import {Place} from '../place'
+import {MapPlace, Place} from '../place'
 
 export type EventKind = null | "talk" | "panel" | "workshop" | "activity" | "seminar" | "conference" | "meetup" | "networking" | "training" | "exhibition" | "other" | "hackathon" | "demoday" | "social" | "openmic" | "wellness" | "tour"
 
@@ -51,6 +51,8 @@ export interface Event {
     created_at: string,
     group: Group | null,
     place: Place | null,
+    /** Where to show and open in a map: the event's place, else its venue's. */
+    map_place?: MapPlace | null,
     venue: EventVenueRef | null,
     owner: Profile,
     track: EventTrackRef | null,
@@ -244,6 +246,8 @@ export interface EventDraftType {
     geo_lat?: number | string | null
     geo_lng?: number | string | null
     location_data?: string | null
+    amap_poi_id?: string | null
+    country_code?: string | null
 }
 
 /** RecurringBlueprint (:with_events adds events). */

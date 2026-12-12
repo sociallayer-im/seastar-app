@@ -4,6 +4,33 @@ import DropdownMenu, {DropdownTrigger} from "@/components/client/DropdownMenu"
 import {useCallback, useEffect, useMemo, useState} from "react"
 import {debounce} from '@/utils/debounce'
 import {useMapsLibrary} from '@vis.gl/react-google-maps'
+import {lookupPlaces, PlaceCandidate} from '@sola/sdk'
+import {CLIENT_MODE} from '@/app/config'
+import {getAuth} from '@/utils'
+
+/** A row of the picker: Google's prediction, or a place found on Amap. */
+type Option = google.maps.places.QueryAutocompletePrediction & {amap?: PlaceCandidate}
+
+const CJK = /[\u3400-\u9fff]/
+const AMAP_LINK = /https?:\/\/\S*amap\.com\S*/
+
+// Amap covers mainland China, where Google often cannot be reached: asked
+// for every search, and listed first for Chinese text or a pasted Amap link.
+async function searchAmap(keyword: string): Promise<Option[]> {
+    const authToken = getAuth()
+    if (!authToken) return []
+    try {
+        const places = await lookupPlaces({params: {query: keyword, authToken}, clientMode: CLIENT_MODE})
+        return places.map(place => ({
+            description: place.name,
+            place_id: `amap:${place.amap_poi_id || `${place.latitude},${place.longitude}`}`,
+            structured_formatting: {main_text: place.name, secondary_text: place.address || ''},
+            amap: place,
+        }) as Option)
+    } catch {
+        return []
+    }
+}
 
 export interface SelectVenue extends Omit<LocationInputProps, 'venues'> {
     onSwitchToCreateLocation: () => void
@@ -22,14 +49,13 @@ export default function SearchLocation({
         return !!placesLib && new placesLib.PlacesService(document.querySelector('#gmap') as HTMLDivElement)
     }, [placesLib])
 
-    const [predictions, setPredictions] = useState<google.maps.places.QueryAutocompletePrediction[]>([])
+    const [predictions, setPredictions] = useState<Option[]>([])
     const dropdown: DropdownTrigger = {trigger: null}
     const sessionToken = useMemo(() => {
         return !!placesLib ? new placesLib.AutocompleteSessionToken() : undefined
     }, [placesLib])
 
     const handleSearch = useCallback(debounce(async (keyword: string) => {
-        if (!AutocompleteService) return
 
         // check if the keyword is geo point
         const rex = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/
@@ -45,21 +71,36 @@ export default function SearchLocation({
             } as google.maps.places.QueryAutocompletePrediction
         }
 
-        const { predictions } = await AutocompleteService.getPlacePredictions({
-            input: keyword,
-            sessionToken: sessionToken
-        })
-
-        let res = customAddress ? [customAddress]  : []
-        if (predictions?.length) {
-            const _predictions = predictions.filter((p: any) => !!p.place_id)
-            res = res.concat(_predictions)
-           }
+        const [google, amap] = await Promise.all([
+            AutocompleteService
+                ? AutocompleteService.getPlacePredictions({input: keyword, sessionToken: sessionToken})
+                    .then((r: {predictions?: unknown[] | null}) => (r.predictions || []).filter((p: any) => !!p.place_id) as Option[])
+                    .catch(() => [] as Option[])
+                : Promise.resolve([] as Option[]),
+            searchAmap(keyword),
+        ])
+        const amapFirst = CJK.test(keyword) || AMAP_LINK.test(keyword) || !google.length
+        let res: Option[] = customAddress ? [customAddress] : []
+        res = res.concat(amapFirst ? [...amap, ...google] : [...google, ...amap])
         setPredictions(res)
         !!res.length && dropdown.trigger && dropdown.trigger(true)
-    }, 600), [AutocompleteService])
+    }, 600), [AutocompleteService, sessionToken])
 
-    const handleSelected = (prediction: google.maps.places.QueryAutocompletePrediction) => {
+    const handleSelected = (prediction: Option) => {
+        if (prediction.amap) {
+            const place = prediction.amap
+            setEvent({
+                ...event,
+                formatted_address: place.address || place.name,
+                location: place.name,
+                geo_lat: place.latitude,
+                geo_lng: place.longitude,
+                location_data: null,
+                amap_poi_id: place.amap_poi_id,
+                country_code: place.country_code,
+            })
+            return
+        }
         if (!placesService) return
 
         if (!prediction.place_id) {
@@ -71,7 +112,9 @@ export default function SearchLocation({
                 location: prediction.structured_formatting.secondary_text,
                 geo_lat: Number(lat),
                 geo_lng: Number(lng),
-                location_data: null
+                location_data: null,
+                amap_poi_id: null,
+                country_code: null
             })
         } else {
             // get place details
@@ -86,7 +129,9 @@ export default function SearchLocation({
                         location: prediction.structured_formatting.main_text!,
                         geo_lat: place.geometry?.location?.lat() || null,
                         geo_lng: place.geometry?.location?.lng() || null,
-                        location_data: place.place_id || null
+                        location_data: place.place_id || null,
+                        amap_poi_id: null,
+                        country_code: null
                     })
                 }
             })
@@ -113,7 +158,10 @@ export default function SearchLocation({
                 }}
                 value={[]}
                 renderOption={(opt) => <div>
-                    <div className="font-semibold">{opt.structured_formatting.main_text}</div>
+                    <div className="font-semibold">
+                        {opt.structured_formatting.main_text}
+                        {!!opt.amap && <span className="ml-2 text-xs font-normal text-gray-400">{lang['Amap']}</span>}
+                    </div>
                     <div className="text-sm text-gray-500">{opt.structured_formatting.secondary_text}</div>
                 </div>}
                 valueKey={'place_id'}>

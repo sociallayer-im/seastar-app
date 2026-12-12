@@ -2,6 +2,8 @@
 
 import {VenueAvailability, VenueDetail} from '@sola/sdk'
 import {Dictionary} from '@/lang'
+import MapLinks from '@/components/client/MapLinks'
+import {toMapPlace} from '@/utils/maps'
 import {formatVenueDate, prefixUrl} from '@/utils'
 import {buttonVariants} from '@/components/shadcn/Button'
 import {VenueDateOverrides, VenueWeeklyTimeslots} from '@/components/DialogVenueDetail'
@@ -42,10 +44,11 @@ export default function DialogVenue({venue, isManager, lang, groupHandle, close}
                    <span className="mr-1">{lang['Available Date']}:</span>
                    <span>{formatVenueDate(venue, lang)}</span>
                </div>
-               <div className="flex">
-                   <span className="mr-1">{lang['Location']}:</span>
-                   <span>{(venue as typeof venue & {formatted_address?: string | null}).formatted_address || ''}</span>
-               </div>
+               {!!toMapPlace(venue.place) &&
+                   <div className="flex">
+                       <span className="mr-1 shrink-0">{lang['Location']}:</span>
+                       <MapLinks place={toMapPlace(venue.place)!} lang={lang} showName/>
+                   </div>}
                {!!venue.website &&
                    <div className="flex">
                        <span className="mr-1">Link:</span>

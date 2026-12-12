@@ -2,7 +2,7 @@ import dayjs, {DayjsType} from "@/libs/dayjs"
 import {getInterval, pickSearchParam} from "@/utils"
 import type {Dictionary} from "@/lang"
 import type {ScheduleFilterLabels} from "./ScheduleFilter"
-import {GroupDetail, Track, EventRole, Profile, EventWithJoinStatus, EventTrackRef, EventVenueRef} from '@sola/sdk'
+import {GroupDetail, Track, EventRole, Profile, EventWithJoinStatus, EventTrackRef, EventVenueRef, MapPlace} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
 import {Venue, getScheduleEvents, ScheduleEvent} from '@sola/sdk'
 import { redirect } from "next/navigation"
@@ -77,6 +77,8 @@ export interface IframeSchedulePageDataEvent {
     is_starred: boolean
     is_owner: boolean
     venue?: EventVenueRef | null
+    /** Where to show and open in a map: the event's place, else its venue's. */
+    map_place?: MapPlace | null
 }
 
 export interface IframeSchedulePageDataType {
@@ -235,7 +237,8 @@ export async function IframeSchedulePageData({   searchParams,
         is_attending: !!e.is_attending,
         is_starred: !!e.is_starred,
         is_owner: !!e.is_owner,
-        venue: e.venue
+        venue: e.venue,
+        map_place: e.map_place || null
     })
 
     const data = {events: rawEvents.map(toScheduleEvent)}

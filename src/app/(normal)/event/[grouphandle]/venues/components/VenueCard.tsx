@@ -10,6 +10,8 @@ import {buttonVariants, Button} from '@/components/shadcn/Button'
 import useModal from '@/components/client/Modal/useModal'
 import DialogVenue from '@/components/client/DialogVenue'
 import {cfImage} from '@/utils'
+import MapLinks from '@/components/client/MapLinks'
+import {toMapPlace} from '@/utils/maps'
 
 
 interface VenueCardProps {
@@ -45,13 +47,14 @@ export default function VenueCard({venue, lang, groupHandle, onRemove, isManager
 
                     <div className="space-y-1 text-sm mt-6">
                         <div className="flex">
-                            <span className="mr-1">Capacity:</span>
+                            <span className="mr-1">{lang['Capacity']}:</span>
                             <span>{venue.capacity || lang['Unlimited']}</span>
                         </div>
-                        <div className="flex">
-                            <span className="mr-1">Address:</span>
-                            <span>{venue.about || ''}</span>
-                        </div>
+                        {!!toMapPlace(venue.place) &&
+                            <div className="flex" onClick={e => e.stopPropagation()}>
+                                <span className="mr-1 shrink-0">{lang['Location']}:</span>
+                                <MapLinks place={toMapPlace(venue.place)!} lang={lang} showName/>
+                            </div>}
                     </div>
                 </div>
                 {!!venue.image_urls?.length &&

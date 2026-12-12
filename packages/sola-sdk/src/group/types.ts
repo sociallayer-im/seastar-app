@@ -1,3 +1,4 @@
+import type {Place} from '../place'
 import {Profile, SocialMedia} from '../profile'
 import {TeamRef} from '../team/team'
 
@@ -177,6 +178,8 @@ export interface Venue {
     bookable?: boolean
     /** The zone of the group's floor plan (FloorPlan.zones[].id) that is this venue. */
     floor_plan_zone?: string | null
+    /** Where the venue is (address and map links). */
+    place?: Place | null
 }
 
 /**

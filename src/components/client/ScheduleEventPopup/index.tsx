@@ -3,7 +3,6 @@ import {
     checkProcess,
     clientToSignIn, eventCoverTimeStr,
     formatEventDuration,
-    genGoogleMapLink,
     getAvatar
 } from "@/utils"
 import { getLabelColor } from "@/utils/label_color"
@@ -15,6 +14,7 @@ import { Dictionary } from '@/lang'
 import StarEventBtn from '@/components/client/StarEventBtn'
 import AttendEventBtn from '@/components/client/AttendEventBtn'
 import { useState } from 'react'
+import MapLinks from '@/components/client/MapLinks'
 import HighLightEventBtn from '@/components/client/HighLightEventBtn'
 import useConfirmDialog from '@/hooks/useConfirmDialog'
 
@@ -93,6 +93,15 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                         })}
                     </div>
                 }
+                {(!!event.venue || !!event.map_place?.name) &&
+                    <div className="flex flex-row items-start text-xs mt-1 mb-1">
+                        <i className="uil-location-point mr-1 mt-0.5 shrink-0" />
+                        <div className="min-w-0">
+                            <div className="font-semibold">{event.venue?.name || event.map_place!.name}</div>
+                            {!!event.map_place?.name && <MapLinks place={event.map_place} lang={lang}/>}
+                        </div>
+                    </div>
+                }
                 {!!host &&
                     <div className="flex-row-item-center text-xs">
                         {event.track &&
@@ -102,14 +111,6 @@ export default function ScheduleEventPopup({ event, timezone, lang, starred, pro
                         <span className="mr-1">by</span>
                         <span>{host.nickname || host.name}</span>
                     </div>
-                }
-                {!!event.place?.name && event.place.longitude != null && event.place.latitude != null &&
-                    <a target="_blank"
-                        className="text-xs flex-row-item-center mt-1 ml-1 hover:underline"
-                        href={genGoogleMapLink(event.place.latitude!, event.place.longitude!, (event.place.data as any)?.place_id ?? null)}>
-                        <i className="uil-location-point mr-1" />
-                        <span className="w-[180px] sm:w-auto overflow-hidden text-ellipsis whitespace-nowrap">{event.place.name}</span>
-                    </a>
                 }
             </div>
             <div

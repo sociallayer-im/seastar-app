@@ -1546,4 +1546,10 @@ export const zh: Dictionary = {
     "Tap an area on the plan to see its events": "点击平面图上的区域，查看那里的活动",
     "Capacity {n}": "可容纳 {n} 人",
     "Now": "现在",
+    "Navigate": "导航",
+    "Other maps": "其他地图",
+    "Amap": "高德地图",
+    "Google Maps": "谷歌地图",
+    "Apple Maps": "Apple 地图",
+    "Map apps on this phone": "手机上的地图应用",
 }

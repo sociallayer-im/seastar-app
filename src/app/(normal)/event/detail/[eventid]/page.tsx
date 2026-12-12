@@ -7,7 +7,6 @@ import EventDetailPage, {
 import {
     cfImage,
     displayProfileName,
-    genGoogleMapLink,
     getAvatar,
     getEventDetailPageTimeStr, normalizeGroupPermission, pickSearchParam, profilePath,
     eventRoleHref,
@@ -25,7 +24,8 @@ import { Badge } from '@/components/shadcn/Badge'
 import SignInPanel from '@/components/SignInPanel'
 import RecurringListBtn from '@/app/(normal)/event/detail/[eventid]/RecurringListBtn'
 import GoogleMap from '@/components/client/Map'
-import ClickToCopy from '@/components/client/ClickToCopy'
+import MapLinks from '@/components/client/MapLinks'
+import {prefersAmap} from '@/utils/maps'
 import removeMarkdown from '@/utils/remove_markdown'
 import {groupPassDates} from "@/utils/groupPasses"
 import GrantGroupPasses from "./GrantGroupPasses"
@@ -167,19 +167,14 @@ export default async function EventDetail(
         geo_lng: null,
     }
 
-    if (!!eventDetail.venue) {
+    // The event's own place, else its venue's (the API's map_place).
+    const mapPlace = eventDetail.map_place?.name ? eventDetail.map_place : null
+    if (!!eventDetail.venue || !!mapPlace) {
         locationInfo = {
-            location: eventDetail.venue.name,
-            formatted_address: eventDetail.place?.address || null,
-            geo_lat: eventDetail.place?.latitude || null,
-            geo_lng: eventDetail.place?.longitude || null
-        }
-    } else if (!!eventDetail.place) {
-        locationInfo = {
-            location: eventDetail.place.name,
-            formatted_address: eventDetail.place.address,
-            geo_lat: eventDetail.place.latitude,
-            geo_lng: eventDetail.place.longitude
+            location: eventDetail.venue?.name || mapPlace!.name,
+            formatted_address: mapPlace?.address || null,
+            geo_lat: mapPlace?.latitude ?? null,
+            geo_lng: mapPlace?.longitude ?? null
         }
     }
 
@@ -625,61 +620,45 @@ export default async function EventDetail(
                         </div>
                     </div>
                     {!!locationInfo.location &&
-                        <>
-                            <div className="flex-row-item-center my-4">
-                                <div
-                                    className="mr-2 shrink-0 w-9 h-9 flex flex-row items-center justify-center border border-gray-300 rounded-lg">
-                                    <i className="uil-location-point text-base"></i>
-                                </div>
-                                <div>
-                                    <div className="font-semibold text-base">{locationInfo.location}</div>
-                                    {locationInfo.formatted_address &&
-                                        <div className="text-gray-400 text-base">
-                                            {locationInfo.formatted_address}
-                                        </div>
-                                    }
-                                </div>
+                        <div className="flex flex-row items-start my-4">
+                            <div
+                                className="mr-2 shrink-0 w-9 h-9 flex flex-row items-center justify-center border border-gray-300 rounded-lg">
+                                <i className="uil-location-point text-base"></i>
                             </div>
-                        </>
-                    }
-                    {!!locationInfo.geo_lat && !!locationInfo.geo_lng &&
-                        <div className="ml-11 -mt-4">
-                            <div className="flex-row-item-center mb-2">
-                                <a className="text-xs text-blue-400 cursor-pointer mr-3"
-                                    target={'_blank'}
-                                    href={genGoogleMapLink(locationInfo.geo_lat!, locationInfo.geo_lng!, eventDetail.place?.data?.place_id)}>{lang['View map']}</a>
-
-                                {!!locationInfo.formatted_address &&
-                                    <ClickToCopy text={locationInfo.formatted_address}
-                                        className={'text-xs text-blue-400 cursor-pointer mr-3'}>
-                                        {lang['Copy Address']}
-                                    </ClickToCopy>
-                                }
-
+                            <div className="min-w-0 flex-1">
+                                <div className="font-semibold text-base">{locationInfo.location}</div>
+                                {mapPlace
+                                    ? <MapLinks place={mapPlace} lang={lang}/>
+                                    : !!locationInfo.formatted_address &&
+                                        <div className="text-gray-400 text-base">{locationInfo.formatted_address}</div>}
                                 {!!eventDetail.venue &&
                                     <VenueDetailBtn
                                         lang={lang}
                                         groupHandle={groupDetail.name}
                                         venueId={eventDetail.venue.id}
-                                        className="text-xs text-blue-400 cursor-pointer mr-3"
+                                        className="text-xs text-blue-400 cursor-pointer mt-1 inline-block"
                                         label={lang['Venue Detail']} />
                                 }
+                                {/* Google's map is out of reach in mainland China, and off by
+                                    China's coordinate offset there anyway. */}
+                                {enableGoogleMap && !!locationInfo.geo_lat && !!locationInfo.geo_lng && !!mapPlace && !prefersAmap(mapPlace) &&
+                                    <div className="mt-2">
+                                        <GoogleMap
+                                            style={{ height: '160px', width: '100%' }}
+                                            center={{
+                                                lng: locationInfo.geo_lng,
+                                                lat: locationInfo.geo_lat
+                                            }}
+                                            markers={[{
+                                                title: eventDetail.title,
+                                                position: {
+                                                    lng: locationInfo.geo_lng,
+                                                    lat: locationInfo.geo_lat
+                                                }
+                                            }]} />
+                                    </div>
+                                }
                             </div>
-                            {enableGoogleMap &&
-                                <GoogleMap
-                                    style={{ height: '160px', width: '100%' }}
-                                    center={{
-                                        lng: locationInfo.geo_lng,
-                                        lat: locationInfo.geo_lat
-                                    }}
-                                    markers={[{
-                                        title: eventDetail.title,
-                                        position: {
-                                            lng: locationInfo.geo_lng,
-                                            lat: locationInfo.geo_lat
-                                        }
-                                    }]} />
-                            }
                         </div>
                     }
 

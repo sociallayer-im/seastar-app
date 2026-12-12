@@ -5,6 +5,7 @@ import {IframeSchedulePageDataEventDetail} from "./data"
 import {getLabelColor} from "@/utils/label_color"
 import dayjs from "@/libs/dayjs"
 import {memo, useEffect, useState} from "react"
+import {mapLinks} from "@/utils/maps"
 import {cfImage, genGoogleMapLink, getAvatar, parseMeetingLink, withLocale, datePattern} from "@/utils"
 import useScheduleEventPopup from '@/hooks/useScheduleEventPopup'
 import {Dictionary} from '@/lang'
@@ -115,7 +116,7 @@ function WeeklyViewEventItem({event, timezone, lang}: {event: IframeSchedulePage
             {!!event.location ?
                 <OuterLink
                     text={event.location}
-                    href={genGoogleMapLink(event.geo_lat!, event.geo_lng!, event.location_data)}
+                    href={(event.map_place && mapLinks(event.map_place, 'desktop')[0]?.href) || genGoogleMapLink(event.geo_lat!, event.geo_lng!, event.location_data)}
                 />
                 : null
             }

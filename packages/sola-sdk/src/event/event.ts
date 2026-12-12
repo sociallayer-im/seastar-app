@@ -15,7 +15,7 @@ import {
 import {getSdkConfig} from '../client'
 import {request, requestOrNull, requestAllPages, Paginated} from '../request'
 import {SolaSdkFunctionParams} from '../types'
-import {resolvePlaceId} from '../place'
+import {MapPlace, resolvePlaceId} from '../place'
 
 export const sortEventsByTime = (a: Event, b: Event): number => {
     const now = new Date().getTime()
@@ -120,6 +120,8 @@ export interface ScheduleEvent {
     track: EventTrackRef | null
     venue: EventVenueRef | null
     place: {name: string | null, latitude: number | null, longitude: number | null, place_id: string | null} | null
+    /** Where to show and open in a map: the event's place, else its venue's. */
+    map_place?: MapPlace | null
     is_attending?: boolean
     is_starred?: boolean
     is_owner?: boolean

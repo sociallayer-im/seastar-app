@@ -1589,6 +1589,12 @@ export const en = {
     "Tap an area on the plan to see its events": "Tap an area on the plan to see its events",
     "Capacity {n}": "Capacity {n}",
     "Now": "Now",
+    "Navigate": "Navigate",
+    "Other maps": "Other maps",
+    "Amap": "Amap",
+    "Google Maps": "Google Maps",
+    "Apple Maps": "Apple Maps",
+    "Map apps on this phone": "Map apps on this phone",
 }
 
 export type Dictionary = typeof en;
