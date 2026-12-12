@@ -1,8 +1,9 @@
 import type {MapPlace, Place} from '@sola/sdk'
 
 /**
- * Opening a place in a map app. Places carry WGS-84 coordinates; Amap and
- * WeChat's map take GCJ-02 (mainland China's offset), converted here. A web
+ * Opening a place in a map app. Places carry WGS-84 coordinates; Amap,
+ * WeChat's map and Google's map of mainland China take GCJ-02 (China's
+ * offset), converted here. A web
  * page cannot tell which apps are installed, so every link is one that works
  * either way: Amap's and Google's https links open their app when it is
  * there and the web map otherwise; Apple Maps is always on iOS; Android's
@@ -108,7 +109,10 @@ export function mapLink(app: MapApp, place: MapPlace): string | null {
             return text ? `https://uri.amap.com/search?keyword=${enc(place.address || place.name)}&src=sola&callnative=1` : null
         }
         case 'google': {
-            const query = coords ? `${fixed(lat)},${fixed(lng)}` : text
+            // Google's street map of mainland China is drawn in GCJ-02 too: a
+            // WGS-84 pin lands about 500 m off the building there.
+            const [qLat, qLng] = usesGcj02(place) ? wgs84ToGcj02(lat, lng) : [lat, lng]
+            const query = coords ? `${fixed(qLat)},${fixed(qLng)}` : text
             if (!query) return null
             const id = place.google_place_id ? `&query_place_id=${enc(place.google_place_id)}` : ''
             return `https://www.google.com/maps/search/?api=1&query=${enc(query)}${id}`
