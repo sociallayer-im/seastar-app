@@ -100,25 +100,24 @@ export function mapLink(app: MapApp, place: MapPlace): string | null {
     const lng = Number(place.longitude)
     const coords = hasCoords(place)
     const text = [place.name, place.address].filter(Boolean).join(' ')
+    // Amap, Google and Apple all draw mainland China in GCJ-02: a WGS-84 pin
+    // lands about 500 m off the building there.
+    const [gLat, gLng] = usesGcj02(place) ? wgs84ToGcj02(lat, lng) : [lat, lng]
     switch (app) {
         case 'amap': {
             if (coords) {
-                const [gLat, gLng] = usesGcj02(place) ? wgs84ToGcj02(lat, lng) : [lat, lng]
                 return `https://uri.amap.com/marker?position=${fixed(gLng)},${fixed(gLat)}&name=${enc(place.name)}&src=sola&coordinate=gaode&callnative=1`
             }
             return text ? `https://uri.amap.com/search?keyword=${enc(place.address || place.name)}&src=sola&callnative=1` : null
         }
         case 'google': {
-            // Google's street map of mainland China is drawn in GCJ-02 too: a
-            // WGS-84 pin lands about 500 m off the building there.
-            const [qLat, qLng] = usesGcj02(place) ? wgs84ToGcj02(lat, lng) : [lat, lng]
-            const query = coords ? `${fixed(qLat)},${fixed(qLng)}` : text
+            const query = coords ? `${fixed(gLat)},${fixed(gLng)}` : text
             if (!query) return null
             const id = place.google_place_id ? `&query_place_id=${enc(place.google_place_id)}` : ''
             return `https://www.google.com/maps/search/?api=1&query=${enc(query)}${id}`
         }
         case 'apple':
-            if (coords) return `https://maps.apple.com/?ll=${fixed(lat)},${fixed(lng)}&q=${enc(place.name)}`
+            if (coords) return `https://maps.apple.com/?ll=${fixed(gLat)},${fixed(gLng)}&q=${enc(place.name)}`
             return text ? `https://maps.apple.com/?q=${enc(text)}` : null
         case 'system':
             if (coords) return `geo:${fixed(lat)},${fixed(lng)}?q=${fixed(lat)},${fixed(lng)}(${enc(place.name)})`
