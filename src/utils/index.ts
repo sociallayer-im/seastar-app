@@ -40,7 +40,7 @@ export interface VenueTimeslot {
 }
 import { Dictionary, langTypeOf, fill } from '@/lang'
 import type { Dayjs } from 'dayjs'
-import {CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN, REQUIRE_HANDLE, SOLA_APP_SUBDOMAINS} from '@/app/config'
+import {CANONICAL_HOST, CLIENT_MODE, EMAIL_ONBOARDING, PHONE_LOGIN, REQUIRE_HANDLE, SOLA_APP_SUBDOMAINS} from '@/app/config'
 
 export const AUTH_FIELD = process.env.NEXT_PUBLIC_AUTH_FIELD!
 
@@ -587,6 +587,10 @@ export function getGroupSubdomain(url?: string | null) {
     if (!url) return null
     if (url.includes('.vercel.app')) return null
     if (/^(\d{1,3}\.){3}\d{1,3}(:\d{1,5})?$/.test(url)) return null
+
+    // The deployment's own host is never a group subdomain (e.g. a test
+    // deployment on sola.sola.center must not read "sola" as a group handle).
+    if (CANONICAL_HOST && url.split(':')[0].toLowerCase() === CANONICAL_HOST) return null
 
     try {
         const parts = url.split('.')
