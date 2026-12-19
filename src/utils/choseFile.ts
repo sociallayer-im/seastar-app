@@ -4,7 +4,7 @@ interface ChooseFileOption {
 }
 
 function chooseFile (opts?: ChooseFileOption): Promise<File[]> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const el = document.createElement('input')
         el.id = 'choose-file'
         el.style.position = 'absolute'
@@ -20,18 +20,27 @@ function chooseFile (opts?: ChooseFileOption): Promise<File[]> {
             }
 
             const files = Array.from(el.files)
-            const { validator } = opts || {}
-            files.forEach((file) => {
-                if (opts?.accepts?.length && !opts.accepts.includes(file.type)) {
-                    throw new Error('')
-                }
-
-                if (validator) {
-                    validator(file)
-                }
-            })
-            resolve(files)
             el.remove()
+            const { validator } = opts || {}
+            try {
+                files.forEach((file) => {
+                    // An empty type is a picker that did not say (some Android
+                    // WebViews); the uploader checks the bytes instead.
+                    if (opts?.accepts?.length && file.type && !opts.accepts.includes(file.type)) {
+                        throw new Error('')
+                    }
+
+                    if (validator) {
+                        validator(file)
+                    }
+                })
+            } catch (e) {
+                // Thrown inside the listener this went nowhere and the
+                // caller's await never settled.
+                reject(e)
+                return
+            }
+            resolve(files)
         })
 
         window.addEventListener('focus', ()=> {

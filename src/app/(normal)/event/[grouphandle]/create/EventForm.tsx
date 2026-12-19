@@ -122,7 +122,7 @@ export default function EventForm({
 
   const setCover = async () => {
     const picUrl = await uploadImage()
-    setDraft({ ...draft, image_url: picUrl })
+    setDraft(d => ({ ...d, image_url: picUrl }))
   }
 
   useEffect(() => {
@@ -526,7 +526,7 @@ export default function EventForm({
                   <Button
                     onClick={async () => {
                       const picUrl = await uploadImage()
-                      setDraft({ ...draft, image_note: picUrl })
+                      setDraft(d => ({ ...d, image_note: picUrl }))
                     }}
                     variant={"secondary"}
                     className="block mt-2"

@@ -7,16 +7,35 @@ import {BadgeClass} from './badge'
 import {EventWithJoinStatus} from './event'
 
 /** Multipart POST to an /upload endpoint — raw fetch, since request() only sends JSON. */
+// Generous for a 10 MB file on a slow phone link, but finite: without it a
+// stalled connection left the uploader on its spinner forever.
+const UPLOAD_TIMEOUT_MS = 120_000
+
 const postUpload = async (path: string, formData: FormData, authToken: string, clientMode?: ClientMode) => {
-    const response = await fetch(`${getSdkConfig(clientMode).api}/api/v1${path}`, {
-        method: 'POST',
-        headers: {'Authorization': `Bearer ${authToken}`},
-        body: formData
-    })
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS)
+    let response: Response
+    try {
+        response = await fetch(`${getSdkConfig(clientMode).api}/api/v1${path}`, {
+            method: 'POST',
+            headers: {'Authorization': `Bearer ${authToken}`},
+            body: formData,
+            signal: controller.signal
+        })
+    } catch (e) {
+        const zh = typeof document !== 'undefined' && document.documentElement.lang.startsWith('zh')
+        if (controller.signal.aborted) {
+            throw new Error(zh ? '上传超时，请检查网络后重试' : 'Upload timed out. Check your network and try again.')
+        }
+        throw new Error(zh ? '网络错误，上传失败，请重试' : 'Upload failed: network error. Try again.')
+    } finally {
+        clearTimeout(timer)
+    }
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}))
-        throw new Error(data.error || 'Upload failed')
+        // A proxy's HTML error page has no JSON error; the status still helps.
+        throw new Error(data.error || `Upload failed (HTTP ${response.status})`)
     }
     return await response.json()
 }

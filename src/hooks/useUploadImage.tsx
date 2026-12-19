@@ -4,15 +4,22 @@ import {useToast} from "@/components/shadcn/Toast/use-toast"
 import {getAuth} from "@/utils"
 import {uploadFile} from '@sola/sdk'
 import {CLIENT_MODE} from '@/app/config'
+import {prepareImageUpload, uploadMessage} from '@/utils/prepareImageUpload'
 
 export default function useUploadImage() {
     const {closeModal, showLoading} = useModal()
     const {toast} = useToast()
 
     const uploadImage = async () => {
-        const files = await chooseFile({
-            accepts: ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
-        })
+        let files: File[]
+        try {
+            files = await chooseFile({
+                accepts: ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+            })
+        } catch (e: unknown) {
+            toast({title: e instanceof Error && e.message ? e.message : uploadMessage('type'), variant: 'destructive'})
+            throw new Error('Upload failed')
+        }
         return uploadBlob(files[0])
     }
 
@@ -21,18 +28,15 @@ export default function useUploadImage() {
         const loadingId = showLoading()
         let url: string
         try {
-            // The file's OWN type, not a hardcoded image/png: labelling
-            // everything png stored a JPEG, a GIF and an SVG under a content
-            // type none of them had. Browsers sniff their way through that
-            // inside an <img>, which is why it went unnoticed, but an SVG does
-            // not survive it, and Cloudflare's resizing reads the header it is
-            // given.
-            const blob = new Blob([file], {type: file.type || 'image/png'})
-
             const authToken = getAuth()
             if (!authToken) {
-                throw new Error('Please login first')
+                throw new Error(uploadMessage('login'))
             }
+
+            // Keeps the file's own type (sniffed when the picker gave none)
+            // and shrinks big photos, which on a slow phone network otherwise
+            // sit on the spinner for minutes.
+            const blob = await prepareImageUpload(file)
 
             url = await uploadFile({
                 params: {file: blob, authToken},
@@ -58,6 +62,7 @@ export default function useUploadImage() {
             image.src = url
             image.onload = () => resolve(url)
             image.onerror = () => resolve(url)
+            setTimeout(() => resolve(url), 10000)
         })
     }
 
