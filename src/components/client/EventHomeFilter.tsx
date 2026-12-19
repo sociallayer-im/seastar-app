@@ -61,8 +61,8 @@ export default function EventHomeFilter({filterOpts, groupDetail, lang, isManage
             <FilterTab href="?collection=upcoming" label={lang['Upcoming']} active={filterOpts.collection === 'upcoming'}/>
             <FilterTab href="?collection=past" label={lang['Past']} active={filterOpts.collection === 'past'}/>
             {isManager &&
-                <FilterTab href="?private_event=1" label={lang['Private']}
-                           active={!!(filterOpts as EventListFilterProps & {private_event?: string}).private_event}/>
+                <FilterTab href="?visibility=unlisted" label={lang['Private']}
+                           active={filterOpts.visibility === 'unlisted'}/>
             }
             {isManager &&
                 <FilterTab href="?collection=pending" label={lang['Pending']} active={filterOpts.collection === 'pending'}/>

@@ -39,14 +39,17 @@ export default async function GroupEventHomeData({
     const revalidate = authToken ? undefined : PUBLIC_DATA_REVALIDATE
     const currProfilePromise = getCurrProfile()
 
+    const {private_event, ...params} = searchParams as typeof searchParams & {private_event?: string}
     const filterOpts: EventListFilterProps = {
         group_id: groupDetail.id,
         timezone: groupDetail.timezone || undefined,
-        ...searchParams
+        ...params,
+        // ?private_event=1 is the Private tab's old link.
+        ...(private_event ? {visibility: 'unlisted' as const} : {})
     }
-    // A title search covers upcoming and ended events together (the API
-    // ranks upcoming first), so it takes no collection.
-    if (!filterOpts.collection && !filterOpts.search_title) {
+    // A title search, and the Private tab (every unlisted event, upcoming
+    // first), cover upcoming and ended events together, so take no collection.
+    if (!filterOpts.collection && !filterOpts.search_title && filterOpts.visibility !== 'unlisted') {
         filterOpts.collection = 'upcoming'
     }
 

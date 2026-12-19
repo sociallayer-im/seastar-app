@@ -73,6 +73,8 @@ export type EventListFilterProps = {
     attendee_id?: string,        // TSID or username — events a user attends
     co_host_id?: string,         // TSID or username — events with this user as an EventRole item
     starred_id?: string,         // TSID or username — events this user has starred
+    /** 'unlisted' with group_id: the group's unlisted events (its managers only; others get the normal list). */
+    visibility?: 'unlisted',
     page?: number,
 }
 
